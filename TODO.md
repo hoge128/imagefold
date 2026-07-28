@@ -3,7 +3,22 @@
 公開・リリースに向けた残作業と既知の課題。
 機能アイデアは `FUTURE.md`、開発ポリシーは `CLAUDE.md` を参照。
 
-最終更新: 2026-07-20
+最終更新: 2026-07-28
+
+---
+
+## ✅ Mac App Store で公開済み（2026-07-28）
+
+0.1.0（build 2）が審査を通過し、Mac App Store で配信中。
+
+| ストアフロント | URL |
+|---|---|
+| 日本 | https://apps.apple.com/jp/app/imanage/id6792631506?mt=12 |
+| 米国 | https://apps.apple.com/us/app/imanage-photo-organize/id6792631506?mt=12 |
+| 閲覧者の国へ転送 | https://apps.apple.com/app/id6792631506?mt=12 |
+
+URL は `site/.vitepress/constants.ts` の `APP_STORE_URL` で一元管理している。
+LP（日英）は審査待ちの告知を Mac App Store バッジへ差し替え済み。
 
 ---
 
@@ -95,9 +110,8 @@
   - プラットフォーム: macOS / プライマリ言語: 日本語 / SKU: `imanage-mac`
   - ASC アプリ ID: **6792631506**（https://appstoreconnect.apple.com/apps/6792631506）
 
-次のステップ: `scripts/do-release-mas.sh` でリリース（下記）。初回提出前に
-ASC 側でスクリーンショット・説明文・カテゴリ・価格（無料）・プライバシー表示の
-入力が必要（fastlane deliver でメタデータは投入可能。スクショは未準備）。
+初回提出（0.1.0 / build 2）は 2026-07-28 に審査を通過し、公開済み。
+次バージョン以降は `scripts/do-release-mas.sh` でリリースする（下記）。
 
 ---
 

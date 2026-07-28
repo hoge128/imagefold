@@ -5,6 +5,10 @@ title: Imanage — Organize your photos by EXIF on macOS
 description: Imanage is a macOS app that files your camera stills into folders using their EXIF and XMP data — capture date, camera model, lens, rating and more. Everything happens on your Mac.
 ---
 
+<script setup>
+import { APP_STORE_URL } from '../.vitepress/constants'
+</script>
+
 <div class="lp-wrap">
 
 <div class="lp-hero">
@@ -15,9 +19,11 @@ description: Imanage is a macOS app that files your camera stills into folders u
 
 <p class="tagline">A macOS app that sorts camera stills — and only camera stills — by capture date, camera model, lens, rating and more.</p>
 
-<div class="status-note">
-  <span class="dot"></span>
-  <span><strong>Currently awaiting Apple review.</strong> Imanage is not on the App Store yet. We will announce the release date on this page once it is confirmed.</span>
+<div class="store-cta">
+  <a class="store-badge" :href="APP_STORE_URL.en" target="_blank" rel="noopener">
+    <img src="/badges/mac-app-store-en.svg" alt="Download on the Mac App Store" width="156" height="40" />
+  </a>
+  <p class="store-note">Free</p>
 </div>
 
 <div class="badges">

@@ -10,6 +10,24 @@ export const REPO_URL = 'https://github.com/hoge128/imanage'
 /** 問い合わせ先 */
 export const CONTACT_EMAIL = 'itotsum128lab@gmail.com'
 
+/** Mac App Store のアプリ ID（ASC アプリ ID と同じ） */
+export const APP_STORE_APP_ID = '6792631506'
+
+/**
+ * ストアフロント別の Mac App Store URL。
+ * `mt=12` は Mac App Store（macOS アプリ）を指す。
+ * 国コードを省いた `https://apps.apple.com/app/id<ID>` は閲覧者の国へ転送されるが、
+ * ページの言語と表示ストアフロントを一致させたいので国コード付きを使う。
+ *
+ * URL 中のスラッグはストアフロントごとに異なる（日本は `imanage`、米国は
+ * `imanage-photo-organize`）。合わないと 301 を 1 回踏むので、変更時は
+ * `curl -sI <URL>` が 200 を返すことを確認すること。
+ */
+export const APP_STORE_URL = {
+  ja: `https://apps.apple.com/jp/app/imanage/id${APP_STORE_APP_ID}?mt=12`,
+  en: `https://apps.apple.com/us/app/imanage-photo-organize/id${APP_STORE_APP_ID}?mt=12`,
+} as const
+
 /** 対応言語。先頭が既定（サイトのルートに置く言語）。 */
 export const LOCALES = ['ja', 'en'] as const
 

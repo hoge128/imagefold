@@ -27,29 +27,35 @@
   padding: 0 24px;
 }
 
-/* --- 審査状況の告知 -------------------------------------------------- */
-.status-note {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  max-width: 640px;
-  margin: 0 auto 26px;
-  padding: 12px 18px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 12px;
-  background: var(--vp-c-bg-soft);
-  font-size: 14px;
-  line-height: 1.6;
-  text-align: left;
+/* --- App Store への導線 ---------------------------------------------- */
+.store-cta {
+  margin: 26px 0 8px;
+  text-align: center;
 }
 
-.status-note .dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin-top: 8px;
-  border-radius: 50%;
-  background: #e8a33d;
+/*
+ * Apple のバッジは加工・変形が禁止されているため、拡大縮小と余白のみで扱う。
+ * バッジの高さの 10% 以上のクリアスペースを周囲に確保すること。
+ */
+.store-badge {
+  display: inline-block;
+  padding: 4px;
+}
+
+.store-badge img {
+  display: block;
+  height: 44px;
+  width: auto;
+}
+
+.store-badge:hover {
+  opacity: 0.85;
+}
+
+.store-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--vp-c-text-3);
 }
 
 /* --- ヒーロー -------------------------------------------------------- */

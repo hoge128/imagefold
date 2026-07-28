@@ -20,6 +20,9 @@ imanage（Mac App Store）の提出に関わる情報の置き場と、その同
 | 項目 | 値 |
 |---|---|
 | ASC アプリ ID | `6792631506`（https://appstoreconnect.apple.com/apps/6792631506） |
+| 公開 URL（日本） | https://apps.apple.com/jp/app/imanage/id6792631506?mt=12 |
+| 公開 URL（米国） | https://apps.apple.com/us/app/imanage-photo-organize/id6792631506?mt=12 |
+| 公開 URL（国指定なし・閲覧者の国へ転送） | https://apps.apple.com/app/id6792631506?mt=12 |
 | アプリ名 | `imanage`（小文字。iManage 社の商標と区別しづらいと審査指摘があれば要変更） |
 | バンドル ID | `com.itotsum.imanage`（explicit・作成後は変更不可） |
 | SKU | `imanage-mac`（作成後は変更不可） |

@@ -5,6 +5,10 @@ title: Imanage — EXIF で写真を自動整理する macOS アプリ
 description: Imanage は撮影日・機種・レンズ・評価などの EXIF / XMP 情報をもとに、カメラの静止画をフォルダへ自動で振り分ける macOS アプリです。すべての処理は Mac の中だけで完結します。
 ---
 
+<script setup>
+import { APP_STORE_URL } from './.vitepress/constants'
+</script>
+
 <div class="lp-wrap">
 
 <div class="lp-hero">
@@ -15,9 +19,11 @@ description: Imanage は撮影日・機種・レンズ・評価などの EXIF / 
 
 <p class="tagline">撮影日・機種・レンズ・評価などをもとに、カメラの静止画だけを自動で振り分ける macOS アプリ。</p>
 
-<div class="status-note">
-  <span class="dot"></span>
-  <span><strong>現在 Apple の審査待ちです。</strong>App Store での公開までもうしばらくお待ちください。公開時期が決まりましたら、このページでお知らせします。</span>
+<div class="store-cta">
+  <a class="store-badge" :href="APP_STORE_URL.ja" target="_blank" rel="noopener">
+    <img src="/badges/mac-app-store-ja.svg" alt="Mac App Store からダウンロード" width="140" height="40" />
+  </a>
+  <p class="store-note">無料</p>
 </div>
 
 <div class="badges">

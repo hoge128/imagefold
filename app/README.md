@@ -1,5 +1,9 @@
 # Imanage.app — macOS GUI 版
 
+Mac App Store で配信中（無料 / macOS 26 以降）:
+[日本](https://apps.apple.com/jp/app/imanage/id6792631506?mt=12) ·
+[米国](https://apps.apple.com/us/app/imanage-photo-organize/id6792631506?mt=12)
+
 imanage CLI の振り分け機能を GUI 化した独立 macOS アプリ。
 コアロジック（EXIF 解析・振り分け・undo・btime 保全）は Swift でフル移植されており、Python ランタイムは不要。
 

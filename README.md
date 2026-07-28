@@ -1,4 +1,12 @@
 # imanage
+
+GUI 版（macOS アプリ）は Mac App Store で配信中です — 無料 / macOS 26 以降:
+[日本](https://apps.apple.com/jp/app/imanage/id6792631506?mt=12) ·
+[米国](https://apps.apple.com/us/app/imanage-photo-organize/id6792631506?mt=12)
+（ソースは `app/`、詳細は [`app/README.md`](app/README.md)）
+
+以下は CLI 版のドキュメントです。
+
 写真撮影を趣味・業務とする人向けの CLI ツールです。カメラの RAW+JPEG 同時記録を活用しているユーザーを対象に、jpg/raw の仕分け・不要ファイルの削除・レーティングの同期といった整理作業を自動化します。
 
 ## Environment

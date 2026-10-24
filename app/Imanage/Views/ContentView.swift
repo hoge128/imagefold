@@ -34,9 +34,23 @@ struct ContentView: View {
         }
         .overlay {
             if store.isScanning {
-                ProgressView(String(localized: "EXIF を解析中…"))
-                    .padding(24)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                VStack(spacing: 10) {
+                    Text("EXIF を解析中…")
+                    // 総数が確定するまで（ファイル収集中）は不確定表示
+                    if store.scanTotal > 0 {
+                        ProgressView(value: Double(store.scanDone),
+                                     total: Double(store.scanTotal))
+                            .frame(width: 240)
+                        Text(verbatim: "\(store.scanDone) / \(store.scanTotal)")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
+                }
+                .padding(24)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
             }
         }
         // 階層・出力先が変わったらプレビューを再計算（EXIF は再読込しない）

@@ -42,7 +42,9 @@ struct PathCalculator: Sendable {
 
     // MARK: - 1. スキャン（EXIF 読み取り）
 
-    func scanFiles(_ droppedFiles: [URL]) -> ScanResult {
+    /// - Parameter progress: 処理済み件数・総数（= droppedFiles.count）の通知。1 ファイルごとに呼ばれる
+    func scanFiles(_ droppedFiles: [URL],
+                   progress: (@Sendable (Int, Int) -> Void)? = nil) -> ScanResult {
         var skipped: [SkippedFile] = []
         var jpgFiles: [URL] = []
         var rawFiles: [URL] = []
@@ -79,7 +81,10 @@ struct PathCalculator: Sendable {
         var exifCache: [String: ExifFields] = [:]
         var scanned: [ScannedFile] = []
 
-        for url in orderedFiles {
+        // 対象外の拡張子・隠しファイルは振り分け時点で処理済みとして数える
+        let preDone = droppedFiles.count - orderedFiles.count
+        for (index, url) in orderedFiles.enumerated() {
+            defer { progress?(preDone + index + 1, droppedFiles.count) }
             let ext  = url.pathExtension.lowercased()
             let stem = url.deletingPathExtension().lastPathComponent
 

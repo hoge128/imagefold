@@ -41,6 +41,9 @@ final class OrganizeStore {
     private(set) var lastResult: OrganizeResult?
     private(set) var progressDone = 0
     private(set) var progressTotal = 0
+    /// EXIF スキャンの進捗（ドロップ 1 回分の全ファイルが分母）
+    private(set) var scanDone = 0
+    private(set) var scanTotal = 0
     private(set) var statusMessage: String?
 
     /// アプリ内多段 undo スタック（最後の要素が最新の操作）
@@ -70,6 +73,8 @@ final class OrganizeStore {
         let config = settings.config
         // ブックマーク化は枚数に比例して時間がかかるため、先に解析中表示を出しておく
         isScanning = true
+        scanDone = 0
+        scanTotal = 0
         statusMessage = nil
         Task {
             // サンドボックス下ではドロップで得た権限がその場限りなので、
@@ -84,6 +89,8 @@ final class OrganizeStore {
             })
             var added = 0
             var duplicates = 0
+            // 先に全グループのファイルを収集し、進捗バーの分母（総数）を確定させる
+            var pending: [(fresh: [URL], files: [URL])] = []
             for group in groups {
                 let fresh = group.filter { !existing.contains($0.standardizedFileURL.path) }
                 duplicates += group.count - fresh.count
@@ -91,12 +98,26 @@ final class OrganizeStore {
 
                 let files = await Self.collectFiles(from: fresh)
                 guard !files.isEmpty else { continue }
-                let scan = await Self.scan(files: files, config: config)
+                pending.append((fresh, files))
+                fresh.forEach { existing.insert($0.standardizedFileURL.path) }
+            }
+            self.scanTotal = pending.reduce(0) { $0 + $1.files.count }
+
+            var offset = 0
+            for (fresh, files) in pending {
+                let base = offset
+                offset += files.count
+                let scan = await Self.scan(files: files, config: config) { done, _ in
+                    Task { @MainActor [weak self] in
+                        // 通知の到着順は保証されないため、後退させない
+                        guard let self else { return }
+                        self.scanDone = max(self.scanDone, base + done)
+                    }
+                }
                 guard !scan.scanned.isEmpty else { continue }
                 let root = Self.computeRootURL(droppedURLs: fresh)
                 self.inputUnits.append(InputUnit(
                     id: UUID(), droppedURLs: fresh, rootURL: root, scan: scan))
-                fresh.forEach { existing.insert($0.standardizedFileURL.path) }
                 added += 1
             }
             self.isScanning = false
@@ -209,8 +230,11 @@ final class OrganizeStore {
         return files
     }
 
-    nonisolated private static func scan(files: [URL], config: ImanageConfig) async -> ScanResult {
-        PathCalculator(config: config).scanFiles(files)
+    nonisolated private static func scan(
+        files: [URL], config: ImanageConfig,
+        progress: @escaping @Sendable (Int, Int) -> Void
+    ) async -> ScanResult {
+        PathCalculator(config: config).scanFiles(files, progress: progress)
     }
 
     /// 初期画面（ドロップゾーン）へ戻す

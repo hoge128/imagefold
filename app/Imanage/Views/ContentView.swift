@@ -5,6 +5,7 @@ struct ContentView: View {
     @Environment(OrganizeStore.self) private var store
     @Environment(SettingsStore.self) private var settings
     @Environment(WatcherStore.self) private var watcher
+    @State private var dropLocation: CGPoint?
 
     var body: some View {
         @Bindable var settings = settings
@@ -25,9 +26,11 @@ struct ContentView: View {
             ActionBarView()
         }
         .frame(minWidth: 720, minHeight: 520)
-        .dropDestination(for: URL.self) { urls, _ in
-            store.handleDrop(urls)
-            return true
+        // ファイルのドロップはウィンドウ全体で受ける（追加エリアの強調は位置で判定）
+        .coordinateSpace(.named(FileDropTarget.coordinateSpace))
+        .environment(\.fileDropLocation, dropLocation)
+        .overlay {
+            FileDropTarget(location: $dropLocation) { store.handleDrop($0) }
         }
         .overlay {
             if store.isScanning {

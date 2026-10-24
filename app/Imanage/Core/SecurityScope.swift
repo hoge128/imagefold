@@ -20,8 +20,12 @@ final class SecurityScope {
     private static let defaultsKey = "securityScopedBookmarks"
     private static let log = Logger(subsystem: "com.itotsum.imanage", category: "SecurityScope")
 
-    /// 標準化パス → ブックマーク
+    /// 標準化パス → ブックマーク（UserDefaults に永続化される）
     private var bookmarks: [String: Data]
+    /// このセッション内だけ保持するブックマーク（ドロップされたファイル単体）。
+    /// ファイル単位の権限は次回起動後に使い道がなく、永続化すると UserDefaults の肥大化と
+    /// 起動時 restoreAll() の遅延を招くため、persist() の対象にしない。
+    private var sessionBookmarks: [String: Data] = [:]
     /// startAccessingSecurityScopedResource() 済みの URL。
     /// stop する際は start したのと同一インスタンスを渡す必要があるため、
     /// パスだけでなく解決済み URL そのものを保持する。
@@ -41,9 +45,21 @@ final class SecurityScope {
     /// 接続後の resolve()（hasAccess / ensureAccess 経由）で復活できる余地を残す。
     func restoreAll() {
         // resolve() が bookmarks を書き換えるので、キーは先に取り出しておく
-        for path in Array(bookmarks.keys) where !resolve(path) {
-            Self.log.notice("bookmark を解決できませんでした（未接続ボリュームの可能性）: \(path, privacy: .public)")
+        var pruned = false
+        for path in Array(bookmarks.keys) {
+            guard resolve(path) else {
+                Self.log.notice("bookmark を解決できませんでした（未接続ボリュームの可能性）: \(path, privacy: .public)")
+                continue
+            }
+            // 旧バージョンが永続化していたファイル単体のブックマークは掃除する
+            if let url = accessing[path], Self.isDirectory(url) == false {
+                url.stopAccessingSecurityScopedResource()
+                accessing[path] = nil
+                bookmarks[path] = nil
+                pruned = true
+            }
         }
+        if pruned { persist() }
     }
 
     // MARK: - 記憶
@@ -52,13 +68,34 @@ final class SecurityScope {
     /// ドロップ由来の URL は権限が短命なので、受け取った直後に呼ぶこと。
     @discardableResult
     func remember(_ url: URL) -> Bool {
+        let granted = store(url, persistent: true)
+        persist()
+        return granted
+    }
+
+    /// 複数の URL をまとめて覚える（大量ドロップ用）。
+    /// UserDefaults への書き込みは最後に 1 回だけ行い、ファイル単体はセッション内でのみ保持する。
+    func remember(contentsOf urls: [URL]) {
+        for url in urls {
+            store(url, persistent: Self.isDirectory(url) != false)
+        }
+        persist()
+    }
+
+    /// ブックマークを作成してアクセスを開始する（永続化はしない — 呼び出し側で persist()）
+    @discardableResult
+    private func store(_ url: URL, persistent: Bool) -> Bool {
         let std = url.standardizedFileURL
         // 既に祖先ごと許可済みなら重複して覚えない
         if grantedAncestor(of: std) != nil { return true }
         do {
-            bookmarks[std.path] = try std.bookmarkData(
+            let data = try std.bookmarkData(
                 options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
-            persist()
+            if persistent {
+                bookmarks[std.path] = data
+            } else {
+                sessionBookmarks[std.path] = data
+            }
             return resolve(std.path)
         } catch {
             // サンドボックス外（開発ビルド）では失敗しうるが、その場合は権限自体が不要
@@ -71,6 +108,7 @@ final class SecurityScope {
         let path = url.standardizedFileURL.path
         accessing.removeValue(forKey: path)?.stopAccessingSecurityScopedResource()
         bookmarks[path] = nil
+        sessionBookmarks[path] = nil
         persist()
     }
 
@@ -107,7 +145,7 @@ final class SecurityScope {
     /// path のブックマークを解決し、アクセスを開始する
     private func resolve(_ path: String) -> Bool {
         if accessing[path] != nil { return true }
-        guard let data = bookmarks[path] else { return false }
+        guard let data = bookmarks[path] ?? sessionBookmarks[path] else { return false }
         var stale = false
         guard let url = try? URL(resolvingBookmarkData: data, options: .withSecurityScope,
                                  relativeTo: nil, bookmarkDataIsStale: &stale) else { return false }
@@ -118,7 +156,11 @@ final class SecurityScope {
         if stale, let fresh = try? url.bookmarkData(options: .withSecurityScope,
                                                     includingResourceValuesForKeys: nil,
                                                     relativeTo: nil) {
-            bookmarks[path] = fresh
+            if bookmarks[path] != nil {
+                bookmarks[path] = fresh
+            } else {
+                sessionBookmarks[path] = fresh
+            }
         }
         return true
     }
@@ -134,6 +176,11 @@ final class SecurityScope {
             if path == "/" || path.isEmpty { return nil }
             candidate = candidate.deletingLastPathComponent().standardizedFileURL
         }
+    }
+
+    /// ディレクトリかどうか。判定できない場合は nil
+    private static func isDirectory(_ url: URL) -> Bool? {
+        (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory
     }
 
     private func persist() {

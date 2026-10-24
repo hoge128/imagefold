@@ -10,6 +10,7 @@
 		08F525634D1F3EAB72813C5E /* Journal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DB70C8D0B52411D400E426A /* Journal.swift */; };
 		17C36D2BC2397F2EAEBD3403 /* WatcherStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7278CF8CD7A4EEC7220122B6 /* WatcherStore.swift */; };
 		2A53BDBE15E247E9F6809A11 /* ActionBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B15EC22DCD8C8C21D66BBDF /* ActionBarView.swift */; };
+		2D965756C40084972478F985 /* FileDropTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AC199C8351968C215C4A5DB /* FileDropTarget.swift */; };
 		2EBFFA17A042261D7EA26916 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 079F56C39230AD0D945836A2 /* AboutView.swift */; };
 		2F20899FF81E972886F5FB32 /* ImanageApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A23D1EB74EEEF85B80A3D0C /* ImanageApp.swift */; };
 		31C9068E0B56B6FCFA914481 /* OrganizeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0F0589EB35BF4C116D0853E /* OrganizeStore.swift */; };
@@ -49,6 +50,7 @@
 		291B391B7750A233C93FA6D4 /* SecurityScope.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecurityScope.swift; sourceTree = "<group>"; };
 		3080BB6CA80881B03B373D5C /* ImanageConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImanageConfig.swift; sourceTree = "<group>"; };
 		3A23D1EB74EEEF85B80A3D0C /* ImanageApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImanageApp.swift; sourceTree = "<group>"; };
+		3AC199C8351968C215C4A5DB /* FileDropTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDropTarget.swift; sourceTree = "<group>"; };
 		413CD305F371D4623BD404FD /* BTimeUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BTimeUtils.swift; sourceTree = "<group>"; };
 		5239C1593462D7A536D61F17 /* HierarchyField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HierarchyField.swift; sourceTree = "<group>"; };
 		5B15EC22DCD8C8C21D66BBDF /* ActionBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionBarView.swift; sourceTree = "<group>"; };
@@ -158,6 +160,7 @@
 				21792FC95E327817DD750183 /* ContentView.swift */,
 				9DF45844250759827B06DD04 /* DestinationBarView.swift */,
 				B2F47D60307DBE77A516B0E0 /* DropZoneView.swift */,
+				3AC199C8351968C215C4A5DB /* FileDropTarget.swift */,
 				71159403D066433A24476F43 /* FolderTree.swift */,
 				E989A990B9E0B2C25161A414 /* HierarchyBarView.swift */,
 				B6CF70632FC2C89D3FE4A347 /* SettingsView.swift */,
@@ -256,6 +259,7 @@
 				B6C1C36C3C63E708461A5D83 /* DropZoneView.swift in Sources */,
 				D48E9C06B4304D25F1C23BA9 /* ExifReader.swift in Sources */,
 				AC523BE660B74163E3E96344 /* FeatureFlags.swift in Sources */,
+				2D965756C40084972478F985 /* FileDropTarget.swift in Sources */,
 				92A40A0EF7281C2B394A5409 /* FileOrganizer.swift in Sources */,
 				32D31172BFF07A78CFF008BE /* FolderTree.swift in Sources */,
 				9CB5E46CDD728986A40B4F60 /* FolderWatcher.swift in Sources */,

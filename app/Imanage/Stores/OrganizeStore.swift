@@ -62,18 +62,19 @@ final class OrganizeStore {
     /// 1 ユニットにまとめる。ファイルを含むフォルダはサブフォルダまで再帰的に収集する。
     func handleDrop(_ urls: [URL]) {
         guard let settings, !isExecuting else { return }
-        // サンドボックス下ではドロップで得た権限がその場限りなので、非同期のスキャンへ
-        // 渡す前にブックマーク化して確保しておく。
-        urls.forEach { SecurityScope.shared.remember($0) }
         if didExecute { reset() }  // 完了後の新規ドロップは作り直し
         // 新規セッション（入力なし）の初回ドロップは既定の出力先を初期選択に反映する。
         // 既定未設定なら何もしない（現在の選択を維持）。同一セッションへの追加では発火しない。
         if inputUnits.isEmpty { settings.applyDefaultAsCurrent() }
 
         let config = settings.config
+        // ブックマーク化は枚数に比例して時間がかかるため、先に解析中表示を出しておく
         isScanning = true
         statusMessage = nil
         Task {
+            // サンドボックス下ではドロップで得た権限がその場限りなので、
+            // スキャンへ渡す前にブックマーク化して確保しておく。
+            SecurityScope.shared.remember(contentsOf: urls)
             // ファイル収集（再帰）・EXIF スキャンはディスク I/O のため main 外で実行
             let groups = await Self.splitIntoUnitGroups(urls)
 

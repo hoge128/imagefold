@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// プラン未作成時に表示するドロップ受付エリア（ドロップ処理自体は ContentView の dropDestination が担う）
+/// プラン未作成時に表示するドロップ受付エリア（ドロップ処理自体は ContentView の FileDropTarget が担う）
 struct DropZoneView: View {
     @Environment(OrganizeStore.self) private var store
 

@@ -32,7 +32,10 @@ struct BeforeAfterView: View {
     @State private var sourceExpansion = TreeExpansionModel(policy: .all)
     @State private var destExpansion = TreeExpansionModel(policy: .exceptLeaves)
     // 「入力を追加」ボックスへのドラッグ中ハイライト
-    @State private var isAddTargeted = false
+    @Environment(\.fileDropLocation) private var dropLocation
+    /// 追加エリアの位置（FileDropTarget の座標系）。ドラッグ位置と比べて強調表示する。
+    @State private var addControlFrame: CGRect = .zero
+    private var isAddTargeted: Bool { dropLocation.map(addControlFrame.contains) ?? false }
 
     // 移動元は複数入力をタブで切替える。選択中の入力ユニット。
     @State private var selectedUnitID: InputUnit.ID?
@@ -255,10 +258,10 @@ struct BeforeAfterView: View {
                 let urls = Self.pickInputs()
                 if !urls.isEmpty { store.handleDrop(urls) }
             }
-            .dropDestination(for: URL.self) { urls, _ in
-                store.handleDrop(urls)
-                return true
-            } isTargeted: { isAddTargeted = $0 }
+            // ドロップ自体は ContentView の FileDropTarget が受ける
+            .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .named(FileDropTarget.coordinateSpace))
+            } action: { addControlFrame = $0 }
         }
     }
 

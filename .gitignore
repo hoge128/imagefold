@@ -20,3 +20,9 @@ DerivedData/
 site/node_modules/
 site/.vitepress/cache/
 site/.vitepress/dist/
+
+# 私的メモ・ローカル専用設定（公開リポジトリポリシー: CLAUDE.md 参照）
+knowledge/
+.env
+.env.*
+*.local

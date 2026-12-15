@@ -911,40 +911,7 @@ def dir_structure(path: str | None = None):
             if dir_is_new and j:
                 j.record_mkdir(abs_dir)
         iCon = imageContainer(path)
-        skipped = []
-        files = list(os.listdir(path))
-        with make_bar(files, desc=_("ファイル振り分け")) as bar:
-            for _file in bar:
-                bar.set_postfix_str(_file, refresh=False)
-                stem = os.path.splitext(_file)[0]
-                ext = os.path.splitext(_file)[1].lstrip(".")
-                file_path = os.path.join(path, _file)
-                if ext in target_jpg_extensions:
-                    dest = iCon.retouch_dir_path if is_retouched(file_path) else iCon.jpg_dir_path
-                    if btime_safe_move(file_path, dest):
-                        if j:
-                            j.record_move(file_path, os.path.join(dest, _file))
-                    else:
-                        skipped.append(file_path)
-                elif ext in target_raw_extensions:
-                    if btime_safe_move(file_path, iCon.raw_dir_path):
-                        if j:
-                            j.record_move(file_path, os.path.join(iCon.raw_dir_path, _file))
-                    else:
-                        skipped.append(file_path)
-                elif ext.lower() == 'xmp':
-                    dest = iCon.jpg_dir_path if _xmp_pair_is_jpg() else iCon.raw_dir_path
-                    if btime_safe_move(file_path, dest):
-                        if j:
-                            j.record_move(file_path, os.path.join(dest, _file))
-                    else:
-                        skipped.append(file_path)
-                elif os.path.isfile(file_path) and not _file.startswith("."):
-                    logger.warning(_("スキップ: {name} は処理されません（対象外の拡張子）").format(name=_file))
-        if skipped:
-            logger.warning(_("\n移動スキップ（移動先に同名ファイルが存在）: {n} 件").format(n=len(skipped)))
-            for f in skipped:
-                logger.warning("  {}".format(f))
+        iCon.sort_loose_files()
     return iCon
 
 
@@ -959,38 +926,50 @@ class imageContainer:
     """
     jpg, raw の仕分け
     """
-    def imagev(self, write_xmp=True):
+    def _ensure_dir(self, dir_path, journal):
+        """振り分け先フォルダが無ければ作り、作ったことをジャーナルに残す"""
+        if not os.path.isdir(dir_path):
+            os.makedirs(dir_path, exist_ok=True)
+            if journal:
+                journal.record_mkdir(dir_path)
+
+    def sort_loose_files(self):
+        """base_dir 直下の写真を jpg/・raw/・retouch/ へ振り分ける。
+        振り分け先が無ければ作る（jpg/ と raw/ だけある整理済みフォルダに retouch/ を足す場合など）。"""
         skipped = []
         j = _journal.get_journal()
         files = list(os.listdir(self.base_dir))
         with make_bar(files, desc=_("ファイル振り分け")) as bar:
             for _file in bar:
                 bar.set_postfix_str(_file, refresh=False)
-                stem = os.path.splitext(_file)[0]
                 ext = os.path.splitext(_file)[1].lstrip(".")
                 file_path = os.path.join(self.base_dir, _file)
+                if not os.path.isfile(file_path):
+                    continue
                 if ext in target_jpg_extensions:
                     dest = self.retouch_dir_path if is_retouched(file_path) else self.jpg_dir_path
-                    if btime_safe_move(file_path, dest):
-                        if j:
-                            j.record_move(file_path, os.path.join(dest, _file))
-                    else:
-                        skipped.append(file_path)
                 elif ext in target_raw_extensions:
-                    if btime_safe_move(file_path, self.raw_dir_path):
-                        if j:
-                            j.record_move(file_path, os.path.join(self.raw_dir_path, _file))
-                    else:
-                        skipped.append(file_path)
+                    dest = self.raw_dir_path
                 elif ext.lower() == 'xmp':
                     dest = self.jpg_dir_path if _xmp_pair_is_jpg() else self.raw_dir_path
-                    if btime_safe_move(file_path, dest):
-                        if j:
-                            j.record_move(file_path, os.path.join(dest, _file))
-                    else:
-                        skipped.append(file_path)
-                elif os.path.isfile(file_path) and not _file.startswith("."):
-                    logger.warning(_("スキップ: {name} は処理されません（対象外の拡張子）").format(name=_file))
+                else:
+                    if not _file.startswith("."):
+                        logger.warning(_("スキップ: {name} は処理されません（対象外の拡張子）").format(name=_file))
+                    continue
+                self._ensure_dir(dest, j)
+                moved = btime_safe_move(file_path, dest)
+                if moved:
+                    if j:
+                        j.record_move(file_path, moved)
+                else:
+                    skipped.append(file_path)
+        if skipped:
+            logger.warning(_("\n移動スキップ（移動先に同名ファイルが存在）: {n} 件").format(n=len(skipped)))
+            for f in skipped:
+                logger.warning("  {}".format(f))
+
+    def imagev(self, write_xmp=True):
+        self.sort_loose_files()
         if write_xmp:
             from imanage.xmp_handler import write_exif_to_xmp
             write_exif_to_xmp(
@@ -999,10 +978,6 @@ class imageContainer:
                 target_jpg_extensions,
                 target_raw_extensions,
             )
-        if skipped:
-            logger.warning(_("\n移動スキップ（移動先に同名ファイルが存在）: {n} 件").format(n=len(skipped)))
-            for f in skipped:
-                logger.warning("  {}".format(f))
 
     def date_organize(self, config, exif_cache=None, dest_root: str | None = None):
         hierarchy = config.get("organize", {}).get("hierarchy", ["date"])
@@ -1039,8 +1014,8 @@ class imageContainer:
                 os.makedirs(dest_dir, exist_ok=True)
                 if dest_is_new and j:
                     j.record_mkdir(dest_dir)
-                dest_path = os.path.join(dest_dir, _file)
-                if btime_safe_move(file_path, dest_path):
+                dest_path = btime_safe_move(file_path, dest_dir)
+                if dest_path:
                     if j:
                         j.record_move(file_path, dest_path)
                     logger.debug("Moved {} -> {}".format(file_path, dest_dir))

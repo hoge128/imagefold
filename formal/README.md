@@ -62,7 +62,7 @@ lake env lean Imanage/SearchRun.lean    # 有界モデル検査（約 1 分）
 | CLI `journal.execute_undo`（移動元と移動先のファイル名が同じケース） | 1,077 | 0 |
 
 CLI の undo は、ファイル名が違う移動（CLI 自身は作らない）では元のファイル名に戻らない
-（`btime_safe_move(dest, src_dir)` が移動先のファイル名を使う）。
+（`btime_safe_move(dest, src_dir)` が移動先のファイル名を使う）。修正 9 の後はこの記録を戻さずスキップする。
 
 ### メタデータ保全（`metacheck/run.sh <作業ディレクトリ> <Python> [pair] -- <imanage の引数>`）
 
@@ -81,7 +81,7 @@ Lightroom 形式サイドカー）にコマンドを実行し、前後を比べ�
 | 操作 | 結果 |
 |---|---|
 | アプリ `BTimeUtils.safeMove`（同一ボリューム・別ボリューム・戻し） | 保たれる |
-| CLI `btime_safe_move`（同一・別ボリューム）、XMP 書き込み、`-RRR` | 73 ns ずれる（float で扱い、書き戻しで切り捨て） |
+| CLI `btime_safe_move`（同一・別ボリューム）、XMP 書き込み、`-RRR` | 73 ns ずれる（float で扱い、書き戻しで切り捨て）。修正 9 の後は同一ボリュームの移動と既定コマンド・`-o` で不変を確認 |
 
 ### EXIF 整形の強制終了（アプリ）
 
@@ -125,7 +125,7 @@ Fold モデル（小文字化で同一視）で期待値を計算する。既定
 | 6 | 空フォルダ掃除でパッケージ・隠しフォルダの中に入らない | `.git`・写真ライブラリ・`.bundle` の中身を消す | `OrganizeStore.swift`（cleanupEmptyDirs） | 隠しフォルダ内の空フォルダは残る | `cleanupFixed_respects_packages` |
 | 7 | `ExifReader` の数値変換を有限値に限る | 露出時間 0 などで強制終了 | `ExifReader.swift` | 該当写真のシャッター速度などのチップは `Unknown` になる | 露出時間 0 の素材で再実行 |
 | 8 | プレビューで大文字小文字だけ違うフォルダをまとめる（またはメーカー名を正規化） | `SONY` と `Sony` がプレビューで 2 つ、実際は 1 つ | `FolderTree.swift`（表示だけ直す場合）／`ExifReader.swift`（名前を揃える場合） | 名前を揃える方式は、既存のライブラリと違う名前のフォルダを作りうる。表示だけ直す方式なら移動先は変わらない | `counterexample_case_merge`、Fold.lean |
-| 9 | `btime_safe_move` を作り直す: 移動先は既存フォルダに限る、上書きしない原子的な改名、btime をナノ秒で扱う | `retouch` ファイルへの改名、割り込み時の上書き消失、btime の 73 ns のずれ | `src/imanage/btime_utils.py`、呼び出し側（`core.py` の `dir_structure`・`imagev`・`date_organize`） | **CLI のすべての移動と undo、XMP 書き込み時の btime 保持**が通る関数なので、影響は CLI 全体。呼び出し側で移動先フォルダを先に作る（ジャーナルに mkdir を記録）。undo の「ファイル名が違う移動は元の名前に戻らない」も合わせて直せる | `pyMoveStrict_dest`、`pyBtimeSafeMove_ok`、difftest（Python）、metacheck の btime |
+| 9 | **（2026-12-13 実装済み）** `btime_safe_move` を作り直す: 移動先は既存フォルダに限る、上書きしない原子的な改名、btime をナノ秒で扱う | `retouch` ファイルへの改名、割り込み時の上書き消失、btime の 73 ns のずれ | `src/imanage/btime_utils.py`、呼び出し側（`core.py` の `dir_structure`・`imagev`・`date_organize`） | **CLI のすべての移動と undo、XMP 書き込み時の btime 保持**が通る関数なので、影響は CLI 全体。呼び出し側で移動先フォルダを先に作る（ジャーナルに mkdir を記録）。undo の「ファイル名が違う移動は元の名前に戻らない」も合わせて直せる | `pyMoveStrict_dest`、`pyBtimeSafeMove_ok`、difftest（Python）、metacheck の btime |
 | 10 | CLI の孤立 RAW 判定に HEIC を含め、拡張子の大文字小文字とサイドカー名（`X.ARW.xmp`）に対応 | `-d` が HEIC・ProRAW とペアの RAW をゴミ箱へ送る | `core.py`（jremove） | **`-d` だけでなく `-s`・`-R` も** jremove を通るので同時に直る | OrphanRaw.lean の反例が通らなくなること |
 | 11 | CLI の XMP 書き込み: `exif:` 名前空間を消さない、サイドカーは一時ファイル経由で置き換える、`_` の上書きをやめる | GPS・回転情報の消失、サイドカーの 0 バイト化、`-RRR` の誤表示 | `src/imanage/xmp_handler.py` | **`--xmp`・`-s`・`-m`・`-d`・`-R`・`-RRR`** のすべてに影響。既に GPS を失ったファイルは戻らない | metacheck（GPS・Orientation が「不変」になること） |
 | 12 | CLI `-ooo` の出力先を、整理済みの階層の上に作らない | 繰り返すと入れ子になる | `core.py`（find_organize_targets・date_organize） | 既に入れ子になったフォルダは自動では戻らない | `nesting_always` が成り立たなくなること |

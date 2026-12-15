@@ -85,6 +85,10 @@ class Journal:
                         skipped += 1
                         continue
                     src_dir = os.path.dirname(src)
+                    if os.path.basename(src) != os.path.basename(dest):
+                        logger.warning(_("スキップ（移動失敗）: {path}").format(path=dest))
+                        skipped += 1
+                        continue
                     os.makedirs(src_dir, exist_ok=True)
                     if btime_safe_move(dest, src_dir):
                         logger.debug(_("戻し: {src} -> {dest}").format(src=dest, dest=src_dir))

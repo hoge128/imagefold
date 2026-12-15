@@ -1,0 +1,9 @@
+name = "imanage-formal"
+defaultTargets = ["Imanage"]
+
+[[lean_lib]]
+name = "Imanage"
+
+[[lean_exe]]
+name = "diffgen"
+root = "Imanage.DiffGen"

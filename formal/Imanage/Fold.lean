@@ -97,6 +97,18 @@ def undoStep : FS × UndoResult → Action → FS × UndoResult
 def undo (fs : FS) (j : List Action) : FS × UndoResult :=
   j.reverse.foldl (undoStep f) (fs, {})
 
+/-- 修正版（Undo.lean の `undoFixed`）: mkdir の取り消しは配下が空のときだけ -/
+def isEmptyDir (fs : FS) (p : Path) : Bool :=
+  !(fs.files.any (fun e => isUnder f p e.1)) && !(fs.dirs.any (fun q => isUnder f p q && key f q != key f p))
+
+def undoStepFixed : FS × UndoResult → Action → FS × UndoResult
+  | st, .move src dst => undoStep f st (.move src dst)
+  | (fs, r), .mkdir p =>
+    if present f fs p && isEmptyDir f fs p then (trashItem f fs p, r) else (fs, r)
+
+def undoFixed (fs : FS) (j : List Action) : FS × UndoResult :=
+  j.reverse.foldl (undoStepFixed f) (fs, {})
+
 /-! ## 正規化との対応 -/
 
 def normAction : Action → Action

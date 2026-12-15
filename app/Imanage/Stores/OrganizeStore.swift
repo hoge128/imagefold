@@ -394,6 +394,12 @@ final class OrganizeStore {
             if result.needManualRestore > 0 {
                 parts.append(String(format: String(localized: "%d 件はゴミ箱から手動で復元してください"), result.needManualRestore))
             }
+            if result.keptDirectories.count == 1, let dir = result.keptDirectories.first {
+                let name = (dir as NSString).lastPathComponent
+                parts.append(String(format: String(localized: "ファイルが残っているため、フォルダ「%@」は残しました"), name))
+            } else if result.keptDirectories.count > 1 {
+                parts.append(String(format: String(localized: "ファイルが残っているため、フォルダ %d 個は残しました"), result.keptDirectories.count))
+            }
             self.statusMessage = parts.joined(separator: " / ")
         }
     }

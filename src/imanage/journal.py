@@ -66,6 +66,7 @@ class Journal:
         success = 0
         skipped = 0
         trashed = 0
+        kept: list[str] = []
 
         with make_bar(reversed_actions, desc=_("操作の取り消し")) as bar:
             for action in bar:
@@ -113,18 +114,30 @@ class Journal:
 
                 elif t == "mkdir":
                     path = action["path"]
-                    if os.path.exists(path):
-                        try:
-                            send2trash(path)
-                            logger.debug(_("ディレクトリをゴミ箱へ移動: {path}").format(path=path))
-                        except Exception as e:
-                            logger.warning(_("スキップ（ゴミ箱移動失敗）: {path}: {e}").format(path=path, e=e))
+                    if not os.path.isdir(path):
+                        continue
+                    # 作ったフォルダでも、後から写真などが入っていればゴミ箱へ送らない
+                    if not _is_effectively_empty(path):
+                        kept.append(path)
+                        continue
+                    try:
+                        send2trash(path)
+                        logger.debug(_("ディレクトリをゴミ箱へ移動: {path}").format(path=path))
+                    except Exception as e:
+                        logger.warning(_("スキップ（ゴミ箱移動失敗）: {path}: {e}").format(path=path, e=e))
+
+        # 知らせるのはファイルが直接入っているフォルダだけ（子を残したために残った親は除く）
+        reported = _reportable_kept(kept)
+        for path in reported:
+            logger.warning(_("ファイルが残っているため、フォルダ {path} は残しました").format(path=path))
 
         parts = [_("{n} 件成功").format(n=success)]
         if skipped:
             parts.append(_("{n} 件スキップ").format(n=skipped))
         if trashed:
             parts.append(_("{n} 件要手動復元（ゴミ箱）").format(n=trashed))
+        if reported:
+            parts.append(_("フォルダ {n} 個を残しました").format(n=len(reported)))
         logger.info(_("取り消し完了（{parts}）").format(parts=_("／").join(parts)))
 
         # 二重 undo を防ぐためジャーナルを済みとしてマーク
@@ -138,6 +151,35 @@ class Journal:
             os.replace(tmp, JOURNAL_PATH)
         except Exception:
             pass
+
+
+# Finder が作るだけのファイル。これしか無いフォルダは空とみなす
+_IGNORABLE = {".DS_Store"}
+
+
+def _is_effectively_empty(path: str) -> bool:
+    """フォルダの中身が無い（.DS_Store だけの場合も含む）なら True。読めなければ False。"""
+    try:
+        return all(name in _IGNORABLE for name in os.listdir(path))
+    except OSError:
+        return False
+
+
+def _reportable_kept(kept: list[str]) -> list[str]:
+    """残したフォルダのうち、ファイルが直接入っているものだけを返す。
+    中身が .DS_Store と「同じく残したフォルダ」だけのものは、子を残した結果
+    空にならなかっただけなので除く。読めないフォルダは念のため返す。"""
+    kept_set = set(kept)
+    out = []
+    for path in kept:
+        try:
+            names = os.listdir(path)
+        except OSError:
+            out.append(path)
+            continue
+        if any(n not in _IGNORABLE and os.path.join(path, n) not in kept_set for n in names):
+            out.append(path)
+    return out
 
 
 def init_journal() -> "Journal":

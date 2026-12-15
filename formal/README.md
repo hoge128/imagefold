@@ -55,6 +55,8 @@ lake env lean Imanage/SearchRun.lean    # 有界モデル検査（約 1 分）
 
 `lake exe diffgen` が生成した 4,302 ケース（初期状態 42 通り × 計画 0〜1 手のすべて、
 外部の変更を含む 2〜3 手の計画 3,000 件）を、使い捨てのディスクイメージ上で実行し、モデルの期待値と比べる。
+期待値の undo は修正版 `undoFixed`（修正 1 の後。それ以前は現行の動きを写した `undo`）。
+修正 1 で期待値が変わるケースはアプリ側 270 件・CLI 側 41 件あり、どちらも修正後の実装と一致する。
 
 | 実装 | 比較件数 | 不一致 |
 |---|---|---|
@@ -117,7 +119,7 @@ Fold モデル（小文字化で同一視）で期待値を計算する。既定
 
 | # | 修正 | 直る問題 | 変更するファイル | 連動して変わること・注意 | 確かめ方 |
 |---|---|---|---|---|---|
-| 1 | undo の mkdir 取り消しを「空（`.DS_Store` のみを含む）のときだけ」にする | undo が写真入りのフォルダをゴミ箱へ送る（反例 A・B・C、監視・CLI との交錯時も同じ仕組み） | `app/Imanage/Core/Journal.swift`、`src/imanage/journal.py` | 外部の変更があった undo ではフォルダが残る（成功件数の表示が変わる）。差分テストの期待値が変わる（ゴミ箱へ送る 270 件 → 0 件）。2 の前提 | `undoFixed_never_trashes`、difftest |
+| 1 | **（2026-12-15 実装済み）** undo の mkdir 取り消しを「空（`.DS_Store` のみを含む）のときだけ」にする | undo が写真入りのフォルダをゴミ箱へ送る（反例 A・B・C、監視・CLI との交錯時も同じ仕組み） | `app/Imanage/Core/Journal.swift`、`src/imanage/journal.py` | 外部の変更があった undo ではフォルダが残る（成功件数の表示が変わる）。差分テストの期待値が変わる（ゴミ箱へ送る 270 件 → 0 件）。2 の前提 | `undoFixed_never_trashes`、difftest |
 | 2 | ジャーナルを実行前に書き、操作ごとの履歴にする。取り消し済みの印は対応する操作にだけ付ける | 途中終了・Ctrl-C・保存失敗後の undo が別の操作を取り消す、フォルダ監視との上書き | `Journal.swift`、`journal.py`、`OrganizeStore.swift`（execute・undo・canUndo）、`WatcherStore.swift`、`core.py`（main） | ジャーナルの形式が変わる（旧形式の読み込みが必要）。実行途中の記録で undo すると、まだ動かしていない移動は「スキップ」になる。**1 が入っていないと**、途中終了の undo で作りかけのフォルダを中身ごと送る。アプリのスタックは不要になる | `fixed_spec`、`hist_spec` |
 | 3 | チップの値から空・`.`・`..` を除く（`Unknown` に置換） | 出力先の外へ出る、プレビューと実際の食い違い | `ExifReader.swift`（normalizeString）、`core.py`（値の整形） | 該当する値の写真だけ行き先が `Unknown` に変わる | `destDirOf_sanitize_under`、`preview_eq_actual_sanitized` |
 | 4 | EXIF キャッシュのキーを「フォルダ＋stem」にする | 別フォルダの同名 JPG の EXIF を使う、読み込み順でペアが分かれる | `PathCalculator.swift`（scanFiles） | **CLI で整理済みの `jpg/`・`raw/` に分かれたフォルダ**をドロップすると、RAW が隣の `jpg/` の EXIF を使えなくなる（macOS が未対応の新機種 RAW は `Unknown` 行きになる見込み）。キーのフォルダは「`jpg`・`raw`・`retouch` という名前ならその親」とする必要がある | `scanFixed_local`、`fixed_order_free`、`swift/plan` で再実行 |

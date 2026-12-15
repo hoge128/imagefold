@@ -2616,6 +2616,38 @@
           }
         }
       }
+    },
+    "ファイルが残っているため、フォルダ「%@」は残しました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kept folder “%@” because it still contains files"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルが残っているため、フォルダ「%@」は残しました"
+          }
+        }
+      }
+    },
+    "ファイルが残っているため、フォルダ %d 個は残しました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kept %d folder(s) because they still contain files"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルが残っているため、フォルダ %d 個は残しました"
+          }
+        }
+      }
     }
   },
   "version": "1.1"

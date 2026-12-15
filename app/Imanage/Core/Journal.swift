@@ -13,6 +13,10 @@ struct UndoResult: Sendable {
     var skipped = 0
     /// trash アクションの件数（ゴミ箱から手動復元が必要）
     var needManualRestore = 0
+    /// 作ったフォルダだが、後からファイルが入っていたためゴミ箱へ送らずに残したもの。
+    /// ファイルが直接入っているフォルダだけを入れる。中に残したフォルダしか無いために
+    /// 残った親フォルダ（jpg/ を残したので残った 20260601/ など）は数えない。
+    var keptDirectories: [String] = []
 }
 
 // MARK: - Journal
@@ -109,9 +113,14 @@ struct Journal: Sendable {
     /// - move: dest が無い→skip / src が既に有る→skip / それ以外は btime 保持で戻す
     /// - trash: 手動復元が必要な件数としてカウントのみ
     /// - sidecar_created: ファイルが有れば trashItem でゴミ箱へ
-    /// - mkdir: ディレクトリが有れば trashItem でゴミ箱へ（失敗は無視）
-    func executeUndo() -> UndoResult {
+    /// - mkdir: 空のディレクトリ（.DS_Store だけのものを含む）なら trashItem でゴミ箱へ（失敗は無視）。
+    ///          中にファイルが残っていれば触らない。知らせるのは reportableKept で絞ったものだけ
+    /// - Parameter trash: ゴミ箱へ送る処理。テストでは本物のゴミ箱を使わないよう差し替える。
+    func executeUndo(
+        trash: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
+    ) -> UndoResult {
         var result = UndoResult()
+        var kept: [String] = []
         for action in actions.reversed() {
             switch action.type {
             case "move":
@@ -153,7 +162,7 @@ struct Journal: Sendable {
                 let url = URL(fileURLWithPath: p)
                 if FileManager.default.fileExists(atPath: p) {
                     // ポリシー: removeItem 禁止。必ず trashItem を使う。
-                    if (try? FileManager.default.trashItem(at: url, resultingItemURL: nil)) != nil {
+                    if (try? trash(url)) != nil {
                         result.success += 1
                     } else {
                         result.skipped += 1
@@ -165,17 +174,40 @@ struct Journal: Sendable {
             case "mkdir":
                 guard let p = action.path else { break }
                 let url = URL(fileURLWithPath: p)
-                if FileManager.default.fileExists(atPath: p) {
-                    // ポリシー: removeItem 禁止。必ず trashItem を使う。
-                    try? FileManager.default.trashItem(at: url, resultingItemURL: nil)
-                    // 失敗は無視（Python 版と同じ）
+                var isDir: ObjCBool = false
+                guard FileManager.default.fileExists(atPath: p, isDirectory: &isDir),
+                      isDir.boolValue else { break }
+                // 作ったフォルダでも、後から写真などが入っていればゴミ箱へ送らない
+                guard Self.isEffectivelyEmpty(directory: p) else {
+                    kept.append(p)
+                    break
                 }
+                // ポリシー: removeItem 禁止。必ず trashItem を使う。
+                try? trash(url)
+                // 失敗は無視（Python 版と同じ）
 
             default:
                 break
             }
         }
+        result.keptDirectories = Self.reportableKept(kept)
         return result
+    }
+
+    /// 残したフォルダのうち、知らせるもの（ファイルが直接入っているもの）だけを返す。
+    /// 中身が「.DS_Store」と「同じく残したフォルダ」だけのものは、子を残した結果
+    /// 空にならなかっただけなので除く。読めないフォルダは念のため知らせる。
+    static func reportableKept(_ kept: [String]) -> [String] {
+        let keptSet = Set(kept)
+        return kept.filter { p in
+            guard let names = try? FileManager.default.contentsOfDirectory(atPath: p) else {
+                return true
+            }
+            return names.contains { name in
+                !ignorableNames.contains(name)
+                    && !keptSet.contains((p as NSString).appendingPathComponent(name))
+            }
+        }
     }
 
     /// undo で書き戻す先のディレクトリ（move の src の親）を重複なく返す。
@@ -187,6 +219,17 @@ struct Journal: Sendable {
             let dir = URL(fileURLWithPath: src).deletingLastPathComponent()
             return seen.insert(dir.path).inserted ? dir : nil
         }
+    }
+
+    /// Finder が作るだけのファイル。これしか無いフォルダは空とみなす
+    private static let ignorableNames: Set<String> = [".DS_Store"]
+
+    /// フォルダの中身が無い（.DS_Store だけの場合も含む）なら true。読めなければ false。
+    static func isEffectivelyEmpty(directory path: String) -> Bool {
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: path) else {
+            return false
+        }
+        return names.allSatisfy { ignorableNames.contains($0) }
     }
 
     // MARK: - Private helpers

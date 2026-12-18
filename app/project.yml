@@ -24,6 +24,8 @@ schemes:
       config: Debug
     test:
       config: Debug
+      targets:
+        - ImanageTests
     profile:
       config: Release
     analyze:
@@ -84,3 +86,24 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         # メニューバー常駐（ウィンドウを閉じても Dock に残さない場合は true に変更）
         LSUIElement: false
+
+  # Core のロジック（取り消し・振り分け先の計算・EXIF）の単体テスト。
+  # アプリを起動しないよう、Core と Models のソースを直接コンパイルする（UI とサンドボックスを含まない）。
+  ImanageTests:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: ImanageTests
+      - path: Imanage/Core
+        excludes:
+          - SecurityScope.swift
+      - path: Imanage/Models
+    settings:
+      base:
+        SWIFT_VERSION: 6.0
+        MACOSX_DEPLOYMENT_TARGET: "26.0"
+        PRODUCT_BUNDLE_IDENTIFIER: com.itotsum.imanage.tests
+        GENERATE_INFOPLIST_FILE: YES
+        DEVELOPMENT_TEAM: KTQ8JQW28L
+        CODE_SIGN_STYLE: Automatic

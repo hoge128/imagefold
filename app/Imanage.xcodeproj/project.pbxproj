@@ -32,6 +32,7 @@
 		847D400DFDF77E4A058F8AC6 /* ImanageConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3080BB6CA80881B03B373D5C /* ImanageConfig.swift */; };
 		8AFE5DA5D76D555A5CE9A048 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6C1514982B52FDB6BD19DE60 /* PrivacyInfo.xcprivacy */; };
 		92A40A0EF7281C2B394A5409 /* FileOrganizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20257A390E6E4A87DE7BE7D4 /* FileOrganizer.swift */; };
+		951F86046761BEA7C42D9A02 /* JournalFileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69BD4233B2D511394720020D /* JournalFileTests.swift */; };
 		96617FCFC2754196E11BFFA7 /* ImanageConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3080BB6CA80881B03B373D5C /* ImanageConfig.swift */; };
 		983364505FC4D9A3E2D07526 /* JournalUndoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8C5F44D9D5082D629DD22DB /* JournalUndoTests.swift */; };
 		9CB5E46CDD728986A40B4F60 /* FolderWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 204DA9CEA9D6F6310B49970B /* FolderWatcher.swift */; };
@@ -66,6 +67,7 @@
 		5239C1593462D7A536D61F17 /* HierarchyField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HierarchyField.swift; sourceTree = "<group>"; };
 		5B15EC22DCD8C8C21D66BBDF /* ActionBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionBarView.swift; sourceTree = "<group>"; };
 		5DB70C8D0B52411D400E426A /* Journal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Journal.swift; sourceTree = "<group>"; };
+		69BD4233B2D511394720020D /* JournalFileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalFileTests.swift; sourceTree = "<group>"; };
 		6C1514982B52FDB6BD19DE60 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		71159403D066433A24476F43 /* FolderTree.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderTree.swift; sourceTree = "<group>"; };
 		7278CF8CD7A4EEC7220122B6 /* WatcherStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatcherStore.swift; sourceTree = "<group>"; };
@@ -124,6 +126,7 @@
 		4389D55724F933D9BD4EFBC9 /* ImanageTests */ = {
 			isa = PBXGroup;
 			children = (
+				69BD4233B2D511394720020D /* JournalFileTests.swift */,
 				C8C5F44D9D5082D629DD22DB /* JournalUndoTests.swift */,
 			);
 			path = ImanageTests;
@@ -301,6 +304,7 @@
 				BCD58C31D27A8B27A551A7F8 /* HierarchyField.swift in Sources */,
 				847D400DFDF77E4A058F8AC6 /* ImanageConfig.swift in Sources */,
 				5BF48CE11F977F2638567FE0 /* Journal.swift in Sources */,
+				951F86046761BEA7C42D9A02 /* JournalFileTests.swift in Sources */,
 				983364505FC4D9A3E2D07526 /* JournalUndoTests.swift in Sources */,
 				ECCAE3B6386CEF22B51E0969 /* PathCalculator.swift in Sources */,
 				D88629F60DF44BF1A971C177 /* Plan.swift in Sources */,

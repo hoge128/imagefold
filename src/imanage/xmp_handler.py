@@ -385,6 +385,11 @@ def _process_jpg_xmp(jpg_path):
         logger.error(_("XMP 書き込みエラー ({path}): {e}").format(path=jpg_path, e=e))
 
 
+def _journal_write_error():
+    from imanage.journal import JournalWriteError
+    return JournalWriteError
+
+
 def _process_raw_xmp(raw_path):
     from imanage import journal as _journal
     _, XMPMeta, _, _ = _libxmp()
@@ -411,6 +416,8 @@ def _process_raw_xmp(raw_path):
             j = _journal.get_journal()
             if j:
                 j.record_sidecar_created(sidecar_path)
+    except _journal.JournalWriteError:
+        raise  # 記録できないなら処理を止める（core.main が受ける）
     except Exception as e:
         logger.error(_("XMP サイドカー書き込みエラー ({path}): {e}").format(path=raw_path, e=e))
     return sidecar_path
@@ -511,5 +518,8 @@ def write_exif_to_xmp(jpg_dirs, raw_dir, target_jpg_extensions, target_raw_exten
                     bar.set_postfix_str(os.path.basename(path), refresh=False)
                     try:
                         future.result()
+                    except _journal_write_error():
+                        executor.shutdown(cancel_futures=True)
+                        raise
                     except Exception:
                         pass

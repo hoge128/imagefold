@@ -106,8 +106,15 @@ final class WatcherStore {
     ) async -> OrganizeResult {
         let plan = PathCalculator(config: config).makePlan(droppedFiles: files, destRoot: destRoot)
         guard !plan.isEmpty else { return OrganizeResult() }
-        let (result, journal) = FileOrganizer(config: config).execute(plan: plan) { _, _ in }
-        journal.save()
+        // 手動の振り分けと同じく、移動の前に操作の開始を書き、移動のたびに追記する
+        guard let op = try? JournalFile.shared.begin() else {
+            var r = OrganizeResult()
+            r.errors.append(String(localized: "操作の記録を書けないため、振り分けを実行しませんでした"))
+            return r
+        }
+        let (result, _) = FileOrganizer(config: config).execute(
+            plan: plan,
+            record: { try JournalFile.shared.append(op: op, action: $0) }) { _, _ in }
         return result
     }
 }

@@ -10,7 +10,7 @@ imanage CLI の振り分け機能を GUI 化した独立 macOS アプリ。
 ## 機能
 
 - **ドラッグ&ドロップ振り分け**: JPG / RAW / XMP をドロップ → EXIF を解析し振り分け先をツリーでプレビュー → 実行
-- **Undo**: ⌘Z / メニュー / ボタン。ジャーナルは CLI と同一形式（`.local/state/imanage/last_operation.json`）。ただし App Sandbox 下では実体がアプリコンテナ内に置かれるため、`imanage --undo` との相互運用はできない
+- **Undo**: ⌘Z / メニュー / ボタン。操作の履歴は CLI と同一形式（`.local/state/imanage/operations.jsonl`、実行前に書き始め、移動のたびに追記）で、まだ取り消していない最新の操作から順に取り消す。ただし App Sandbox 下では実体がアプリコンテナ内に置かれるため、`imanage --undo` との相互運用はできない
 - **フォルダ監視常駐**: 設定した監視フォルダ A に追加されたファイルを自動でフォルダ B へ振り分け。処理中はメニューバーアイコンが回転
 - **日英対応**: システム言語に追従（Localizable.xcstrings）
 

@@ -862,11 +862,21 @@ def main():
             print(_("中止しました"))
             return
 
-    _journal.init_journal()
-    cmd.setup()
-    cmd.execute()
-    cmd.teardown()
-    _journal.get_journal().save()
+    # 実行を始める前に操作の開始を履歴へ書く。書けなければ実行しない
+    try:
+        _journal.init_journal()
+    except _journal.JournalWriteError as e:
+        logger.error(_("操作の記録を書けないため、実行しませんでした: {e}").format(e=e))
+        sys.exit(1)
+    try:
+        cmd.setup()
+        cmd.execute()
+        cmd.teardown()
+    except _journal.JournalWriteError as e:
+        # 記録できない変更を増やさないよう、そこで止める。そこまでの変更は undo できる
+        logger.error(_("操作の記録を書けないため中止しました: {e}").format(e=e))
+        logger.info(_("\nここまでの変更を戻したい場合は: imanage --undo"))
+        sys.exit(1)
     logger.info(_("\nやり直したい場合は: imanage --undo"))
 
 

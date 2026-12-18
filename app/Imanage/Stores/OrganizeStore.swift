@@ -46,16 +46,13 @@ final class OrganizeStore {
     private(set) var scanTotal = 0
     private(set) var statusMessage: String?
 
-    /// アプリ内多段 undo スタック（最後の要素が最新の操作）
-    private(set) var undoStack: [Journal] = []
-
     /// 入力ユニット（N:1）。各ユニット = 1 回のドロップ。
     /// EXIF スキャン結果を保持するため、階層・出力先変更時は再読込せず再計算できる。
     private(set) var inputUnits: [InputUnit] = []
 
     var canUndo: Bool {
-        // アプリ内スタックが空でも CLI / 前回起動分のジャーナルファイルがあれば undo 可能
-        !undoStack.isEmpty || Journal.loadFromDisk() != nil
+        // 履歴ファイルに、まだ取り消していない操作があれば undo 可能（前回起動分も含む）
+        JournalFile.shared.latestLive() != nil
     }
 
     // MARK: - Drop & Preview
@@ -260,6 +257,15 @@ final class OrganizeStore {
             statusMessage = String(localized: "出力先フォルダへのアクセスが許可されなかったため中止しました")
             return
         }
+        // 移動を始める前に操作の開始を履歴へ書く。書けなければ実行しない
+        // （途中で落ちても、そこまでの移動を取り消せるようにするため）
+        let op: String
+        do {
+            op = try JournalFile.shared.begin()
+        } catch {
+            statusMessage = String(localized: "操作の記録を書けないため、振り分けを実行しませんでした")
+            return
+        }
         let config = settings.config
         // 実行後に空フォルダ掃除の対象にするルート（フォルダをドラッグした入力のみ）
         let folderRoots = inputUnits.filter { $0.isFolderInput }.map { $0.rootURL }
@@ -268,7 +274,7 @@ final class OrganizeStore {
         progressTotal = plan.moves.count
 
         Task {
-            let (result, journal) = await Self.run(plan: plan, config: config) { done, total in
+            let (result, _) = await Self.run(plan: plan, config: config, op: op) { done, total in
                 Task { @MainActor [weak self] in
                     self?.progressDone = done
                     self?.progressTotal = total
@@ -276,8 +282,6 @@ final class OrganizeStore {
             }
             // 移動後、元フォルダ内に残った空フォルダをゴミ箱へ移動する
             let removedDirs = await Self.cleanupEmptyDirs(folderRoots: folderRoots)
-            journal.save()
-            self.undoStack.append(journal)
             self.isExecuting = false
             // plan は残したまま完了状態にし、Before/After と undo を表示し続ける
             self.didExecute = true
@@ -321,11 +325,14 @@ final class OrganizeStore {
     }
 
     nonisolated private static func run(
-        plan: OrganizePlan, config: ImanageConfig,
+        plan: OrganizePlan, config: ImanageConfig, op: String,
         progress: @escaping @Sendable (Int, Int) -> Void
     ) async -> (OrganizeResult, Journal) {
         let organizer = FileOrganizer(config: config)
-        return organizer.execute(plan: plan, progress: progress)
+        return organizer.execute(
+            plan: plan,
+            record: { try JournalFile.shared.append(op: op, action: $0) },
+            progress: progress)
     }
 
     private static func summaryMessage(_ result: OrganizeResult, removedDirs: Int = 0,
@@ -351,19 +358,12 @@ final class OrganizeStore {
     func undo() {
         guard !isExecuting else { return }
 
-        // アプリ内スタック優先、無ければジャーナルファイル（CLI 互換）から
-        let journal: Journal
-        let fromDisk: Bool
-        if let last = undoStack.last {
-            journal = last
-            fromDisk = false
-        } else if let disk = Journal.loadFromDisk() {
-            journal = disk
-            fromDisk = true
-        } else {
+        // 履歴のうち、まだ取り消していない最新の操作を取り消す（前回起動分も同じ扱い）
+        guard let operation = JournalFile.shared.latestLive() else {
             statusMessage = String(localized: "取り消す操作がありません")
             return
         }
+        let journal = operation.journal
 
         // 書き戻し先の親フォルダに権限がないと移動が失敗する。fixed モードで
         // ファイル単体をドロップした場合など、元の場所の権限を持っていないことがある。
@@ -380,8 +380,9 @@ final class OrganizeStore {
         isExecuting = true
         Task {
             let result = await Self.runUndo(journal)
-            if !fromDisk { self.undoStack.removeLast() }
-            Journal.markUndoneOnDisk()
+            // 印はこの操作にだけ付ける。付けられなくても、もう一度取り消すと
+            // 戻し済みの移動は「スキップ」になるだけなので、写真は動かない
+            try? JournalFile.shared.markUndone(op: operation.id)
             self.isExecuting = false
             // 取り消し後: 実行済みフラグだけリセット。plan/inputUnits は保持し
             // BeforeAfterView（適用前/後の比較）は表示したまま再ドロップを受け付ける。

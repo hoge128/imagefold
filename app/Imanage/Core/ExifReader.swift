@@ -166,7 +166,9 @@ enum ExifReader {
         return CGImageSourceCopyPropertiesAtIndex(src, 0, options as CFDictionary) as? [String: Any]
     }
 
-    /// 文字列正規化: trim → \0 除去 → "/" を "-" に → " " を "_" に。空なら "Unknown"。
+    /// 文字列正規化: trim → \0 除去 → "/" を "-" に → " " を "_" に。
+    /// 空・"."・".." なら "Unknown"（フォルダ名になる値なので。".." だと出力先の外に出る。
+    /// formal/Imanage/PathSafety.lean の反例）。
     private static func normalizeString(_ value: Any?) -> String {
         guard let v = value else { return "Unknown" }
         let s = (v as? String ?? "\(v)")
@@ -174,7 +176,7 @@ enum ExifReader {
             .replacingOccurrences(of: "\0", with: "")
             .replacingOccurrences(of: "/", with: "-")
             .replacingOccurrences(of: " ", with: "_")
-        return s.isEmpty ? "Unknown" : s
+        return (s.isEmpty || s == "." || s == "..") ? "Unknown" : s
     }
 
     /// Any から Double を取り出す。

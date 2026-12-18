@@ -40,6 +40,11 @@ def load_config():
     return config
 
 
+def _sanitize_component(value: str) -> str:
+    """フォルダ名として使う値のうち、空・"."・".." を "Unknown" に置き換える"""
+    return "Unknown" if value in ("", ".", "..") else value
+
+
 def get_exif_fields(jpg_path):
     from PIL import Image
     TAGS = {
@@ -77,6 +82,11 @@ def get_exif_fields(jpg_path):
                 result[field] = str(val)
         else:
             result[field] = str(val).strip().replace("\x00", "").replace("/", "-").replace(" ", "_") or "Unknown"
+
+    # フォルダ名になる値: 空・"."・".." はフォルダとして意味を持ってしまうので Unknown にする
+    # （".." だと出力先の外に出る。formal/Imanage/PathSafety.lean）
+    for field in TAGS:
+        result[field] = _sanitize_component(result[field])
 
     # 撮影日時: EXIF DateTimeOriginal(36867) → DateTimeDigitized(36868) → btime
     exif_date = exif_data.get(36867) or exif_data.get(36868)

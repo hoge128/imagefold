@@ -287,37 +287,9 @@ final class OrganizeStore {
         }
     }
 
-    /// 指定ルート配下の空フォルダ（中身が無い／.DS_Store のみ）をゴミ箱へ移動する。
-    /// 深い階層から処理し、子が消えて空になった親も対象にする。
-    /// ポリシー: 削除は removeItem ではなく必ず trashItem（ゴミ箱）で行う。
+    /// 指定ルート配下の空フォルダをゴミ箱へ移動する（パッケージ・隠しフォルダには触らない）。
     nonisolated private static func cleanupEmptyDirs(folderRoots: [URL]) async -> Int {
-        let fm = FileManager.default
-        var total = 0
-        for root in folderRoots {
-            var isDir: ObjCBool = false
-            guard fm.fileExists(atPath: root.path, isDirectory: &isDir), isDir.boolValue
-            else { continue }
-
-            // ルート配下の全ディレクトリを収集（ルート自身も含む）
-            var dirs: [URL] = [root.standardizedFileURL]
-            if let en = fm.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey]) {
-                while let u = en.nextObject() as? URL {
-                    if (try? u.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
-                        dirs.append(u.standardizedFileURL)
-                    }
-                }
-            }
-            // 深い順に処理（子を先に消して親を空にする）
-            dirs.sort { $0.pathComponents.count > $1.pathComponents.count }
-            for dir in dirs {
-                let items = (try? fm.contentsOfDirectory(atPath: dir.path)) ?? []
-                let meaningful = items.filter { $0 != ".DS_Store" }
-                if meaningful.isEmpty {
-                    if (try? fm.trashItem(at: dir, resultingItemURL: nil)) != nil { total += 1 }
-                }
-            }
-        }
-        return total
+        EmptyDirCleaner.cleanup(folderRoots: folderRoots)
     }
 
     nonisolated private static func run(

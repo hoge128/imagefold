@@ -33,8 +33,10 @@ enum FolderTreeBuilder {
     static func buildDestination(_ plan: OrganizePlan) -> [FolderNode] {
         let root = MNode(name: "")
         var hasFlatFiles = false  // 空階層 → destRoot 直下に置くファイルがある
-        for move in plan.moves {
-            let components = move.relativeDir.split(separator: "/").map(String.init)
+        // SONY と Sony のように、実際には同じフォルダに入るものは 1 つにまとめて表示する
+        let shown = PreviewFolding.displayComponents(
+            relativeDirs: plan.moves.map(\.relativeDir), destRoot: plan.destRoot)
+        for (move, components) in zip(plan.moves, shown) {
             if components.isEmpty { hasFlatFiles = true }
             var node = root
             for c in components {

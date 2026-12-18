@@ -129,7 +129,7 @@ Fold モデル（小文字化で同一視）で期待値を計算する。既定
 | 10 | CLI の孤立 RAW 判定に HEIC を含め、拡張子の大文字小文字とサイドカー名（`X.ARW.xmp`）に対応 | `-d` が HEIC・ProRAW とペアの RAW をゴミ箱へ送る | `core.py`（jremove） | **`-d` だけでなく `-s`・`-R` も** jremove を通るので同時に直る | OrphanRaw.lean の反例が通らなくなること |
 | 11 | CLI の XMP 書き込み: `exif:` 名前空間を消さない、サイドカーは一時ファイル経由で置き換える、`_` の上書きをやめる | GPS・回転情報の消失、サイドカーの 0 バイト化、`-RRR` の誤表示 | `src/imanage/xmp_handler.py` | **`--xmp`・`-s`・`-m`・`-d`・`-R`・`-RRR`** のすべてに影響。既に GPS を失ったファイルは戻らない | metacheck（GPS・Orientation が「不変」になること） |
 | 12 | CLI `-ooo` の出力先を、整理済みの階層の上に作らない | 繰り返すと入れ子になる | `core.py`（find_organize_targets・date_organize） | 既に入れ子になったフォルダは自動では戻らない | `nesting_always` が成り立たなくなること |
-| 13 | undo ボタンの説明から「CLI と互換」を外す（または共有の場所へ移す。移すなら 2 が必須） | 説明と事実の食い違い | `ActionBarView.swift`、ローカライズ | 共有にすると CLI との交錯の反例（2 回取り消し）が現実になる | `counterexample_double_undo` |
+| 13 | **（2026-12-15 実装済み、外す方式）** undo ボタンの説明から「CLI と互換」を外す（または共有の場所へ移す。移すなら 2 が必須） | 説明と事実の食い違い | `ActionBarView.swift`、ローカライズ | 共有にすると CLI との交錯の反例（2 回取り消し）が現実になる | `counterexample_double_undo` |
 
 依存関係: **2 は 1 の後**（1 なしで 2 だけ入れると、途中終了の undo が作りかけのフォルダを中身ごと送る）。
 **13 で共有を選ぶなら 2 が必須**。フォルダ監視を有効にする前に 1・2 が必要（Watcher.lean）。

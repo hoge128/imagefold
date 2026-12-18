@@ -72,4 +72,36 @@ theorem counterexample_mixed_case :
 example : jremove [⟨"DSC00001", "JPG"⟩, ⟨"DSC00001", "ARW"⟩, ⟨"DSC00002", "ARW"⟩]
     = [⟨"DSC00002", "ARW"⟩] := by decide +kernel
 
+/-! ## 修正版（修正 10）
+
+`core.py` の `_find_orphans`: 現像済み画像は「jpg/・retouch/ のファイル」と「撮影フォルダ直下に
+残った JPG・HEIC など（拡張子の大文字小文字を問わない）」。ここでは振り分け前のフォルダ全体 `fs`
+から `isImage` で拾う（jpg/ へ行くのは JPG だけで、HEIC や `.Jpg` は直下に残るため、どちらも `fs` にある）。
+サイドカー `X.ARW.xmp` は X の組とみなす（実装は末尾の `.拡張子` を 1 つずつ外して照合する）。 -/
+
+/-- 同じ撮影の現像済み画像があるか（仕様と同じ照合） -/
+def hasImage (fs : List FileName) (stem : String) : Bool :=
+  fs.any fun g => isImage g && (stem == g.stem || (stem.toList.take (g.stem.length + 1) == (g.stem ++ ".").toList))
+
+def jremoveFixed (fs : List FileName) : List FileName :=
+  (rawDir fs).filter (fun f => !hasImage fs f.stem)
+
+/-- 修正版はどんなフォルダでも、現像済み画像がある RAW・サイドカーをゴミ箱へ送らない -/
+theorem jremoveFixed_respects (fs : List FileName) :
+    (jremoveFixed fs).all (fun r => !hasImage fs r.stem) = true := by
+  simp only [jremoveFixed, List.all_eq_true, List.mem_filter]
+  intro r h
+  exact h.2
+
+/-- 修正版で反例 1〜4 が起きない（ゴミ箱へ送るものが無い） -/
+example : jremoveFixed [⟨"DSC00001", "HEIC"⟩, ⟨"DSC00001", "ARW"⟩] = [] := by decide +kernel
+example : jremoveFixed [⟨"IMG_0001", "HEIC"⟩, ⟨"IMG_0001", "DNG"⟩] = [] := by decide +kernel
+example : jremoveFixed [⟨"DSC00001", "JPG"⟩, ⟨"DSC00001", "ARW"⟩, ⟨"DSC00001.ARW", "xmp"⟩] = [] := by
+  decide +kernel
+example : jremoveFixed [⟨"DSC00001", "Jpg"⟩, ⟨"DSC00001", "ARW"⟩] = [] := by decide +kernel
+
+/-- 本当に孤立した RAW とそのサイドカーは、修正版でもゴミ箱へ送る -/
+example : jremoveFixed [⟨"DSC00001", "HEIC"⟩, ⟨"DSC00001", "ARW"⟩, ⟨"DSC00002", "ARW"⟩,
+    ⟨"DSC00002.ARW", "xmp"⟩] = [⟨"DSC00002", "ARW"⟩, ⟨"DSC00002.ARW", "xmp"⟩] := by decide +kernel
+
 end Imanage.Orphan

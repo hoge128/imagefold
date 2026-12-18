@@ -24,6 +24,7 @@ lake env lean Imanage/SearchRun.lean    # 有界モデル検査（約 1 分）
 | 出力先パス `PathCalculator.buildPlan` | 出力先ルートの外へ出ない | ❌ 反例（EXIF 値 `..`） | PathSafety.lean |
 | 修正版（`.` `..` 空を置換） | 同上 | ✅ 証明（`destDirOf_sanitize_under`） | PathSafety.lean |
 | CLI `imanage -d` | 現像済み画像がある RAW を消さない | ❌ 反例（HEIC、ProRAW、darktable サイドカー、`.Jpg`） | OrphanRaw.lean |
+| 修正版（直下の HEIC・`.Jpg` も現像済みとみなし、`X.ARW.xmp` を X の組とみなす） | 同上 | ✅ 証明（`jremoveFixed_respects`） | OrphanRaw.lean |
 | チップ振り分け `PathCalculator.scanFiles` | RAW/XMP は同じフォルダのペアの EXIF を使う | ❌ 反例（別フォルダの同名 JPG の EXIF を使う。実コードでも再現） | Chips.lean |
 | 修正版（キャッシュのキーを フォルダ＋stem に） | 同上 | ✅ 証明（`scanFixed_local`） | Chips.lean |
 | 計画（プレビュー）と実行結果 | 一致する | ❌ 反例（同名衝突・重複ドロップ。欠損はなし） | Chips.lean |
@@ -126,7 +127,7 @@ Fold モデル（小文字化で同一視）で期待値を計算する。既定
 | 7 | `ExifReader` の数値変換を有限値に限る | 露出時間 0 などで強制終了 | `ExifReader.swift` | 該当写真のシャッター速度などのチップは `Unknown` になる | 露出時間 0 の素材で再実行 |
 | 8 | プレビューで大文字小文字だけ違うフォルダをまとめる（またはメーカー名を正規化） | `SONY` と `Sony` がプレビューで 2 つ、実際は 1 つ | `FolderTree.swift`（表示だけ直す場合）／`ExifReader.swift`（名前を揃える場合） | 名前を揃える方式は、既存のライブラリと違う名前のフォルダを作りうる。表示だけ直す方式なら移動先は変わらない | `counterexample_case_merge`、Fold.lean |
 | 9 | `btime_safe_move` を作り直す: 移動先は既存フォルダに限る、上書きしない原子的な改名、btime をナノ秒で扱う | `retouch` ファイルへの改名、割り込み時の上書き消失、btime の 73 ns のずれ | `src/imanage/btime_utils.py`、呼び出し側（`core.py` の `dir_structure`・`imagev`・`date_organize`） | **CLI のすべての移動と undo、XMP 書き込み時の btime 保持**が通る関数なので、影響は CLI 全体。呼び出し側で移動先フォルダを先に作る（ジャーナルに mkdir を記録）。undo の「ファイル名が違う移動は元の名前に戻らない」も合わせて直せる | `pyMoveStrict_dest`、`pyBtimeSafeMove_ok`、difftest（Python）、metacheck の btime |
-| 10 | CLI の孤立 RAW 判定に HEIC を含め、拡張子の大文字小文字とサイドカー名（`X.ARW.xmp`）に対応 | `-d` が HEIC・ProRAW とペアの RAW をゴミ箱へ送る | `core.py`（jremove） | **`-d` だけでなく `-s`・`-R` も** jremove を通るので同時に直る | OrphanRaw.lean の反例が通らなくなること |
+| 10 | **（2026-12-15 実装済み）** CLI の孤立 RAW 判定に HEIC を含め、拡張子の大文字小文字とサイドカー名（`X.ARW.xmp`）に対応 | `-d` が HEIC・ProRAW とペアの RAW をゴミ箱へ送る | `core.py`（jremove） | **`-d` だけでなく `-s`・`-R` も** jremove を通るので同時に直る | `jremoveFixed_respects`。実コードの `-d` で反例 4 件（HEIC・ProRAW・darktable サイドカー・`.Jpg`）を再現し、修正後は起きないことを確認。`-d` のプレビューも同じ判定（`_find_orphans`）で数える |
 | 11 | CLI の XMP 書き込み: `exif:` 名前空間を消さない、サイドカーは一時ファイル経由で置き換える、`_` の上書きをやめる | GPS・回転情報の消失、サイドカーの 0 バイト化、`-RRR` の誤表示 | `src/imanage/xmp_handler.py` | **`--xmp`・`-s`・`-m`・`-d`・`-R`・`-RRR`** のすべてに影響。既に GPS を失ったファイルは戻らない | metacheck（GPS・Orientation が「不変」になること） |
 | 12 | CLI `-ooo` の出力先を、整理済みの階層の上に作らない | 繰り返すと入れ子になる | `core.py`（find_organize_targets・date_organize） | 既に入れ子になったフォルダは自動では戻らない | `nesting_always` が成り立たなくなること |
 | 13 | undo ボタンの説明から「CLI と互換」を外す（または共有の場所へ移す。移すなら 2 が必須） | 説明と事実の食い違い | `ActionBarView.swift`、ローカライズ | 共有にすると CLI との交錯の反例（2 回取り消し）が現実になる | `counterexample_double_undo` |

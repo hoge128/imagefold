@@ -29,6 +29,8 @@ open Imanage.Orphan in
 #print axioms counterexample_heic
 open Imanage.Orphan in
 #print axioms counterexample_darktable_sidecar
+open Imanage.Orphan in
+#print axioms jremoveFixed_respects
 open Imanage.Chips in
 #print axioms counterexample_cross_folder
 open Imanage.Chips in

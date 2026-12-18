@@ -64,7 +64,7 @@ struct ActionBarView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(store.isExecuting || store.plan?.isEmpty != false)
+                    .disabled(store.isExecuting || store.isScanning || store.plan?.isEmpty != false)
                 }
             }
         }

@@ -34,7 +34,11 @@ final class OrganizeStore {
     var settings: SettingsStore?
 
     private(set) var plan: OrganizePlan?
-    private(set) var isScanning = false
+    /// 走っているスキャン（ドロップごとの Task）の数。
+    /// Bool 1 つだと、2 回続けてドロップしたとき先に終わったスキャンが false に戻し、
+    /// 残りのスキャン中に実行できてしまう（formal/Imanage/AppFlow.lean の反例）
+    private(set) var activeScans = 0
+    var isScanning: Bool { activeScans > 0 }
     private(set) var isExecuting = false
     /// 実行完了後、結果（Before/After）を表示したまま undo を待つ状態
     private(set) var didExecute = false
@@ -72,11 +76,12 @@ final class OrganizeStore {
 
         let config = settings.config
         // ブックマーク化は枚数に比例して時間がかかるため、先に解析中表示を出しておく
-        isScanning = true
+        activeScans += 1
         scanDone = 0
         scanTotal = 0
         statusMessage = nil
         Task {
+            defer { self.activeScans -= 1 }
             // サンドボックス下ではドロップで得た権限がその場限りなので、
             // スキャンへ渡す前にブックマーク化して確保しておく。
             SecurityScope.shared.remember(contentsOf: urls)
@@ -120,7 +125,6 @@ final class OrganizeStore {
                     id: UUID(), droppedURLs: fresh, rootURL: root, scan: scan))
                 added += 1
             }
-            self.isScanning = false
             guard added > 0 else {
                 if duplicates > 0 {
                     self.statusMessage = String(localized: "既に追加済みの項目のためスキップしました")
@@ -249,7 +253,8 @@ final class OrganizeStore {
     // MARK: - Execute
 
     func execute() {
-        guard let plan, let settings, !isExecuting else { return }
+        // スキャン中は実行しない。終わっていない入力が「完了」画面に入ってしまう
+        guard let plan, let settings, !isExecuting, !isScanning else { return }
         // サンドボックス下では、ドロップで得られる権限はドロップされた項目自身に限られる。
         // 「ドロップ元と同じ場所」でファイル単体をドロップした場合、書き込み先はその親
         // フォルダになり権限がないため、ここで一度だけユーザーに許可を求める。
@@ -387,6 +392,8 @@ final class OrganizeStore {
             // BeforeAfterView（適用前/後の比較）は表示したまま再ドロップを受け付ける。
             self.didExecute = false
             self.lastResult = nil
+            // 処理中に終わったスキャンの入力も含めて、プレビューを入力と揃え直す
+            self.rebuildPlan()
             var parts = [String(format: String(localized: "取り消し: %d 件成功"), result.success)]
             if result.skipped > 0 {
                 parts.append(String(format: String(localized: "%d 件スキップ"), result.skipped))

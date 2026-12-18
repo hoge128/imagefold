@@ -30,7 +30,7 @@ enum ExifReader {
         // EXIF FocalLength(37386): Double → "35mm"
         if let fl = exif[kCGImagePropertyExifFocalLength as String] {
             if let v = doubleValue(fl) {
-                fields.focalLength = "\(Int(v))mm"
+                fields.focalLength = exactInt(v).map { "\($0)mm" } ?? "Unknown"
             } else {
                 fields.focalLength = normalizeString(fl)
             }
@@ -39,10 +39,13 @@ enum ExifReader {
         // EXIF ExposureTime(33434): v >= 1 → "{n}s" / v < 1 → "1/{n}s"
         if let ss = exif[kCGImagePropertyExifExposureTime as String] {
             if let v = doubleValue(ss) {
+                // 露出時間 0 や負の値は 1/v が無限大になるので Unknown にする
                 if v >= 1 {
-                    fields.shutterSpeed = "\(Int(v))s"
+                    fields.shutterSpeed = exactInt(v).map { "\($0)s" } ?? "Unknown"
+                } else if v > 0 {
+                    fields.shutterSpeed = exactInt((1.0 / v).rounded()).map { "1/\($0)s" } ?? "Unknown"
                 } else {
-                    fields.shutterSpeed = "1/\(Int((1.0 / v).rounded()))s"
+                    fields.shutterSpeed = "Unknown"
                 }
             } else {
                 fields.shutterSpeed = normalizeString(ss)
@@ -51,21 +54,22 @@ enum ExifReader {
 
         // EXIF FocalLenIn35mmFilm(41989): Double → "52mm"
         if let fl35 = exif[kCGImagePropertyExifFocalLenIn35mmFilm as String],
-           let v = doubleValue(fl35), v > 0 {
-            fields.focalLength35mm = "\(Int(v))mm"
+           let v = doubleValue(fl35), v > 0, let n = exactInt(v) {
+            fields.focalLength35mm = "\(n)mm"
         }
 
         // EXIF FNumber(33437): 整数なら "F4"、小数なら "F2.8"
-        if let fn = exif[kCGImagePropertyExifFNumber as String], let v = doubleValue(fn), v > 0 {
+        if let fn = exif[kCGImagePropertyExifFNumber as String], let v = doubleValue(fn), v > 0,
+           let n = exactInt(v) {
             fields.fNumber = v == v.rounded()
-                ? "F\(Int(v))"
+                ? "F\(n)"
                 : String(format: "F%.1f", v)
         }
 
         // EXIF ISOSpeedRatings(34855): 配列の先頭 → "ISO400"
         if let isoArr = exif[kCGImagePropertyExifISOSpeedRatings as String] as? [Any],
-           let first = isoArr.first, let v = doubleValue(first), v > 0 {
-            fields.iso = "ISO\(Int(v))"
+           let first = isoArr.first, let v = doubleValue(first), v > 0, let n = exactInt(v) {
+            fields.iso = "ISO\(n)"
         }
 
         // rating: XMP サイドカー（または .xmp 自身）→ 埋め込み（IPTC StarRating）
@@ -121,8 +125,9 @@ enum ExifReader {
         }
 
         let iptc = props?[kCGImagePropertyIPTCDictionary as String] as? [String: Any]
-        if let r = iptc?[kCGImagePropertyIPTCStarRating as String], let v = doubleValue(r) {
-            return "rating-\(Int(v))"
+        if let r = iptc?[kCGImagePropertyIPTCStarRating as String], let v = doubleValue(r),
+           let n = exactInt(v) {
+            return "rating-\(n)"
         }
         return "Unknown"
     }
@@ -175,6 +180,12 @@ enum ExifReader {
             .replacingOccurrences(of: "/", with: "-")
             .replacingOccurrences(of: " ", with: "_")
         return s.isEmpty ? "Unknown" : s
+    }
+
+    /// Double を Int にする。無限大・NaN・Int に収まらない値は nil（`Int(_:)` はこれらで強制終了する）。
+    static func exactInt(_ v: Double) -> Int? {
+        guard v.isFinite, v > -1e15, v < 1e15 else { return nil }
+        return Int(v)
     }
 
     /// Any から Double を取り出す。

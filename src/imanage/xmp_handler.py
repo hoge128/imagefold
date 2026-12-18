@@ -27,6 +27,31 @@ _EXIF_TAGS = {
 }
 
 
+def _write_text_atomic(path, text):
+    """テキストを一時ファイルに書いてから置き換える。
+
+    open(path, "w") は先に中身を空にするため、書き込みが失敗する（容量不足など）と
+    0 バイトのファイルが残る。既存ファイルの btime は置き換え後に戻す。
+    """
+    import tempfile
+    from send2trash import send2trash
+    fd, tmp = tempfile.mkstemp(prefix=".imanage-", suffix=".tmp", dir=os.path.dirname(path) or ".")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        if os.path.exists(path):
+            with preserve_btime(path):
+                os.replace(tmp, path)
+        else:
+            os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            send2trash(tmp)
+        raise
+
+
 def _to_rational_str(val):
     try:
         return f"{val.numerator}/{val.denominator}"
@@ -56,6 +81,8 @@ _EXIF_DT_TAGS = {
     "DateTimeDigitized": 36868,
     "OffsetTimeOriginal":  36880,
     "OffsetTimeDigitized": 36881,
+    "SubSecTimeOriginal":  37521,
+    "SubSecTimeDigitized": 37522,
 }
 
 
@@ -82,6 +109,7 @@ def _read_exif_datetimes_exiftool(file_path):
             ["exiftool", "-json",
              "-DateTimeOriginal", "-DateTimeDigitized",
              "-OffsetTimeOriginal", "-OffsetTimeDigitized",
+             "-SubSecTimeOriginal", "-SubSecTimeDigitized",
              file_path],
             capture_output=True, text=True, timeout=10,
         )
@@ -93,6 +121,8 @@ def _read_exif_datetimes_exiftool(file_path):
             "DateTimeDigitized": data.get("DateTimeDigitized"),
             "OffsetTimeOriginal":  data.get("OffsetTimeOriginal"),
             "OffsetTimeDigitized": data.get("OffsetTimeDigitized"),
+            "SubSecTimeOriginal":  data.get("SubSecTimeOriginal"),
+            "SubSecTimeDigitized": data.get("SubSecTimeDigitized"),
         }
         return {k: v for k, v in mapping.items() if v}
     except FileNotFoundError:
@@ -103,25 +133,29 @@ def _read_exif_datetimes_exiftool(file_path):
         return {}
 
 
-def _exif_dt_to_xmp(dt_str, offset=None):
-    """EXIF 日時文字列 "YYYY:MM:DD HH:MM:SS" を XMP ISO-8601 形式に変換する。"""
+def _exif_dt_to_xmp(dt_str, offset=None, subsec=None):
+    """EXIF 日時文字列 "YYYY:MM:DD HH:MM:SS" を XMP ISO-8601 形式に変換する。
+    subsec（SubSecTime の数字）があれば秒の小数として付ける。付けないと put_xmp() の
+    XMP→EXIF 同期で SubSecTimeOriginal が消える。"""
     dt = datetime.strptime(dt_str[:19], "%Y:%m:%d %H:%M:%S")
-    return dt.strftime("%Y-%m-%dT%H:%M:%S") + (offset or "")
+    frac = "".join(c for c in str(subsec or "").strip() if c.isdigit())
+    return dt.strftime("%Y-%m-%dT%H:%M:%S") + (f".{frac}" if frac else "") + (offset or "")
 
 
 def _restore_exif_dates_to_xmp(xmp, exif_dt):
-    """_remove_unwanted_namespaces で消えた DateTimeOriginal/Digitized を XMP に再注入する。
-    put_xmp() 時に exempi が XMP→EXIF 同期し、EXIF タグ 0x9003/0x9004 を復元する。"""
+    """DateTimeOriginal/Digitized を XMP に書く（-RRR 用）。
+    put_xmp() 時に exempi が XMP→EXIF 同期し、EXIF タグ 0x9003/0x9004 に反映する。"""
     if not exif_dt:
         return
-    _, _, _, consts = _libxmp()
-    for prop, off_prop in (("DateTimeOriginal", "OffsetTimeOriginal"),
-                           ("DateTimeDigitized", "OffsetTimeDigitized")):
+    consts = _libxmp()[3]
+    for prop, off_prop, sub_prop in (
+            ("DateTimeOriginal", "OffsetTimeOriginal", "SubSecTimeOriginal"),
+            ("DateTimeDigitized", "OffsetTimeDigitized", "SubSecTimeDigitized")):
         raw = exif_dt.get(prop)
         if not raw:
             continue
         try:
-            iso = _exif_dt_to_xmp(raw, exif_dt.get(off_prop))
+            iso = _exif_dt_to_xmp(raw, exif_dt.get(off_prop), exif_dt.get(sub_prop))
         except Exception as e:
             logger.debug(_("EXIF {prop} 変換失敗 ({raw}): {e}").format(prop=prop, raw=repr(raw), e=e))
             continue
@@ -129,7 +163,7 @@ def _restore_exif_dates_to_xmp(xmp, exif_dt):
 
 
 def apply_exif_to_xmp(xmp, exif, file_path):
-    _, _, _, consts = _libxmp()
+    consts = _libxmp()[3]
     if "lens" in exif:
         if not xmp.does_property_exist(consts.XMP_NS_EXIF_Aux, "Lens"):
             xmp.set_property(consts.XMP_NS_EXIF_Aux, "Lens", exif["lens"])
@@ -154,25 +188,6 @@ def apply_exif_to_xmp(xmp, exif, file_path):
         xmp.set_property(consts.XMP_NS_XMP, "CreateDate", date_str)
 
 
-def _remove_unwanted_namespaces(xmp):
-    _, _, XMPIterator, consts = _libxmp()
-    NS_TO_REMOVE = [
-        consts.XMP_NS_TIFF,
-        consts.XMP_NS_EXIF,
-        "http://cipa.jp/exif/1.0/",
-    ]
-    for ns in NS_TO_REMOVE:
-        try:
-            top_props = [
-                path for _, path, _, _ in XMPIterator(xmp, ns)
-                if path and "[" not in path and "/" not in path
-            ]
-            for prop in top_props:
-                xmp.delete_property(ns, prop)
-        except Exception:
-            pass
-
-
 def _now_str():
     now = datetime.now().astimezone()
     tz_str = now.strftime("%z")
@@ -181,7 +196,7 @@ def _now_str():
 
 
 def _apply_workflow_metadata(xmp, file_path):
-    _, _, _, consts = _libxmp()
+    consts = _libxmp()[3]
     now = _now_str()
     agent = f"imanage v{__version__}"
 
@@ -224,7 +239,7 @@ def _apply_workflow_metadata(xmp, file_path):
 
 def check_xmp_applied(file_path):
     """JPG/RAW に crd:AlreadyApplied が書き込まれているか確認。失敗時は False を返す。"""
-    XMPFiles, _, _, consts = _libxmp()
+    XMPFiles, XMPMeta, XMPIterator, consts = _libxmp()
     try:
         xf = XMPFiles(file_path=file_path, open_forupdate=False)
         xmp = xf.get_xmp()
@@ -237,7 +252,7 @@ def check_xmp_applied(file_path):
 def read_xmp_meta(file_path, meta_target):
     """JPG の XMP から meta_target で指定されたプロパティを読む。
     XMP が存在しない場合は None、存在するが値がない場合は空 dict を返す。"""
-    XMPFiles, _, _, consts = _libxmp()
+    XMPFiles, XMPMeta, XMPIterator, consts = _libxmp()
     try:
         xf = XMPFiles(file_path=file_path, open_forupdate=False)
         xmp = xf.get_xmp()
@@ -256,7 +271,7 @@ def read_xmp_meta(file_path, meta_target):
 
 
 def _sync_one_jpg(jpg_path, meta_target, sidecar_index):
-    XMPFiles, XMPMeta, _, consts = _libxmp()
+    XMPFiles, XMPMeta, XMPIterator, consts = _libxmp()
     stem = os.path.splitext(os.path.basename(jpg_path))[0]
     sidecar_path = sidecar_index.get(stem)
 
@@ -275,8 +290,10 @@ def _sync_one_jpg(jpg_path, meta_target, sidecar_index):
     with open(sidecar_path, "r", encoding="utf-8") as f:
         try:
             sidecar_xmp.parse_from_str(f.read())
-        except Exception:
-            sidecar_xmp = XMPMeta()
+        except Exception as e:
+            # 空の XMP で上書きすると、現像設定などが失われる
+            logger.error(_("サイドカーを読めないため同期しません ({path}): {e}").format(path=sidecar_path, e=e))
+            return
 
     changed = False
     for prop in meta_target:
@@ -289,8 +306,7 @@ def _sync_one_jpg(jpg_path, meta_target, sidecar_index):
             pass
 
     if changed:
-        with open(sidecar_path, "w", encoding="utf-8") as f:
-            f.write(sidecar_xmp.serialize_to_str())
+        _write_text_atomic(sidecar_path, sidecar_xmp.serialize_to_str())
 
 
 def sync_rating_to_raw(jpg_dirs, raw_dir, meta_target, target_jpg_extensions):
@@ -330,7 +346,7 @@ def sync_rating_to_raw(jpg_dirs, raw_dir, meta_target, target_jpg_extensions):
 
 
 def is_already_applied(jpg_dirs: list, raw_dir: str, target_jpg_extensions: set) -> bool:
-    XMPFiles, _, _, consts = _libxmp()
+    XMPFiles, XMPMeta, XMPIterator, consts = _libxmp()
     """
     Returns True only if BOTH:
     - At least one .xmp sidecar exists in raw_dir
@@ -366,19 +382,18 @@ def is_already_applied(jpg_dirs: list, raw_dir: str, target_jpg_extensions: set)
 
 
 def _process_jpg_xmp(jpg_path):
-    XMPFiles, XMPMeta, _, _ = _libxmp()
+    XMPFiles, XMPMeta = _libxmp()[0:2]
     try:
-        exif_dt = _read_exif_datetimes(jpg_path)
         with preserve_btime(jpg_path):
+            # exif:・tiff: の名前空間は消さない。消すと put_xmp() の XMP→EXIF 同期で
+            # JPG 本体の GPS・SubSecTimeOriginal まで消える（formal/README.md の修正 11）
             xmpfile = XMPFiles(file_path=jpg_path, open_forupdate=True)
             xmp = xmpfile.get_xmp()
             if xmp is None:
                 xmp = XMPMeta()
-            _remove_unwanted_namespaces(xmp)
             exif = read_exif(jpg_path)
             apply_exif_to_xmp(xmp, exif, jpg_path)
             _apply_workflow_metadata(xmp, jpg_path)
-            _restore_exif_dates_to_xmp(xmp, exif_dt)
             xmpfile.put_xmp(xmp)
             xmpfile.close_file()
     except Exception as e:
@@ -387,26 +402,22 @@ def _process_jpg_xmp(jpg_path):
 
 def _process_raw_xmp(raw_path):
     from imanage import journal as _journal
-    _, XMPMeta, _, _ = _libxmp()
+    XMPMeta = _libxmp()[1]
     sidecar_path = os.path.splitext(raw_path)[0] + ".xmp"
     try:
         is_new = not os.path.isfile(sidecar_path)
         if not is_new:
             with open(sidecar_path, "r", encoding="utf-8") as f:
                 xmp = XMPMeta()
-                try:
-                    xmp.parse_from_str(f.read())
-                except Exception:
-                    xmp = XMPMeta()
+                # 読めないサイドカーを空の XMP で上書きすると、現像設定などが失われる。
+                # 例外は下の except で「書き込みエラー」として報告し、ファイルには触らない
+                xmp.parse_from_str(f.read())
         else:
             xmp = XMPMeta()
-        _remove_unwanted_namespaces(xmp)
         exif = read_exif(raw_path)
         apply_exif_to_xmp(xmp, exif, raw_path)
         _apply_workflow_metadata(xmp, raw_path)
-        xmp_str = xmp.serialize_to_str()
-        with open(sidecar_path, "w", encoding="utf-8") as f:
-            f.write(xmp_str)
+        _write_text_atomic(sidecar_path, xmp.serialize_to_str())
         if is_new:
             j = _journal.get_journal()
             if j:
@@ -442,7 +453,7 @@ def restore_datetime_from_raw(jpg_path, raw_path):
     if not exif_dt.get("DateTimeOriginal") and not exif_dt.get("DateTimeDigitized"):
         logger.warning(_("スキップ: RAW に撮影日時なし ({name})").format(name=os.path.basename(raw_path)))
         return False
-    XMPFiles, XMPMeta, _, _ = _libxmp()
+    XMPFiles, XMPMeta = _libxmp()[0:2]
     try:
         with preserve_btime(jpg_path):
             xmpfile = XMPFiles(file_path=jpg_path, open_forupdate=True)

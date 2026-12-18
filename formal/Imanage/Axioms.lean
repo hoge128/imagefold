@@ -45,6 +45,8 @@ open Imanage.Flow in
 #print axioms fixed_spec
 open Imanage in
 #print axioms nesting_always
+open Imanage in
+#print axioms fixed_idempotent
 
 -- B: 大文字小文字、状態の移り変わり、読み込み順、プレビュー、CLI の移動、フォルダ監視
 #print axioms Imanage.Fold.execute_sim

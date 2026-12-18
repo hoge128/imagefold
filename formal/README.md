@@ -33,6 +33,7 @@ lake env lean Imanage/SearchRun.lean    # 有界モデル検査（約 1 分）
 | undo の記録（アプリ・CLI 共通の流れ） | undo は最新の未取り消し操作だけを取り消す | ❌ 反例（途中終了・Ctrl-C・保存失敗。CLI で再現） | JournalFlow.lean |
 | 修正版（実行前にジャーナルを書く） | 同上 | ✅ 証明（`fixed_spec`、任意の操作列） | JournalFlow.lean |
 | CLI `-ooo` | 整理済みのものを再度整理しても変わらない | ❌ 反例（毎回 1 段ずつ入れ子。実機で確認） | CliNesting.lean |
+| 修正版（末尾がチップ値と同じなら、その上を基準にする） | 同上 | ✅ 証明（`fixed_idempotent`） | CliNesting.lean |
 | CLI `btime_safe_move` | 割り込みが無ければ欠損なし | ✅ 証明 | Race.lean |
 | 同上 | 確認と移動の間の割り込みに耐える | ❌ 反例（上書きで消失、ゴミ箱にも残らない） | Race.lean |
 | 大文字小文字・Unicode 正規化を同一視する FS | 上の実行・undo の定理がそのまま成り立つ | ✅ 証明（`execute_sim`・`undo_sim` から移植、`fold_*`） | Fold.lean |
@@ -128,7 +129,7 @@ Fold モデル（小文字化で同一視）で期待値を計算する。既定
 | 9 | `btime_safe_move` を作り直す: 移動先は既存フォルダに限る、上書きしない原子的な改名、btime をナノ秒で扱う | `retouch` ファイルへの改名、割り込み時の上書き消失、btime の 73 ns のずれ | `src/imanage/btime_utils.py`、呼び出し側（`core.py` の `dir_structure`・`imagev`・`date_organize`） | **CLI のすべての移動と undo、XMP 書き込み時の btime 保持**が通る関数なので、影響は CLI 全体。呼び出し側で移動先フォルダを先に作る（ジャーナルに mkdir を記録）。undo の「ファイル名が違う移動は元の名前に戻らない」も合わせて直せる | `pyMoveStrict_dest`、`pyBtimeSafeMove_ok`、difftest（Python）、metacheck の btime |
 | 10 | CLI の孤立 RAW 判定に HEIC を含め、拡張子の大文字小文字とサイドカー名（`X.ARW.xmp`）に対応 | `-d` が HEIC・ProRAW とペアの RAW をゴミ箱へ送る | `core.py`（jremove） | **`-d` だけでなく `-s`・`-R` も** jremove を通るので同時に直る | OrphanRaw.lean の反例が通らなくなること |
 | 11 | CLI の XMP 書き込み: `exif:` 名前空間を消さない、サイドカーは一時ファイル経由で置き換える、`_` の上書きをやめる | GPS・回転情報の消失、サイドカーの 0 バイト化、`-RRR` の誤表示 | `src/imanage/xmp_handler.py` | **`--xmp`・`-s`・`-m`・`-d`・`-R`・`-RRR`** のすべてに影響。既に GPS を失ったファイルは戻らない | metacheck（GPS・Orientation が「不変」になること） |
-| 12 | CLI `-ooo` の出力先を、整理済みの階層の上に作らない | 繰り返すと入れ子になる | `core.py`（find_organize_targets・date_organize） | 既に入れ子になったフォルダは自動では戻らない | `nesting_always` が成り立たなくなること |
+| 12 | **（2026-12-15 実装済み）** CLI `-ooo` の出力先を、整理済みの階層の上に作らない | 繰り返すと入れ子になる | `core.py`（find_organize_targets・date_organize） | 既に入れ子になったフォルダは自動では戻らない | `nesting_always` が成り立たなくなること。実装: `core.py` の `_organize_base`（date_organize とプレビューで共通）。対象フォルダのパスの末尾が写真の階層の値と同じなら（大文字小文字・正規化は無視）、その上を基準にする。移動先が今の場所と同じ写真は動かさず、スキップにも数えない。証明は `fixed_idempotent`。確認: 実ファイルで `-ooo` を 3 回。修正前は `SONY/A7/20260601/SONY/A7/20260601/…` と 1 段ずつ深くなり、修正後は 2 回目以降「2 件は既に整理先にあるため移動しません」で配置が変わらない。整理済みフォルダに別の日の写真を入れると、入れ子ではなく隣の `SONY/A7/20260602/jpg/` へ移る |
 | 13 | undo ボタンの説明から「CLI と互換」を外す（または共有の場所へ移す。移すなら 2 が必須） | 説明と事実の食い違い | `ActionBarView.swift`、ローカライズ | 共有にすると CLI との交錯の反例（2 回取り消し）が現実になる | `counterexample_double_undo` |
 
 依存関係: **2 は 1 の後**（1 なしで 2 だけ入れると、途中終了の undo が作りかけのフォルダを中身ごと送る）。

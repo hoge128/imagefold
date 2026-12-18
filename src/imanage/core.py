@@ -1,5 +1,6 @@
 #!/usr/bin/ python3
 import os, sys, shutil, glob, argparse
+import unicodedata
 from imanage.btime_utils import btime_safe_move
 from imanage import journal as _journal
 from imanage.i18n import _
@@ -236,11 +237,28 @@ class OrganizeCommand(BaseCommand):
             logger.info("  " + _("整理対象のファイルがありません"))
             return
 
-        dest_groups = {}
+        parts_of = []
         for dir_path, dir_name, f in all_files:
             fields = _resolve_fields(os.path.join(dir_path, f), os.path.splitext(f)[0], exif_cache)
-            dest_key = os.path.join(*[fields.get(h, "Unknown") for h in hierarchy], dir_name)
+            parts_of.append([fields.get(h, "Unknown") for h in hierarchy])
+        # 実行（date_organize）と同じ基準。出力先を指定したときは関係しない
+        base = path if self.dest_root is not None else _organize_base(path, parts_of)
+        if base != path:
+            logger.info("  " + _("整理済みのフォルダとみなし、{base} を基準にします").format(base=base))
+        dest_groups = {}
+        unchanged = 0
+        for (dir_path, dir_name, f), parts in zip(all_files, parts_of):
+            dest_dir = os.path.join(base, *parts, dir_name)
+            if self.dest_root is None and \
+                    _norm_component(os.path.abspath(dest_dir)) == _norm_component(os.path.abspath(dir_path)):
+                unchanged += 1
+                continue
+            dest_key = os.path.relpath(dest_dir, path) if base != path else os.path.join(*parts, dir_name)
             dest_groups[dest_key] = dest_groups.get(dest_key, 0) + 1
+        if unchanged:
+            logger.info("  " + _("{n} 件は既に整理先にあるため移動しません").format(n=unchanged))
+        if not dest_groups:
+            return
 
         total = sum(dest_groups.values())
         logger.info("  " + _("{total} 件のファイルを以下へ整理します:").format(total=total))
@@ -470,6 +488,31 @@ def find_pair_dirs(root: str) -> list:
         if jpg_dir_name in dirnames and raw_dir_name in dirnames:
             result.append(dirpath)
     return sorted(result)
+
+
+def _norm_component(c: str) -> str:
+    """フォルダ名の比較用。macOS の既定の APFS と同じく、大文字小文字と Unicode の正規化の違いを無視する"""
+    return unicodedata.normalize("NFC", c).casefold()
+
+
+def _organize_base(target: str, parts_list) -> str:
+    """その場整理（-o・-ooo）の基準にするフォルダを返す。
+
+    整理済みの撮影フォルダ（例: Pics/SONY/20230807/ に jpg/・raw/）は、次の -ooo で再び対象になる。
+    以前はそのフォルダ自身を基準にしたため Pics/SONY/20230807/SONY/20230807/jpg/ へ移し、
+    実行のたびに 1 段ずつ深くなっていた（formal/Imanage/CliNesting.lean の nesting_always）。
+
+    target のパスの末尾が、中の写真の階層の値（parts_list のどれか）と同じなら、
+    整理済みとみなして、その分だけ上のフォルダを基準にする。そこに入っている写真は
+    移動先が今の場所と同じになり、動かない。一致しなければ target のまま。"""
+    comps = os.path.abspath(target).split(os.sep)
+    for parts in parts_list:
+        flat = [c for p in parts for c in str(p).split("/") if c]
+        n = len(flat)
+        if 0 < n < len(comps) and \
+                [_norm_component(c) for c in comps[-n:]] == [_norm_component(c) for c in flat]:
+            return os.sep.join(comps[:-n]) or os.sep
+    return target
 
 
 def find_organize_targets(root: str) -> list:
@@ -1025,16 +1068,23 @@ class imageContainer:
                 if os.path.isfile(os.path.join(dir_path, _file)):
                     all_files.append((dir_path, dir_name, _file))
 
+        parts_of = {}
+        for dir_path, dir_name, _file in all_files:
+            fields = _resolve_fields(os.path.join(dir_path, _file), os.path.splitext(_file)[0], exif_cache)
+            parts_of[(dir_path, _file)] = [fields.get(field, "Unknown") for field in hierarchy]
+        if dest_root is None:
+            # 整理済みのフォルダなら、その上を基準にする（入れ子にしない）
+            root = _organize_base(self.base_dir, parts_of.values())
+
         with make_bar(all_files, desc=_("ファイル移動")) as bar:
             for dir_path, dir_name, _file in bar:
                 bar.set_postfix_str(_file, refresh=False)
                 file_path = os.path.join(dir_path, _file)
 
-                stem = os.path.splitext(_file)[0]
-                fields = _resolve_fields(file_path, stem, exif_cache)
-
-                path_parts = [fields.get(field, "Unknown") for field in hierarchy]
+                path_parts = parts_of[(dir_path, _file)]
                 dest_dir = os.path.join(root, *path_parts, dir_name)
+                if _norm_component(os.path.abspath(dest_dir)) == _norm_component(os.path.abspath(dir_path)):
+                    continue  # もう整理先にある（移動しない。スキップにも数えない）
                 dest_is_new = not os.path.isdir(dest_dir)
                 os.makedirs(dest_dir, exist_ok=True)
                 if dest_is_new and j:

@@ -36,9 +36,34 @@ theorem nesting_always (target parts : List Name) (kind name : Name) (h : parts 
   simp [inPlaceDest, nextTarget] at this
   exact h this
 
-/-! 修正案: 移動先の基準を、ファイルが今いるディレクトリではなく「コマンドを実行した
-ディレクトリ（cwd）」に固定する。そうすれば移動先はファイルの位置によらずチップ値だけで決まり、
-正しい場所にあるファイルの移動先は自分自身になって移動されない。
-（自明なので定理にはしていない。） -/
+/-! 修正（`core.py` の `_organize_base`）: 対象ディレクトリのパスの末尾がチップ値と同じなら、
+整理済みとみなして、その分だけ上のディレクトリを基準にする。
+
+（当初の案は「cwd を基準にする」だったが、`-ooo` は cwd の下の撮影フォルダごとに
+その場で整理する機能なので、撮影フォルダの外へ出してしまう。末尾の一致で判断する方式にした。
+実装では名前を大文字小文字・Unicode の正規化を無視して比べ、末尾以外に 1 つ以上の要素が残る場合に限る。） -/
+
+def organizeBase (target parts : List Name) : List Name :=
+  if parts.isSuffixOf target then target.take (target.length - parts.length) else target
+
+def fixedDest (target parts : List Name) (kind name : Name) : Path :=
+  organizeBase target parts ++ parts ++ [kind, name]
+
+/-- 修正後に `jpg/`・`raw/` を持つディレクトリ（＝次回の整理対象） -/
+def fixedNext (target parts : List Name) : Path := organizeBase target parts ++ parts
+
+theorem organizeBase_append (b parts : List Name) : organizeBase (b ++ parts) parts = b := by
+  have hs : parts.isSuffixOf (b ++ parts) = true := by
+    simp [List.isSuffixOf_iff_suffix]
+  simp [organizeBase, hs]
+
+/-- **冪等性**: 修正後は、整理した結果をもう一度整理しても配置は変わらない（何回繰り返しても同じ） -/
+theorem fixed_idempotent (target parts : List Name) (kind name : Name) :
+    fixedDest (fixedNext target parts) parts kind name = fixedDest target parts kind name := by
+  simp [fixedDest, fixedNext, organizeBase_append]
+
+/-- 反例だった場合: 2 回目以降も同じ場所 -/
+example : fixedDest (fixedNext ["Pics"] ["SONY", "20230807"]) ["SONY", "20230807"] "jpg" "a.jpg"
+    = ["Pics", "SONY", "20230807", "jpg", "a.jpg"] := by decide
 
 end Imanage

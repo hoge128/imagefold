@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		08F525634D1F3EAB72813C5E /* Journal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DB70C8D0B52411D400E426A /* Journal.swift */; };
+		0E85F36672BE03E54CE06799 /* ScanPairingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 196A4AA02DBEF0851248B9A0 /* ScanPairingTests.swift */; };
 		14CF0D7769D1756743B81D2B /* FeatureFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9303EE9A432522AF6B556CC8 /* FeatureFlags.swift */; };
 		17C36D2BC2397F2EAEBD3403 /* WatcherStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7278CF8CD7A4EEC7220122B6 /* WatcherStore.swift */; };
 		2A53BDBE15E247E9F6809A11 /* ActionBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B15EC22DCD8C8C21D66BBDF /* ActionBarView.swift */; };
@@ -53,12 +54,12 @@
 		08A950E190D3539B08F4035E /* Plan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Plan.swift; sourceTree = "<group>"; };
 		0F8FCD895F81EC10263AAFA6 /* ImanageTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ImanageTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		14FFA75B9B30992C3A260204 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		196A4AA02DBEF0851248B9A0 /* ScanPairingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanPairingTests.swift; sourceTree = "<group>"; };
 		20257A390E6E4A87DE7BE7D4 /* FileOrganizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileOrganizer.swift; sourceTree = "<group>"; };
 		204DA9CEA9D6F6310B49970B /* FolderWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderWatcher.swift; sourceTree = "<group>"; };
 		217814E80ADD844956B66FA6 /* BeforeAfterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeforeAfterView.swift; sourceTree = "<group>"; };
 		21792FC95E327817DD750183 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		291B391B7750A233C93FA6D4 /* SecurityScope.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecurityScope.swift; sourceTree = "<group>"; };
-		2D099E5C022FBF87E47D4AA7 /* .gitkeep */ = {isa = PBXFileReference; path = .gitkeep; sourceTree = "<group>"; };
 		3080BB6CA80881B03B373D5C /* ImanageConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImanageConfig.swift; sourceTree = "<group>"; };
 		3A23D1EB74EEEF85B80A3D0C /* ImanageApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImanageApp.swift; sourceTree = "<group>"; };
 		3AC199C8351968C215C4A5DB /* FileDropTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDropTarget.swift; sourceTree = "<group>"; };
@@ -123,7 +124,7 @@
 		4389D55724F933D9BD4EFBC9 /* ImanageTests */ = {
 			isa = PBXGroup;
 			children = (
-				2D099E5C022FBF87E47D4AA7 /* .gitkeep */,
+				196A4AA02DBEF0851248B9A0 /* ScanPairingTests.swift */,
 			);
 			path = ImanageTests;
 			sourceTree = "<group>";
@@ -302,6 +303,7 @@
 				5BF48CE11F977F2638567FE0 /* Journal.swift in Sources */,
 				ECCAE3B6386CEF22B51E0969 /* PathCalculator.swift in Sources */,
 				D88629F60DF44BF1A971C177 /* Plan.swift in Sources */,
+				0E85F36672BE03E54CE06799 /* ScanPairingTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -26,6 +26,7 @@ lake env lean Imanage/SearchRun.lean    # 有界モデル検査（約 1 分）
 | CLI `imanage -d` | 現像済み画像がある RAW を消さない | ❌ 反例（HEIC、ProRAW、darktable サイドカー、`.Jpg`） | OrphanRaw.lean |
 | チップ振り分け `PathCalculator.scanFiles` | RAW/XMP は同じフォルダのペアの EXIF を使う | ❌ 反例（別フォルダの同名 JPG の EXIF を使う。実コードでも再現） | Chips.lean |
 | 修正版（キャッシュのキーを フォルダ＋stem に） | 同上 | ✅ 証明（`scanFixed_local`） | Chips.lean |
+| 実装した修正版（キーを グループ＋stem に。jpg/・raw/・retouch/ は親フォルダ） | 同じグループの EXIF だけを使う | ✅ 証明（`scanGrouped_local`、グループの決め方によらない） | Chips.lean |
 | 計画（プレビュー）と実行結果 | 一致する | ❌ 反例（同名衝突・重複ドロップ。欠損はなし） | Chips.lean |
 | 空フォルダ掃除 `cleanupEmptyDirs` | `.DS_Store` 以外のファイルを消さない | ✅ 証明（`cleanup_keeps_photos`） | Cleanup.lean |
 | 同上 | パッケージ・隠しフォルダの中に手を付けない | ❌ 反例（写真ライブラリ。実機では `.git` が壊れる） | Cleanup.lean |
@@ -42,6 +43,7 @@ lake env lean Imanage/SearchRun.lean    # 有界モデル検査（約 1 分）
 | 修正版（操作ごとの履歴を実行前に書く） | 同上 | ✅ 証明（`hist_spec`、任意の操作列） | AppFlow.lean |
 | スキャン `scanFiles` | 結果が読み込み順によらない | ❌ 反例（ペアが分かれる。実コードで再現） | ScanOrder.lean |
 | 修正版（キャッシュのキーを フォルダ＋stem に） | 同上 | ✅ 有界検証（1,957 通りの並べ方） | ScanOrder.lean |
+| 実装した修正版（グループ＋stem） | 同上 | ✅ 有界検証（`grouped_order_free`、CLI で整理済みのフォルダを含む） | ScanOrder.lean |
 | プレビューのツリー `buildDestination` | 実際の移動先と一致 | ✅ 証明（値に `.` `..` がなければ。`preview_eq_actual`） | PreviewTree.lean |
 | 同上 | 同上（無条件） | ❌ 反例（`..`・`.`、`SONY` と `Sony` が APFS で同じフォルダ） | PreviewTree.lean |
 | CLI の移動の列（2 段階の振り分けを含む） | 写真が消えない | ✅ 証明（`pyMoves_photos`） | CliMove.lean |
@@ -120,7 +122,7 @@ Fold モデル（小文字化で同一視）で期待値を計算する。既定
 | 1 | undo の mkdir 取り消しを「空（`.DS_Store` のみを含む）のときだけ」にする | undo が写真入りのフォルダをゴミ箱へ送る（反例 A・B・C、監視・CLI との交錯時も同じ仕組み） | `app/Imanage/Core/Journal.swift`、`src/imanage/journal.py` | 外部の変更があった undo ではフォルダが残る（成功件数の表示が変わる）。差分テストの期待値が変わる（ゴミ箱へ送る 270 件 → 0 件）。2 の前提 | `undoFixed_never_trashes`、difftest |
 | 2 | ジャーナルを実行前に書き、操作ごとの履歴にする。取り消し済みの印は対応する操作にだけ付ける | 途中終了・Ctrl-C・保存失敗後の undo が別の操作を取り消す、フォルダ監視との上書き | `Journal.swift`、`journal.py`、`OrganizeStore.swift`（execute・undo・canUndo）、`WatcherStore.swift`、`core.py`（main） | ジャーナルの形式が変わる（旧形式の読み込みが必要）。実行途中の記録で undo すると、まだ動かしていない移動は「スキップ」になる。**1 が入っていないと**、途中終了の undo で作りかけのフォルダを中身ごと送る。アプリのスタックは不要になる | `fixed_spec`、`hist_spec` |
 | 3 | チップの値から空・`.`・`..` を除く（`Unknown` に置換） | 出力先の外へ出る、プレビューと実際の食い違い | `ExifReader.swift`（normalizeString）、`core.py`（値の整形） | 該当する値の写真だけ行き先が `Unknown` に変わる | `destDirOf_sanitize_under`、`preview_eq_actual_sanitized` |
-| 4 | EXIF キャッシュのキーを「フォルダ＋stem」にする | 別フォルダの同名 JPG の EXIF を使う、読み込み順でペアが分かれる | `PathCalculator.swift`（scanFiles） | **CLI で整理済みの `jpg/`・`raw/` に分かれたフォルダ**をドロップすると、RAW が隣の `jpg/` の EXIF を使えなくなる（macOS が未対応の新機種 RAW は `Unknown` 行きになる見込み）。キーのフォルダは「`jpg`・`raw`・`retouch` という名前ならその親」とする必要がある | `scanFixed_local`、`fixed_order_free`、`swift/plan` で再実行 |
+| 4 | **（2026-12-15 実装済み）** EXIF キャッシュのキーを「フォルダ＋stem」にする（jpg/・raw/・retouch/ は親フォルダ） | 別フォルダの同名 JPG の EXIF を使う、読み込み順でペアが分かれる | `PathCalculator.swift`（scanFiles） | **CLI で整理済みの `jpg/`・`raw/` に分かれたフォルダ**をドロップすると、RAW が隣の `jpg/` の EXIF を使えなくなる（macOS が未対応の新機種 RAW は `Unknown` 行きになる見込み）。キーのフォルダは「`jpg`・`raw`・`retouch` という名前ならその親」とする必要がある | `scanGrouped_local`、`grouped_order_free`、`ImanageTests/ScanPairingTests`（修正前のコードでは 3 件中 3 件が失敗することを確認） |
 | 5 | 実行ボタンをスキャン中（Task が 1 件でも残っている間）は無効にし、処理後に plan を作り直す | スキャン中に実行すると未振り分けの入力が「完了」画面に入る、プレビューの食い違い | `OrganizeStore.swift`（`isScanning` を件数に）、`ActionBarView.swift` | スキャン中は Return キーでも実行できなくなる | `appFix_spec` |
 | 6 | 空フォルダ掃除でパッケージ・隠しフォルダの中に入らない | `.git`・写真ライブラリ・`.bundle` の中身を消す | `OrganizeStore.swift`（cleanupEmptyDirs） | 隠しフォルダ内の空フォルダは残る | `cleanupFixed_respects_packages` |
 | 7 | `ExifReader` の数値変換を有限値に限る | 露出時間 0 などで強制終了 | `ExifReader.swift` | 該当写真のシャッター速度などのチップは `Unknown` になる | 露出時間 0 の素材で再実行 |

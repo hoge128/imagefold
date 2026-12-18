@@ -56,13 +56,30 @@ def perms : List SFile → List (List SFile)
 def sameSet (a b : List (SFile × Exif)) : Bool :=
   a.length == b.length && a.all (b.contains ·)
 
-def orderFree (scan : List SFile → List (SFile × Exif)) : Bool :=
+def orderFreeOn (pool : List SFile) (scan : List SFile → List (SFile × Exif)) : Bool :=
   (Imanage.subsets pool).all fun s => (perms s).all fun p => sameSet (scan p) (scan s)
+
+def orderFree := orderFreeOn pool
 
 /-- **定理 B6（有界）**: 修正版のスキャン結果は、上の範囲のどの並べ方でも同じ -/
 theorem fixed_order_free : orderFree scanFixed = true := by decide +kernel
 
 /-- 現行版は同じ範囲で並べ方に左右される -/
 theorem current_order_dependent : orderFree scanCurrent = false := by decide +kernel
+
+/-- CLI で整理済みのフォルダ（`S/jpg`・`S/raw`）と、同名ファイルのある別フォルダ `T` -/
+def poolCli : List SFile :=
+  [⟨["S", "jpg"], "X", .jpg, sony⟩, ⟨["S", "raw"], "X", .raw, ⟨"Unknown", "", false⟩⟩,
+   ⟨["T"], "X", .jpg, fuji⟩, ⟨["T"], "X", .raw, ⟨"Unknown", "", false⟩⟩,
+   ⟨["S", "raw"], "X", .xmp, ⟨"Unknown", "", false⟩⟩]
+
+/-- **定理 B6'（有界）**: 実装した修正版（jpg/・raw/ を親にまとめる）も並べ方によらない。
+`pool` と、CLI で整理済みのフォルダを含む `poolCli` の両方で確かめる -/
+theorem grouped_order_free :
+    orderFree (scanGrouped pairGroup) = true ∧ orderFreeOn poolCli (scanGrouped pairGroup) = true := by
+  decide +kernel
+
+/-- 現行版は CLI で整理済みのフォルダでも並べ方に左右される -/
+theorem current_order_dependent_cli : orderFreeOn poolCli scanCurrent = false := by decide +kernel
 
 end Imanage.ScanOrder

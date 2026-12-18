@@ -60,3 +60,7 @@ open Imanage in
 #print axioms Imanage.Cli.pyMoveStrict_dest
 #print axioms Imanage.Cli.counterexample_retouch
 #print axioms Imanage.interleave_photos
+open Imanage.Chips in
+#print axioms scanGrouped_local
+open Imanage.ScanOrder in
+#print axioms grouped_order_free

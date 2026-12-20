@@ -17,6 +17,10 @@ struct UndoResult: Sendable {
     /// ファイルが直接入っているフォルダだけを入れる。中に残したフォルダしか無いために
     /// 残った親フォルダ（jpg/ を残したので残った 20260601/ など）は数えない。
     var keptDirectories: [String] = []
+    /// ゴミ箱へ送ったコピーの件数（success にも含まれる）
+    var trashedCopies = 0
+    /// 残したコピーの件数。元の写真がもう無いか、コピーの後にどちらかの内容が変わっているもの
+    var keptCopies = 0
 }
 
 // MARK: - Journal
@@ -24,10 +28,15 @@ struct UndoResult: Sendable {
 struct Journal: Sendable {
 
     struct Action: Codable, Sendable {
-        var type: String   // "move" | "trash" | "sidecar_created" | "mkdir"
+        var type: String   // "move" | "copy" | "trash" | "sidecar_created" | "mkdir"
         var src: String?
         var dest: String?
-        var path: String?
+        var path: String?  // "copy" では出力先のルート
+        // "copy" だけ: コピーした直後の大きさと更新日時（ナノ秒）。
+        // 取り消すとき、元の写真とコピーのどちらも変わっていないことを確かめる
+        var size: Int64? = nil
+        var modified: Int64? = nil
+        var srcModified: Int64? = nil
     }
 
     private(set) var actions: [Action] = []
@@ -39,6 +48,16 @@ struct Journal: Sendable {
                               src: (src as NSString).standardizingPath,
                               dest: (dest as NSString).standardizingPath,
                               path: nil))
+    }
+
+    mutating func recordCopy(src: String, dest: String, destRoot: String) {
+        let from = BTimeUtils.stamp(atPath: src)
+        let to = BTimeUtils.stamp(atPath: dest)
+        actions.append(Action(type: "copy",
+                              src: (src as NSString).standardizingPath,
+                              dest: (dest as NSString).standardizingPath,
+                              path: (destRoot as NSString).standardizingPath,
+                              size: to?.size, modified: to?.modified, srcModified: from?.modified))
     }
 
     /// ファイルから読んだアクションを足す（JournalFile.operations 用）
@@ -55,6 +74,7 @@ struct Journal: Sendable {
 
     /// 操作を逆順に取り消す。journal.py execute_undo と同じロジック。
     /// - move: dest が無い→skip / src が既に有る→skip / それ以外は btime 保持で戻す
+    /// - copy: コピーをゴミ箱へ。ただし元の写真がもう無いか、どちらかの内容が変わっていれば残す
     /// - trash: 手動復元が必要な件数としてカウントのみ
     /// - sidecar_created: ファイルが有れば trashItem でゴミ箱へ
     /// - mkdir: 空のディレクトリ（.DS_Store だけのものを含む）なら trashItem でゴミ箱へ（失敗は無視）。
@@ -93,6 +113,29 @@ struct Journal: Sendable {
                     } else {
                         result.skipped += 1
                     }
+                } catch {
+                    result.skipped += 1
+                }
+
+            case "copy":
+                guard let srcPath = action.src, let destPath = action.dest else { break }
+                guard FileManager.default.fileExists(atPath: destPath) else {
+                    result.skipped += 1
+                    break
+                }
+                guard Self.isUntouchedCopy(action, src: srcPath, dest: destPath) else {
+                    result.keptCopies += 1
+                    break
+                }
+                // ポリシー: removeItem 禁止。必ず trashItem を使う。
+                // ロックされた写真はコピーにもロックが付き、そのままではゴミ箱へ送れない。
+                // 元の写真が残っていることは確かめたので、コピーのロックだけを外す。
+                do {
+                    try BTimeUtils.withoutLock(atPath: destPath) {
+                        try trash(URL(fileURLWithPath: destPath))
+                    }
+                    result.success += 1
+                    result.trashedCopies += 1
                 } catch {
                     result.skipped += 1
                 }
@@ -138,6 +181,17 @@ struct Journal: Sendable {
         return result
     }
 
+    /// 元の写真が残っていて、元もコピーもコピーした直後のままか。
+    /// 確かめられないとき（記録が無い、読めない）は false にして、コピーを残す。
+    private static func isUntouchedCopy(_ action: Action, src: String, dest: String) -> Bool {
+        guard let size = action.size, let modified = action.modified,
+              let srcModified = action.srcModified,
+              let from = BTimeUtils.stamp(atPath: src),
+              let to = BTimeUtils.stamp(atPath: dest) else { return false }
+        return from.matches(size: size, modified: srcModified)
+            && to.matches(size: size, modified: modified)
+    }
+
     /// 残したフォルダのうち、知らせるもの（ファイルが直接入っているもの）だけを返す。
     /// 中身が「.DS_Store」と「同じく残したフォルダ」だけのものは、子を残した結果
     /// 空にならなかっただけなので除く。読めないフォルダは念のため知らせる。
@@ -162,6 +216,31 @@ struct Journal: Sendable {
             guard action.type == "move", let src = action.src else { return nil }
             let dir = URL(fileURLWithPath: src).deletingLastPathComponent()
             return seen.insert(dir.path).inserted ? dir : nil
+        }
+    }
+
+    /// コピーの出力先のルート（重複なし）。取り消しでゴミ箱へ送るための書き込み権限が要る
+    var copyRoots: [URL] {
+        var seen = Set<String>()
+        return actions.compactMap { action in
+            guard action.type == "copy", let root = action.path, seen.insert(root).inserted
+            else { return nil }
+            return URL(fileURLWithPath: root)
+        }
+    }
+
+    /// コピー元のフォルダのうち、権限が無くて元の写真を確かめられないもの（重複なし）。
+    /// 写真が無いだけのもの（ENOENT）は含まない。
+    var unreadableCopySourceDirectories: [URL] {
+        var seen = Set<String>()
+        return actions.compactMap { action in
+            guard action.type == "copy", let src = action.src else { return nil }
+            let dir = URL(fileURLWithPath: src).deletingLastPathComponent()
+            guard !seen.contains(dir.path) else { return nil }
+            var st = stat()
+            guard stat(src, &st) != 0, errno == EPERM || errno == EACCES else { return nil }
+            seen.insert(dir.path)
+            return dir
         }
     }
 
@@ -191,6 +270,7 @@ struct Journal: Sendable {
 /// （formal/Imanage/JournalFlow.lean・AppFlow.lean の反例。修正後のモデルは `stepFix`・`stepH`）。
 ///
 /// 行の形: {"t":"begin","op":ID,"at":日時} / {"t":"action","op":ID,"type":…,"src":…,"dest":…,"path":…}
+///         （"copy" には "size"・"modified"・"srcModified" も付く。コピーはアプリだけの機能）
 ///         / {"t":"undone","op":ID}
 struct JournalFile: Sendable {
     let url: URL
@@ -231,6 +311,9 @@ struct JournalFile: Sendable {
         if let v = action.src  { d["src"]  = v }
         if let v = action.dest { d["dest"] = v }
         if let v = action.path { d["path"] = v }
+        if let v = action.size { d["size"] = v }
+        if let v = action.modified { d["modified"] = v }
+        if let v = action.srcModified { d["srcModified"] = v }
         try appendLine(d)
     }
 
@@ -258,7 +341,10 @@ struct JournalFile: Sendable {
                 guard let i = index[op], let type = d["type"] as? String else { continue }
                 ops[i].journal.append(Journal.Action(
                     type: type, src: d["src"] as? String, dest: d["dest"] as? String,
-                    path: d["path"] as? String))
+                    path: d["path"] as? String,
+                    size: (d["size"] as? NSNumber)?.int64Value,
+                    modified: (d["modified"] as? NSNumber)?.int64Value,
+                    srcModified: (d["srcModified"] as? NSNumber)?.int64Value))
             case "undone":
                 if let i = index[op] { ops[i].undone = true }
             default:

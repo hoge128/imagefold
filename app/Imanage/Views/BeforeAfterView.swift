@@ -52,8 +52,12 @@ struct BeforeAfterView: View {
         return store.inputUnits.first
     }
 
+    private var isCopy: Bool { settings.transferMode == .copy }
+    /// 移動した後の移動元は、もう中身が無い。コピーでは元の写真が残っているので薄くしない
+    private var isSourceRetired: Bool { didExecute && !isCopy }
+
     // 実行後は移動元を無効化色、移動先をアクティブ色に切り替える
-    private var sourcePanelFill: Color { didExecute ? panelDisabled : panelActive }
+    private var sourcePanelFill: Color { isSourceRetired ? panelDisabled : panelActive }
     private var destPanelFill: Color   { didExecute ? panelActive   : panelPreview }
 
     private var sourceTotal: Int { store.inputUnits.reduce(0) { $0 + $1.targetCount } }
@@ -85,7 +89,7 @@ struct BeforeAfterView: View {
 
     private var sourcePanel: some View {
         VStack(alignment: .leading, spacing: 6) {
-            panelHeader(String(localized: "移動元"), systemImage: "tray.full",
+            panelHeader(isCopy ? String(localized: "コピー元") : String(localized: "移動元"), systemImage: "tray.full",
                         count: sourceTotal, skipped: sourceSkipped)
             expandButtons(sourceExpansion)
 
@@ -113,8 +117,8 @@ struct BeforeAfterView: View {
                     .padding(8)
                     // 実行後の移動元は「役目を終えた履歴」。彩度を落とし（アーカイブ感）+
                     // 軽くフェードして無効感を出す。背景は solid のまま。
-                    .saturation(didExecute ? 0 : 1)
-                    .opacity(didExecute ? 0.55 : 1)
+                    .saturation(isSourceRetired ? 0 : 1)
+                    .opacity(isSourceRetired ? 0.55 : 1)
                 }
                 .onChange(of: scrollTargetID) { _, id in
                     guard let id else { return }
@@ -271,12 +275,21 @@ struct BeforeAfterView: View {
         return panel.runModal() == .OK ? panel.urls : []
     }
 
+    private var destTitle: String {
+        switch (isCopy, didExecute) {
+        case (false, false): String(localized: "移動先")
+        case (false, true):  String(localized: "移動先（完了）")
+        case (true, false):  String(localized: "コピー先")
+        case (true, true):   String(localized: "コピー先（完了）")
+        }
+    }
+
     // MARK: - 適用後パネル（プレビュー/振り分け後の構造 → グレー背景）
 
     private var destPanel: some View {
         VStack(alignment: .leading, spacing: 6) {
             panelHeader(
-                didExecute ? String(localized: "移動先（完了）") : String(localized: "移動先"),
+                destTitle,
                 systemImage: didExecute ? "checkmark.circle" : "folder.badge.gearshape",
                 count: destTotal)
             expandButtons(destExpansion)
@@ -344,7 +357,7 @@ struct BeforeAfterView: View {
                     .foregroundStyle(.orange)
                 }
                 .buttonStyle(.plain)
-                .help(String(localized: "振り分け対象外のファイル一覧を表示（移動されず、その場に残ります）"))
+                .help(String(localized: "振り分け対象外のファイル一覧を表示（その場に残ります）"))
                 .popover(isPresented: $showSkippedList, arrowEdge: .bottom) {
                     skippedListView
                 }
@@ -364,7 +377,7 @@ struct BeforeAfterView: View {
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
-            Text("これらは振り分け対象外のため移動されず、元の場所に残ります。")
+            Text("これらは振り分け対象外のため、元の場所にそのまま残ります。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 

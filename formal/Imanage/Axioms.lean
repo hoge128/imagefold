@@ -77,3 +77,9 @@ open Imanage.ScanOrder in
 #print axioms Imanage.dedup_sources_nodup
 #print axioms Imanage.undo_executeMulti_conserves
 #print axioms Imanage.undoFixed_executeMulti_trash
+
+-- D: コピーでの振り分け
+#print axioms Imanage.executeCopy_keeps_originals
+#print axioms Imanage.executeCopy_WF
+#print axioms Imanage.undoCopy_keeps_photos
+#print axioms Imanage.counterexample_undo_unchecked

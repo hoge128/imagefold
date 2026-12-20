@@ -28,6 +28,10 @@ final class SettingsStore {
     var destinationMode: DestinationMode {
         didSet { defaults.set(destinationMode.rawValue, forKey: Keys.destinationMode) }
     }
+    /// 移動するか、元の写真を残してコピーするか（初期値は移動）
+    var transferMode: TransferMode {
+        didSet { defaults.set(transferMode.rawValue, forKey: Keys.transferMode) }
+    }
     var fixedDestinationPath: String {
         didSet { defaults.set(fixedDestinationPath, forKey: Keys.fixedDestination) }
     }
@@ -116,6 +120,7 @@ final class SettingsStore {
 
     private enum Keys {
         static let destinationMode = "destinationMode"
+        static let transferMode = "transferMode"
         static let fixedDestination = "fixedDestinationPath"
         static let favoriteDestinations = "favoriteDestinations"
         static let defaultDestination = "defaultDestinationPath"
@@ -135,6 +140,7 @@ final class SettingsStore {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.destinationMode = DestinationMode(rawValue: defaults.string(forKey: Keys.destinationMode) ?? "") ?? .droppedParent
+        self.transferMode = TransferMode(rawValue: defaults.string(forKey: Keys.transferMode) ?? "") ?? .move
         self.fixedDestinationPath = defaults.string(forKey: Keys.fixedDestination) ?? ""
         self.favoriteDestinations = defaults.stringArray(forKey: Keys.favoriteDestinations) ?? []
         self.defaultDestinationPath = defaults.string(forKey: Keys.defaultDestination) ?? ""

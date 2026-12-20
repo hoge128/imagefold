@@ -30,7 +30,7 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.radioGroup)
 
-                Text("出力先は移動先パネル、フォルダ階層はメイン画面上部で設定できます。")
+                Text("出力先、移動とコピーの切り替え、フォルダ階層は、メイン画面で設定できます。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

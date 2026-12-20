@@ -151,7 +151,7 @@ final class OrganizeStore {
             }
             if unreadable > 0 {
                 notes.append(String(
-                    format: String(localized: "読み取れないファイルが %d 件あります（移動せずそのまま残します）"), unreadable))
+                    format: String(localized: "読み取れないファイルが %d 件あります（そのまま残します）"), unreadable))
             }
             if added == 0, notes.isEmpty {
                 if !repeated.isEmpty {
@@ -325,24 +325,35 @@ final class OrganizeStore {
                 return
             }
         }
-        // 移動を始める前に操作の開始を履歴へ書く。書けなければ実行しない
-        // （途中で落ちても、そこまでの移動を取り消せるようにするため）
-        let op: String
-        do {
-            op = try JournalFile.shared.begin()
-        } catch {
-            statusMessage = String(localized: "操作の記録を書けないため、振り分けを実行しませんでした")
-            return
-        }
         let config = settings.config
+        let mode = settings.transferMode
         // 実行後に空フォルダ掃除の対象にするルート（フォルダをドラッグした入力のみ）
-        let folderRoots = inputUnits.filter { $0.isFolderInput }.map { $0.rootURL }
+        // コピーでは元のフォルダに触れないので、掃除もしない
+        let folderRoots = mode == .copy ? [] : inputUnits.filter { $0.isFolderInput }.map { $0.rootURL }
         isExecuting = true
         progressDone = 0
         progressTotal = plan.moveCount
 
         Task {
-            let (result, _) = await Self.run(plan: plan, config: config, op: op) { done, total in
+            if mode == .copy, let shortage = await Self.copyShortage(plan) {
+                self.isExecuting = false
+                self.statusMessage = String(
+                    format: String(localized: "空き容量が足りないため、コピーを始めませんでした（必要 %@ / 空き %@）"),
+                    shortage.needed.formatted(.byteCount(style: .file)),
+                    shortage.available.formatted(.byteCount(style: .file)))
+                return
+            }
+            // 始める前に操作の開始を履歴へ書く。書けなければ実行しない
+            // （途中で落ちても、そこまでの分を取り消せるようにするため）
+            let op: String
+            do {
+                op = try JournalFile.shared.begin()
+            } catch {
+                self.isExecuting = false
+                self.statusMessage = String(localized: "操作の記録を書けないため、振り分けを実行しませんでした")
+                return
+            }
+            let (result, _) = await Self.run(plan: plan, config: config, mode: mode, op: op) { done, total in
                 Task { @MainActor [weak self] in
                     self?.progressDone = done
                     self?.progressTotal = total
@@ -356,8 +367,12 @@ final class OrganizeStore {
             self.didExecute = true
             self.lastResult = result
             self.statusMessage = Self.summaryMessage(
-                result, removedDirs: removedDirs, leftBehind: plan.skipped.count)
+                result, mode: mode, removedDirs: removedDirs, leftBehind: plan.skipped.count)
         }
+    }
+
+    nonisolated private static func copyShortage(_ plan: OrganizePlan) async -> CopySpace.Shortage? {
+        CopySpace.shortage(for: plan)
     }
 
     /// 指定ルート配下の空フォルダをゴミ箱へ移動する（パッケージ・隠しフォルダには触らない）。
@@ -366,27 +381,34 @@ final class OrganizeStore {
     }
 
     nonisolated private static func run(
-        plan: OrganizePlan, config: ImanageConfig, op: String,
+        plan: OrganizePlan, config: ImanageConfig, mode: TransferMode, op: String,
         progress: @escaping @Sendable (Int, Int) -> Void
     ) async -> (OrganizeResult, Journal) {
-        let organizer = FileOrganizer(config: config)
+        let organizer = FileOrganizer(config: config, mode: mode)
         return organizer.execute(
             plan: plan,
             record: { try JournalFile.shared.append(op: op, action: $0) },
             progress: progress)
     }
 
-    private static func summaryMessage(_ result: OrganizeResult, removedDirs: Int = 0,
+    private static func summaryMessage(_ result: OrganizeResult, mode: TransferMode, removedDirs: Int = 0,
                                        leftBehind: Int = 0) -> String {
-        var parts = [String(format: String(localized: "%d 件を振り分けました"), result.movedCount)]
+        var parts = [String(format: mode == .copy
+            ? String(localized: "%d 件をコピーしました")
+            : String(localized: "%d 件を振り分けました"), result.movedCount)]
+        if result.ranOutOfSpace {
+            parts.append(String(localized: "空き容量が足りなくなったため途中で止めました"))
+        }
         if !result.skippedExisting.isEmpty {
-            parts.append(String(format: String(localized: "%d 件スキップ（移動先に同名ファイル）"), result.skippedExisting.count))
+            parts.append(String(format: mode == .copy
+                ? String(localized: "%d 件スキップ（コピー先に同名ファイル）")
+                : String(localized: "%d 件スキップ（移動先に同名ファイル）"), result.skippedExisting.count))
         }
         if removedDirs > 0 {
             parts.append(String(format: String(localized: "空フォルダ %d 件をゴミ箱へ"), removedDirs))
         }
         if leftBehind > 0 {
-            parts.append(String(format: String(localized: "対象外 %d 件は移動せずそのまま残しました"), leftBehind))
+            parts.append(String(format: String(localized: "対象外 %d 件はそのまま残しました"), leftBehind))
         }
         if !result.errors.isEmpty {
             parts.append(String(format: String(localized: "%d 件エラー"), result.errors.count))
@@ -418,6 +440,26 @@ final class OrganizeStore {
             }
         }
 
+        // コピーの取り消しでは、コピーをゴミ箱へ送る権限と、元の写真が残っているか確かめる権限が要る
+        for root in journal.copyRoots where !SecurityScope.shared.hasAccess(to: root) {
+            guard SecurityScope.shared.ensureAccess(
+                to: root,
+                message: String(localized: "コピーを取り消すには、コピー先のフォルダへのアクセスを許可してください。"))
+            else {
+                statusMessage = String(localized: "コピー先へのアクセスが許可されなかったため中止しました")
+                return
+            }
+        }
+        for dir in journal.unreadableCopySourceDirectories where !SecurityScope.shared.hasAccess(to: dir) {
+            guard SecurityScope.shared.ensureAccess(
+                to: dir,
+                message: String(localized: "元の写真が残っているか確かめるため、このフォルダへのアクセスを許可してください。"))
+            else {
+                statusMessage = String(localized: "元の場所へのアクセスが許可されなかったため中止しました")
+                return
+            }
+        }
+
         isExecuting = true
         Task {
             let result = await Self.runUndo(journal)
@@ -432,7 +474,12 @@ final class OrganizeStore {
             self.lastResult = nil
             // 処理中に終わったスキャンの入力も含めて、プレビューを入力と揃え直す
             self.rebuildPlan()
-            var parts = [String(format: String(localized: "取り消し: %d 件成功"), result.success)]
+            var parts = [result.trashedCopies > 0
+                ? String(format: String(localized: "取り消し: コピー %d 件をゴミ箱へ"), result.trashedCopies)
+                : String(format: String(localized: "取り消し: %d 件成功"), result.success)]
+            if result.keptCopies > 0 {
+                parts.append(String(format: String(localized: "元の写真が無いか、内容が変わっているコピー %d 件は残しました"), result.keptCopies))
+            }
             if result.skipped > 0 {
                 parts.append(String(format: String(localized: "%d 件スキップ"), result.skipped))
             }

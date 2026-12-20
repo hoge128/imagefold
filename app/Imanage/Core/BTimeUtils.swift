@@ -74,4 +74,108 @@ enum BTimeUtils {
         }
         return true
     }
+
+    // MARK: - btime 保持コピー
+
+    /// from を to へコピーする。元のファイルには触れない。btime も元と同じにする
+    /// （別ボリュームへの FileManager.copyItem では、btime が現在時刻や更新日時に変わる）。
+    /// to に同名ファイルが存在する場合は何もせず false を返す。失敗時は throw する。
+    ///
+    /// いったん隠しファイルの名前で書き切ってから、正式な名前に変える。途中で落ちても、
+    /// 書きかけの写真が正しい名前で残って「同名ファイルあり」と扱われることがないようにするため。
+    @discardableResult
+    static func safeCopy(from src: URL, to dest: URL) throws -> Bool {
+        let fm = FileManager.default
+        guard !fm.fileExists(atPath: dest.path) else { return false }
+
+        let btime = getBirthTime(atPath: src.path)
+        let partial = dest.deletingLastPathComponent()
+            .appendingPathComponent(".imanage-\(UUID().uuidString).partial")
+        do {
+            try fm.copyItem(at: src, to: partial)
+
+            // ロックされたファイルは改名も日時の変更もできないので、コピーの方だけ一度外す
+            let locked = lockFlags(atPath: partial.path)
+            if locked.lock != 0 { chflags(partial.path, locked.all & ~locked.lock) }
+            if let btime {
+                do {
+                    try setBirthTime(atPath: partial.path, to: btime)
+                } catch {
+                    log.error("コピーの btime を元と揃えられませんでした: \(dest.path, privacy: .public) — \(error.localizedDescription, privacy: .public)")
+                }
+            }
+            guard try renameWithoutReplacing(partial, to: dest) else {
+                discard(partial)
+                return false
+            }
+            if locked.lock != 0 { chflags(dest.path, locked.all) }
+            return true
+        } catch {
+            discard(partial)
+            throw error
+        }
+    }
+
+    /// 既にあるファイルを上書きせずに改名する。to が存在していれば false。
+    private static func renameWithoutReplacing(_ from: URL, to dest: URL) throws -> Bool {
+        if renamex_np(from.path, dest.path, UInt32(RENAME_EXCL)) == 0 { return true }
+        switch errno {
+        case EEXIST:
+            return false
+        case ENOTSUP, EINVAL:
+            // ExFAT などは RENAME_EXCL に対応しない。moveItem も、移動先があれば失敗する
+            guard !FileManager.default.fileExists(atPath: dest.path) else { return false }
+            try FileManager.default.moveItem(at: from, to: dest)
+            return true
+        default:
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno),
+                          userInfo: [NSLocalizedDescriptionKey: String(cString: strerror(errno))])
+        }
+    }
+
+    /// 書きかけのファイルを片付ける。ポリシー: removeItem 禁止。必ずゴミ箱へ送る。
+    private static func discard(_ partial: URL) {
+        guard FileManager.default.fileExists(atPath: partial.path) else { return }
+        try? FileManager.default.trashItem(at: partial, resultingItemURL: nil)
+    }
+
+    /// ロックを外した状態で body を行う。失敗したらロックを戻す。
+    static func withoutLock(atPath path: String, _ body: () throws -> Void) throws {
+        let flags = lockFlags(atPath: path)
+        guard flags.lock != 0 else { return try body() }
+        chflags(path, flags.all & ~flags.lock)
+        do {
+            try body()
+        } catch {
+            chflags(path, flags.all)
+            throw error
+        }
+    }
+
+    private static func lockFlags(atPath path: String) -> (all: UInt32, lock: UInt32) {
+        var st = stat()
+        guard lstat(path, &st) == 0 else { return (0, 0) }
+        return (st.st_flags, st.st_flags & UInt32(UF_IMMUTABLE | UF_APPEND))
+    }
+
+    // MARK: - 内容が変わっていないかの目印
+
+    /// ファイルの大きさと更新日時。コピーした後に編集されたかどうかを、中身を読まずに見分ける。
+    struct Stamp: Sendable, Equatable {
+        let size: Int64
+        /// 更新日時（1970 年からのナノ秒）
+        let modified: Int64
+
+        /// ネットワーク上のディスクでは時刻の細かい桁が後から丸められるので、1 ミリ秒未満の差は同じとみなす
+        func matches(size: Int64, modified: Int64) -> Bool {
+            self.size == size && abs(self.modified - modified) < 1_000_000
+        }
+    }
+
+    static func stamp(atPath path: String) -> Stamp? {
+        var st = stat()
+        guard stat(path, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG else { return nil }
+        return Stamp(size: Int64(st.st_size),
+                     modified: Int64(st.st_mtimespec.tv_sec) * 1_000_000_000 + Int64(st.st_mtimespec.tv_nsec))
+    }
 }

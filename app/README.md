@@ -11,7 +11,8 @@ imanage CLI の振り分け機能を GUI 化した独立 macOS アプリ。
 
 - **ドラッグ&ドロップ振り分け**: JPG / RAW / XMP をドロップ → EXIF を解析し振り分け先をツリーでプレビュー → 実行
 - **出力先**: 「ドロップ元と同じ場所」では、入力ごとに自分のフォルダの中へ振り分ける（複数入れても混ざらない）。1 か所にまとめるときは出力先のフォルダを選ぶ
-- **Undo**: ⌘Z / メニュー / ボタン。操作の履歴は CLI と同一形式（`.local/state/imanage/operations.jsonl`、実行前に書き始め、移動のたびに追記）で、まだ取り消していない最新の操作から順に取り消す。ただし App Sandbox 下では実体がアプリコンテナ内に置かれるため、`imanage --undo` との相互運用はできない
+- **移動とコピー**: 実行ボタンの横で切り替える（初期値は移動、選んだ方を覚える）。コピーは元の写真を残し、作成日時も元と揃え、同名ファイルは上書きしない。別のディスクへコピーするときは、始める前に空き容量を確かめる
+- **Undo**: ⌘Z / メニュー / ボタン。操作の履歴は CLI と同一形式（`.local/state/imanage/operations.jsonl`、実行前に書き始め、移動のたびに追記）で、まだ取り消していない最新の操作から順に取り消す。ただし App Sandbox 下では実体がアプリコンテナ内に置かれるため、`imanage --undo` との相互運用はできない。コピーの取り消しは、コピーをゴミ箱へ送る。元の写真がもう無いか、どちらかの内容が変わっているコピーは残す
 - **フォルダ監視常駐**: 設定した監視フォルダ A に追加されたファイルを自動でフォルダ B へ振り分け。処理中はメニューバーアイコンが回転
 - **日英対応**: システム言語に追従（Localizable.xcstrings）
 
@@ -40,7 +41,8 @@ app/
     ├── Core/               # CLI コアロジックの Swift 移植
     │   ├── ExifReader.swift      # ImageIO による EXIF 読み取り（core.py get_exif_fields 相当）
     │   ├── PathCalculator.swift  # 振り分け先計算（_preview_single 相当）
-    │   ├── FileOrganizer.swift   # 移動実行（date_organize 相当）
+    │   ├── FileOrganizer.swift   # 移動・コピーの実行（date_organize 相当。コピーはアプリだけ）
+    │   ├── CopySpace.swift       # コピーの前に空き容量を確かめる
     │   ├── FolderTreeModel.swift # 移動元・移動先のツリーと、画面に出す行の並び
     │   ├── ScanBoard.swift       # 解析の進捗（ドロップごとの件数と合計）
     │   ├── BTimeUtils.swift      # setattrlist(2) による btime 保全（btime_utils.py 相当）
@@ -89,5 +91,5 @@ Mac App Store へのリリースはリポジトリルートの `scripts/do-relea
 ## ポリシー（CLI と共通）
 
 - ファイル削除は `FileManager.trashItem`（ゴミ箱）のみ。`removeItem` 禁止
-- すべてのファイル移動は `BTimeUtils.safeMove` 経由で btime を保全
+- すべてのファイル移動は `BTimeUtils.safeMove`、コピーは `BTimeUtils.safeCopy` 経由で btime を保全
 - 詳細はリポジトリルートの `CLAUDE.md` を参照

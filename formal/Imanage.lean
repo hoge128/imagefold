@@ -15,3 +15,4 @@ import Imanage.PreviewTree
 import Imanage.CliMove
 import Imanage.Watcher
 import Imanage.MultiRoot
+import Imanage.Copy

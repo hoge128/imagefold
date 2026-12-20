@@ -137,7 +137,7 @@ private struct TreeRowView: View {
         }
     }
 
-    /// 対象外バッジ。移動されずその場に残ることを明示する。
+    /// 対象外バッジ。その場に残ることを明示する。
     private func skipBadge(_ reason: SkipReason) -> some View {
         Text(badgeText(reason))
             .font(.caption2)
@@ -145,7 +145,7 @@ private struct TreeRowView: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 1)
             .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.4)))
-            .help(String(localized: "振り分け対象外のため移動されません（その場に残ります）"))
+            .help(String(localized: "振り分け対象外のため、その場に残ります"))
     }
 
     private func badgeText(_ reason: SkipReason) -> String {

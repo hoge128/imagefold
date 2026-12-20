@@ -3,8 +3,13 @@ import SwiftUI
 /// 画面下部の操作バー: 実行 / クリア / Undo / 進捗・結果表示
 struct ActionBarView: View {
     @Environment(OrganizeStore.self) private var store
+    @Environment(SettingsStore.self) private var settings
+
+    private var isCopy: Bool { settings.transferMode == .copy }
 
     var body: some View {
+        @Bindable var settings = settings
+
         HStack(spacing: 12) {
             if store.isExecuting {
                 ProgressView(value: Double(store.progressDone),
@@ -17,7 +22,8 @@ struct ActionBarView: View {
                 Text(message)
                     .font(.callout)
                     .foregroundStyle(store.didExecute ? .green : .secondary)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .help(message)
             }
 
             Spacer()
@@ -40,7 +46,8 @@ struct ActionBarView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(!store.canUndo || store.isExecuting)
-                .help(String(localized: "この振り分けを取り消します"))
+                .help(isCopy ? String(localized: "コピーをゴミ箱へ移します（元の写真はそのまま）")
+                             : String(localized: "この振り分けを取り消します"))
             } else {
                 // プレビュー / 初期状態: 元に戻す（前回の操作）
                 Button {
@@ -52,6 +59,16 @@ struct ActionBarView: View {
                 .help(String(localized: "直前の振り分け操作を取り消します"))
 
                 if store.plan != nil {
+                    Picker(String(localized: "振り分け方"), selection: $settings.transferMode) {
+                        Text("移動").tag(TransferMode.move)
+                        Text("コピー").tag(TransferMode.copy)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    .disabled(store.isExecuting)
+                    .help(String(localized: "移動: 写真を出力先へ移します\nコピー: 元の写真を残して、出力先に複製します"))
+
                     Button(String(localized: "クリア")) {
                         store.reset()
                     }
@@ -60,7 +77,8 @@ struct ActionBarView: View {
                     Button {
                         store.execute()
                     } label: {
-                        Label(String(localized: "振り分けを実行"), systemImage: "play.fill")
+                        Label(isCopy ? String(localized: "コピーを実行") : String(localized: "振り分けを実行"),
+                              systemImage: isCopy ? "plus.square.on.square" : "play.fill")
                     }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)

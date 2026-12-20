@@ -55,6 +55,9 @@ lake env lean Imanage/SearchRun.lean    # 有界モデル検査（約 1 分）
 | 出力先が複数ある振り分け（「ドロップ元と同じ場所」に 2 つ以上の入力） | 写真が消えない・上書きしない・取り消せる | ✅ 証明（`executeMulti_photos`・`executeMulti_WF`・`undo_executeMulti_conserves`） | MultiRoot.lean |
 | 同上 | 移動先は、その入力自身の出力先の中 | ✅ 証明（`planMulti_under_own_root`） | MultiRoot.lean |
 | 同上（`A` と `A/sub` のように重なる入力） | 同じファイルは 1 回しか動かさない | ✅ 証明（`dedup_sources_nodup`） | MultiRoot.lean |
+| コピーでの振り分け | 元からあるファイルは変わらず、増えるのは複製だけ・上書きしない | ✅ 証明（`executeCopy_keeps_originals`・`executeCopy_WF`） | Copy.lean |
+| コピーの取り消し | どの写真もディスク上から無くならない（コピーの後に元を消していても） | ✅ 証明（`undoCopy_keeps_photos`） | Copy.lean |
+| 元の写真を確かめずにコピーを捨てる取り消し | 同上 | ❌ 反例（最後の 1 枚がゴミ箱へ。`counterexample_undo_unchecked`。この方式は採用していない） | Copy.lean |
 
 ## 実コードでの検証
 
@@ -149,4 +152,5 @@ Fold モデル（小文字化で同一視）で期待値を計算する。既定
 
 - 権限・サンドボックス、ボリュームをまたぐ移動（コピー＋削除）の途中失敗
 - `FileManager.moveItem` が「移動先があれば失敗する」ことと、その確認の原子性（仮定として置いた）
+- コピーの取り消しで「内容が同じ」とみなす条件。モデルは写真の一致、実コードは大きさと更新日時の一致で判定する
 - btime の保全（実測のみ。上の「btime」を参照）

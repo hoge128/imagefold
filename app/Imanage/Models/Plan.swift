@@ -90,7 +90,15 @@ enum FileCategory: String, Sendable, Codable, CaseIterable {
     case xmp  // サイドカー。実際の移動先は設定 xmpPair に従い jpg/ か raw/
 }
 
-/// 1 ファイルの移動計画
+/// 振り分けのしかた
+enum TransferMode: String, Sendable, CaseIterable {
+    /// 元の場所から移す
+    case move
+    /// 元の写真を残して複製する
+    case copy
+}
+
+/// 1 ファイルの移動（コピー）計画
 struct PlannedMove: Sendable, Identifiable, Equatable {
     let id: UUID
     /// 移動元（ドロップされたファイル）
@@ -149,8 +157,11 @@ struct OrganizePlan: Sendable, Equatable {
 
 /// 実行結果
 struct OrganizeResult: Sendable {
+    /// 移動（コピーのときはコピー）した件数
     var movedCount: Int = 0
     /// 移動先に同名ファイルが存在してスキップしたファイル
     var skippedExisting: [URL] = []
     var errors: [String] = []
+    /// 空き容量が足りず、途中で止めた
+    var ranOutOfSpace = false
 }

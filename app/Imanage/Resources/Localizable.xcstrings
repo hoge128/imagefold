@@ -2648,6 +2648,118 @@
           }
         }
       }
+    },
+    "対象外 (読み取れません)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not eligible (unreadable)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "対象外 (読み取れません)"
+          }
+        }
+      }
+    },
+    "読み取れません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unreadable"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取れません"
+          }
+        }
+      }
+    },
+    "フォルダ「%@」を読み取るには、アクセスを許可してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grant access so imanage can read the folder “%@”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダ「%@」を読み取るには、アクセスを許可してください。"
+          }
+        }
+      }
+    },
+    "選んだ写真が多いため、フォルダ「%@」へのアクセスが 1 回必要です。このまま「アクセスを許可」を押してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You selected many photos, so imanage needs one-time access to the folder “%@”. Click Grant Access to continue."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだ写真が多いため、フォルダ「%@」へのアクセスが 1 回必要です。このまま「アクセスを許可」を押してください。"
+          }
+        }
+      }
+    },
+    "フォルダへのアクセスが許可されなかったため、%d 件を追加しませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d file(s) were not added because folder access was not granted"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダへのアクセスが許可されなかったため、%d 件を追加しませんでした"
+          }
+        }
+      }
+    },
+    "読み取れないファイルが %d 件あります（移動せずそのまま残します）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d file(s) could not be read (left in place)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取れないファイルが %d 件あります（移動せずそのまま残します）"
+          }
+        }
+      }
+    },
+    "%d か所（それぞれのフォルダの中）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d locations (inside each folder)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d か所（それぞれのフォルダの中）"
+          }
+        }
+      }
     }
   },
   "version": "1.1"

@@ -56,7 +56,6 @@ struct BeforeAfterView: View {
     private var sourcePanelFill: Color { didExecute ? panelDisabled : panelActive }
     private var destPanelFill: Color   { didExecute ? panelActive   : panelPreview }
 
-    private var destForest: [FolderNode] { FolderTreeBuilder.buildDestination(plan) }
     private var sourceTotal: Int { store.inputUnits.reduce(0) { $0 + $1.targetCount } }
     /// 対象外（移動されない）の合計件数
     private var sourceSkipped: Int { store.inputUnits.reduce(0) { $0 + $1.skippedCount } }
@@ -65,7 +64,7 @@ struct BeforeAfterView: View {
 
     /// 対象外一覧ポップオーバーの表示状態
     @State private var showSkippedList = false
-    private var destTotal: Int { plan.moves.count }
+    private var destTotal: Int { plan.moveCount }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -219,9 +218,7 @@ struct BeforeAfterView: View {
 
     // 選択中入力のツリー本体（ルートパスはヘッダ位置の sourcePathRow に集約済み）。
     private func unitTree(_ unit: InputUnit) -> some View {
-        FolderNodeView(
-            node: FolderTreeBuilder.buildSourceTree(scan: unit.scan, rootURL: unit.rootURL),
-            depth: 0, expansion: sourceExpansion)
+        FolderTreeView(tree: unit.tree, expansion: sourceExpansion)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)
             .background(RoundedRectangle(cornerRadius: 6).fill(.background))
@@ -286,14 +283,18 @@ struct BeforeAfterView: View {
 
             DestinationMenu(
                 settings: settings,
-                destRootPath: plan.destRoot.path,
+                destRoots: plan.destRoots,
                 editable: !didExecute)
                 .frame(minHeight: Self.pathRowMinHeight)
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach(destForest) {
-                        FolderNodeView(node: $0, depth: 0, expansion: destExpansion)
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(store.destTrees) { tree in
+                        VStack(alignment: .leading, spacing: 6) {
+                            // 出力先が分かれるときは、どのフォルダの中かを示す
+                            if store.destTrees.count > 1 { destPathRow(tree.rootURL) }
+                            FolderTreeView(tree: tree, expansion: destExpansion)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -304,6 +305,19 @@ struct BeforeAfterView: View {
             .animation(.easeInOut(duration: 0.25), value: didExecute)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func destPathRow(_ url: URL) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "tray")
+                .foregroundStyle(.secondary)
+            Text(url.path)
+                .font(.caption.monospaced())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.head)
+        }
+        .help(url.path)
     }
 
     // MARK: - 共通パーツ
@@ -355,7 +369,7 @@ struct BeforeAfterView: View {
                 .foregroundStyle(.secondary)
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 2) {
+                LazyVStack(alignment: .leading, spacing: 2) {
                     ForEach(allSkipped, id: \.url) { item in
                         skippedRow(item)
                     }
@@ -383,8 +397,7 @@ struct BeforeAfterView: View {
 
             Spacer(minLength: 8)
 
-            Text(item.reason == .noExif
-                 ? String(localized: "EXIF なし") : String(localized: "非対応の種類"))
+            Text(Self.reasonText(item.reason))
                 .font(.caption2)
                 .foregroundStyle(.orange)
 
@@ -398,6 +411,14 @@ struct BeforeAfterView: View {
             .help(String(localized: "Finder で表示"))
         }
         .padding(.vertical, 3)
+    }
+
+    private static func reasonText(_ reason: SkipReason) -> String {
+        switch reason {
+        case .noExif:          String(localized: "EXIF なし")
+        case .unreadable:      String(localized: "読み取れません")
+        case .unsupportedType: String(localized: "非対応の種類")
+        }
     }
 
     private func expandButtons(_ model: TreeExpansionModel) -> some View {

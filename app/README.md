@@ -10,6 +10,7 @@ imanage CLI の振り分け機能を GUI 化した独立 macOS アプリ。
 ## 機能
 
 - **ドラッグ&ドロップ振り分け**: JPG / RAW / XMP をドロップ → EXIF を解析し振り分け先をツリーでプレビュー → 実行
+- **出力先**: 「ドロップ元と同じ場所」では、入力ごとに自分のフォルダの中へ振り分ける（複数入れても混ざらない）。1 か所にまとめるときは出力先のフォルダを選ぶ
 - **Undo**: ⌘Z / メニュー / ボタン。操作の履歴は CLI と同一形式（`.local/state/imanage/operations.jsonl`、実行前に書き始め、移動のたびに追記）で、まだ取り消していない最新の操作から順に取り消す。ただし App Sandbox 下では実体がアプリコンテナ内に置かれるため、`imanage --undo` との相互運用はできない
 - **フォルダ監視常駐**: 設定した監視フォルダ A に追加されたファイルを自動でフォルダ B へ振り分け。処理中はメニューバーアイコンが回転
 - **日英対応**: システム言語に追従（Localizable.xcstrings）
@@ -40,6 +41,8 @@ app/
     │   ├── ExifReader.swift      # ImageIO による EXIF 読み取り（core.py get_exif_fields 相当）
     │   ├── PathCalculator.swift  # 振り分け先計算（_preview_single 相当）
     │   ├── FileOrganizer.swift   # 移動実行（date_organize 相当）
+    │   ├── FolderTreeModel.swift # 移動元・移動先のツリーと、画面に出す行の並び
+    │   ├── ScanBoard.swift       # 解析の進捗（ドロップごとの件数と合計）
     │   ├── BTimeUtils.swift      # setattrlist(2) による btime 保全（btime_utils.py 相当）
     │   ├── Journal.swift         # CLI 互換ジャーナル + undo（journal.py 相当）
     │   └── ImanageConfig.swift   # config.toml 相当のデフォルト設定
@@ -59,9 +62,20 @@ Mac App Store 配布のため App Sandbox を有効にしている（entitlement
 `Core/SecurityScope.swift` がユーザーの選んだフォルダを app-scoped security-scoped
 bookmark として保持する。
 
-- ドロップ受付時（`OrganizeStore.handleDrop`）と `NSOpenPanel` 選択時に `remember()`
+- ドロップ受付時（`OrganizeStore.handleDrop`）に `acquire()`、`NSOpenPanel` 選択時に `remember()`
 - 起動時に `SecurityScope.shared.restoreAll()` でアクセスを再取得
 - 権限のない場所へ書く直前（`execute` / `undo`）に `ensureAccess()` で許可を求める
+
+### ファイル単体の許可には上限がある
+
+許可は 1 件ごとに決まった大きさの領域を使い、満杯になると残りのファイルは読めない
+（`sandbox_extension_consume` が ENOMEM）。件数の上限は公開されておらず、パスの長さで変わる。
+2026-12-19 の実測（macOS 27.3）では、パスが平均 75 バイトで 2,446 件、478 バイトで 821 件だった。
+
+- 個別に選ばれたファイルが合計 200 件を超えたら、親フォルダの許可を 1 回もらう（`Core/FolderGrantPolicy.swift`）。
+  フォルダの許可なら 1 件で、中の写真を何枚でも読める
+- **満杯のままではフォルダの許可も受け取れず、失敗した URL は後からやり直せない。**
+  必ずファイル単体の許可を手放してから確認画面を出す（`SecurityScope.acquire`）
 
 **新しくファイルパスを扱うコードを足すときは、`SecurityScope` を通すこと。**
 生の `URL(fileURLWithPath:)` で組んだパスは、ユーザーが許可した祖先の配下でない限り

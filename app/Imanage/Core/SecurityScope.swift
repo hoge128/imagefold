@@ -73,13 +73,90 @@ final class SecurityScope {
         return granted
     }
 
-    /// 複数の URL をまとめて覚える（大量ドロップ用）。
-    /// UserDefaults への書き込みは最後に 1 回だけ行い、ファイル単体はセッション内でのみ保持する。
-    func remember(contentsOf urls: [URL]) {
-        for url in urls {
-            store(url, persistent: Self.isDirectory(url) != false)
+    /// ドロップ 1 回分のアクセス権を確保する。
+    ///
+    /// 個別に選ばれたファイルが多いと、1 件ずつの許可がサンドボックスの上限を使い切り、
+    /// 残りが読めなくなる。多いときは親フォルダの許可を 1 回もらう（FolderGrantPolicy）。
+    ///
+    /// **順序が重要:** 満杯のままではフォルダの許可も受け取れず、その URL は後から
+    /// やり直すこともできない。必ずファイル単体の許可を手放してから確認画面を出す。
+    ///
+    /// - Parameter ask: 親フォルダの許可を求める処理。テストで差し替える
+    /// - Returns: 許可されず、読めないままの組
+    func acquire(_ groups: [DropGroup],
+                 ask: ((DropGroup) async -> Bool)? = nil) async -> [DropGroup] {
+        // サンドボックス外（開発用のビルドなど）では権限そのものが要らない
+        guard Self.isSandboxed else { return [] }
+        let ask = ask ?? { await self.requestFolder(for: $0) }
+        var denied: [DropGroup] = []
+
+        // 1. 親フォルダの許可を既に持っている組と、これからもらう組は、ファイル単体の許可を手放す
+        let loose = groups.filter { !$0.isFolder && !hasAccess(to: $0.folder) }
+        let covered = groups.filter { !$0.isFolder && hasAccess(to: $0.folder) }
+        let needsFolder = FolderGrantPolicy.groupsNeedingFolder(
+            counts: loose.map(\.urls.count), held: sessionBookmarks.count)
+        await Self.release(covered.flatMap(\.urls) + needsFolder.flatMap { loose[$0].urls })
+
+        // 2. 件数の多いフォルダから確認する。断られたら、残りの確認も出さない
+        var isCancelled = false
+        for i in needsFolder where !hasAccess(to: loose[i].folder) {
+            if !isCancelled, await ask(loose[i]) { continue }
+            isCancelled = true
+            denied.append(loose[i])
+        }
+
+        // 3. 残りは 1 件ずつ確保する。確保できたら、受け取ったときの許可は手放す（二重に持たない）。
+        //    一緒に選ばれた数が多いと、ここのファイルも受け取りの時点で満杯に弾かれていることがある。
+        //    その URL はやり直せないので、開けないものがあれば親フォルダの許可をもらう。
+        let asked = Set(needsFolder)
+        let mayHaveOverflowed = groups.reduce(0) { $0 + $1.urls.count } > FolderGrantPolicy.maxLooseFiles
+        for i in loose.indices where !asked.contains(i) && !hasAccess(to: loose[i].folder) {
+            for url in loose[i].urls where store(url, persistent: false) {
+                url.stopAccessingSecurityScopedResource()
+            }
+            if mayHaveOverflowed, !loose[i].urls.allSatisfy(Self.canOpen) {
+                if !isCancelled, await ask(loose[i]) { continue }
+                isCancelled = true  // 開けた分はそのまま使う。開けない分は「読み取れません」になる
+            }
+        }
+        // 4. フォルダ。ブックマークを作れなくても、受け取った許可で開けるなら今回は使える
+        for group in groups where group.isFolder {
+            if store(group.folder, persistent: true) {
+                group.urls.forEach { $0.stopAccessingSecurityScopedResource() }
+            } else if !Self.canOpen(group.folder) {
+                if !isCancelled, await ask(group) { continue }
+                isCancelled = true
+                denied.append(group)
+            }
         }
         persist()
+        return denied
+    }
+
+    private static func canOpen(_ url: URL) -> Bool {
+        let fd = open(url.path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)
+        guard fd >= 0 else { return false }
+        close(fd)
+        return true
+    }
+
+    /// 受け取った URL の許可を手放す。件数に比例して時間がかかる（2 万件で約 0.5 秒）ので main の外で行う
+    nonisolated static func release(_ urls: [URL]) async {
+        urls.forEach { $0.stopAccessingSecurityScopedResource() }
+    }
+
+    /// ファイル単体の許可をすべて手放す（入力を空にしたとき。移動が済めば使い道がない）
+    func releaseSessionFiles() {
+        releaseSessionFiles { _ in true }
+    }
+
+    private func releaseSessionFiles(where isTarget: (String) -> Bool) {
+        for path in sessionBookmarks.keys.filter(isTarget) {
+            sessionBookmarks[path] = nil
+            // 同じパスをフォルダとして永続化していれば、そちらの権限は残す
+            guard bookmarks[path] == nil else { continue }
+            accessing.removeValue(forKey: path)?.stopAccessingSecurityScopedResource()
+        }
     }
 
     /// ブックマークを作成してアクセスを開始する（永続化はしない — 呼び出し側で persist()）
@@ -96,7 +173,15 @@ final class SecurityScope {
             } else {
                 sessionBookmarks[std.path] = data
             }
-            return resolve(std.path)
+            let granted = resolve(std.path)
+            if granted, persistent {
+                // 中のファイルを 1 件ずつ持つ必要はもうない
+                let prefix = std.path == "/" ? "/" : std.path + "/"
+                releaseSessionFiles { $0.hasPrefix(prefix) }
+            } else if !granted, !persistent {
+                sessionBookmarks[std.path] = nil
+            }
+            return granted
         } catch {
             // サンドボックス外（開発ビルド）では失敗しうるが、その場合は権限自体が不要
             Self.log.notice("bookmark を作成できません: \(std.path, privacy: .public) — \(error.localizedDescription, privacy: .public)")
@@ -125,14 +210,7 @@ final class SecurityScope {
         let std = url.standardizedFileURL
         if hasAccess(to: std) { return true }
 
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.canCreateDirectories = true
-        panel.directoryURL = std
-        panel.message = message
-        panel.prompt = String(localized: "アクセスを許可")
+        let panel = Self.accessPanel(for: std, message: message)
         guard panel.runModal() == .OK, let picked = panel.url else { return false }
 
         remember(picked)
@@ -141,6 +219,43 @@ final class SecurityScope {
     }
 
     // MARK: - Private
+
+    private static let isSandboxed =
+        ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil
+
+    private static func accessPanel(for folder: URL, message: String) -> NSOpenPanel {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = true
+        panel.directoryURL = folder
+        panel.message = message
+        panel.prompt = String(localized: "アクセスを許可")
+        return panel
+    }
+
+    /// 個別に選ばれたファイルの親フォルダの許可を求める。
+    /// ドロップ処理（main の Task）の途中で出すため、main を止める runModal ではなくシートを使う。
+    private func requestFolder(for group: DropGroup) async -> Bool {
+        let name = group.folder.lastPathComponent
+        let message = group.isFolder
+            ? String(format: String(localized: "フォルダ「%@」を読み取るには、アクセスを許可してください。"), name)
+            : String(format: String(localized: "選んだ写真が多いため、フォルダ「%@」へのアクセスが 1 回必要です。このまま「アクセスを許可」を押してください。"), name)
+        let panel = Self.accessPanel(for: group.folder, message: message)
+        // Finder からのドロップ直後は、このアプリがまだ前面にない
+        NSApp.activate()
+        let window = NSApp.keyWindow ?? NSApp.mainWindow
+            ?? NSApp.windows.first { $0.isVisible && $0.canBecomeMain }
+        let response = if let window {
+            await panel.beginSheetModal(for: window)
+        } else {
+            await panel.begin()
+        }
+        guard response == .OK, let picked = panel.url else { return false }
+        remember(picked)
+        return hasAccess(to: group.folder) || Self.canOpen(group.folder)
+    }
 
     /// path のブックマークを解決し、アクセスを開始する
     private func resolve(_ path: String) -> Bool {

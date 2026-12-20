@@ -8,8 +8,8 @@ import AppKit
 
 struct DestinationMenu: View {
     @Bindable var settings: SettingsStore
-    /// 実際に解決された出力先ルート（プレビューの destRoot）
-    let destRootPath: String
+    /// 実際に解決された出力先ルート（「ドロップ元と同じ場所」では入力ごとに分かれる）
+    let destRoots: [URL]
     /// 実行後はフォルダ変更不可（既に移動済み）
     let editable: Bool
 
@@ -32,6 +32,12 @@ struct DestinationMenu: View {
         isDropped
             ? String(localized: "ドロップ元と同じ場所")
             : (settings.fixedDestinationPath as NSString).lastPathComponent
+    }
+
+    private var destText: String {
+        destRoots.count > 1
+            ? String(format: String(localized: "%d か所（それぞれのフォルダの中）"), destRoots.count)
+            : destRoots.first?.path ?? ""
     }
 
     var body: some View {
@@ -58,7 +64,7 @@ struct DestinationMenu: View {
                     .font(.caption)
             }
 
-            Text(destRootPath)
+            Text(destText)
                 .font(.caption.monospaced())
                 .foregroundStyle(.secondary)
                 .lineLimit(1)

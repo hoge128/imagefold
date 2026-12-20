@@ -21,8 +21,12 @@ enum PreviewFolding {
         var chosen: [String: String] = [:]
         // 親の表示パス → 出力先に既にあるフォルダ名（読めなければ空）
         var existing: [String: [String]] = [:]
+        // 同じ行き先の写真が多いので、結果は行き先ごとに使い回す
+        var done: [String: [String]] = [:]
         return relativeDirs.map { rel in
+            if let cached = done[rel] { return cached }
             var shown: [String] = []
+            defer { done[rel] = shown }
             for c in rel.split(separator: "/").map(String.init) {
                 guard insensitive else { shown.append(c); continue }
                 let parent = shown.joined(separator: "/")

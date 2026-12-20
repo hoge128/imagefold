@@ -52,6 +52,9 @@ lake env lean Imanage/SearchRun.lean    # 有界モデル検査（約 1 分）
 | CLI `imagev` | 写真は「移動先フォルダ/ファイル名」へ | ❌ 反例（`retouch/` がないと `retouch` というファイルに改名。実コードで再現、undo でも戻らない） | CliMove.lean |
 | 修正版（移動先は既存フォルダに限る） | 同上 | ✅ 証明（`pyMoveStrict_dest`） | CliMove.lean |
 | フォルダ監視と手動の振り分けの交互実行 | 写真が消えない | ✅ 証明（`interleave_photos`、何本でも任意の順） | Watcher.lean |
+| 出力先が複数ある振り分け（「ドロップ元と同じ場所」に 2 つ以上の入力） | 写真が消えない・上書きしない・取り消せる | ✅ 証明（`executeMulti_photos`・`executeMulti_WF`・`undo_executeMulti_conserves`） | MultiRoot.lean |
+| 同上 | 移動先は、その入力自身の出力先の中 | ✅ 証明（`planMulti_under_own_root`） | MultiRoot.lean |
+| 同上（`A` と `A/sub` のように重なる入力） | 同じファイルは 1 回しか動かさない | ✅ 証明（`dedup_sources_nodup`） | MultiRoot.lean |
 
 ## 実コードでの検証
 

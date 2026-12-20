@@ -14,3 +14,4 @@ import Imanage.ScanOrder
 import Imanage.PreviewTree
 import Imanage.CliMove
 import Imanage.Watcher
+import Imanage.MultiRoot

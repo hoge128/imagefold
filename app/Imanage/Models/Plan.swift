@@ -98,27 +98,53 @@ struct PlannedMove: Sendable, Identifiable, Equatable {
     /// 移動先のフルパス（ファイル名込み）
     let destination: URL
     let category: FileCategory
-    /// プレビューツリー表示用: destRoot からの相対ディレクトリ (例: "SONY/ILCE-7M4/20230807/raw")
+    /// プレビューツリー表示用: 出力先ルートからの相対ディレクトリ (例: "SONY/ILCE-7M4/20230807/raw")
     let relativeDir: String
+    /// 移動元のファイル名（表示用。URL から毎回求めると遅い）
+    let fileName: String
 
-    init(source: URL, destination: URL, category: FileCategory, relativeDir: String) {
+    init(source: URL, destination: URL, category: FileCategory, relativeDir: String,
+         fileName: String? = nil) {
         self.id = UUID()
         self.source = source
         self.destination = destination
         self.category = category
         self.relativeDir = relativeDir
+        self.fileName = fileName ?? source.lastPathComponent
     }
 }
 
-/// ドロップされたファイル群に対する振り分け計画全体
-struct OrganizePlan: Sendable, Equatable {
+/// 1 つの出力先にまとめる移動の組
+struct PlanSection: Sendable, Equatable {
     /// 振り分け先のルートディレクトリ
     let destRoot: URL
     let moves: [PlannedMove]
+}
+
+/// ドロップされたファイル群に対する振り分け計画全体。
+/// 「ドロップ元と同じ場所」では、入力ごとに出力先が分かれる。
+struct OrganizePlan: Sendable, Equatable {
+    /// 出力先ごとの移動（出力先は重複しない。入力の順）
+    let sections: [PlanSection]
     /// 対象外拡張子などでスキップされたファイル
     let skipped: [URL]
+    /// 移動の総数
+    let moveCount: Int
 
-    var isEmpty: Bool { moves.isEmpty }
+    init(sections: [PlanSection], skipped: [URL]) {
+        self.sections = sections
+        self.skipped = skipped
+        self.moveCount = sections.reduce(0) { $0 + $1.moves.count }
+    }
+
+    /// 出力先が 1 つの計画
+    init(destRoot: URL, moves: [PlannedMove], skipped: [URL]) {
+        self.init(sections: [PlanSection(destRoot: destRoot, moves: moves)], skipped: skipped)
+    }
+
+    var destRoots: [URL] { sections.map(\.destRoot) }
+    var moves: [PlannedMove] { sections.flatMap(\.moves) }
+    var isEmpty: Bool { moveCount == 0 }
 }
 
 /// 実行結果

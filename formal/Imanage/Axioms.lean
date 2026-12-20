@@ -68,3 +68,12 @@ open Imanage.Chips in
 #print axioms scanGrouped_local
 open Imanage.ScanOrder in
 #print axioms grouped_order_free
+
+-- C: 出力先が複数ある振り分け
+#print axioms Imanage.executeMulti_photos
+#print axioms Imanage.executeMulti_WF
+#print axioms Imanage.executeMulti_single
+#print axioms Imanage.planMulti_under_own_root
+#print axioms Imanage.dedup_sources_nodup
+#print axioms Imanage.undo_executeMulti_conserves
+#print axioms Imanage.undoFixed_executeMulti_trash

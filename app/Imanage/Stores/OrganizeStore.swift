@@ -12,6 +12,8 @@ struct InputUnit: Identifiable, Sendable {
     let rootURL: URL
     /// EXIF スキャン済みファイル
     let scan: ScanResult
+    /// 「現在」のツリー。画面を描くたびに組み直さないよう、スキャンと一緒に作っておく
+    let tree: FolderTree
 
     /// 振り分け対象の件数（scanned のみ。対象外は含まない）
     var targetCount: Int { scan.scanned.count }
@@ -34,29 +36,49 @@ final class OrganizeStore {
     var settings: SettingsStore?
 
     private(set) var plan: OrganizePlan?
-    /// 走っているスキャン（ドロップごとの Task）の数。
+    /// 「変更後」のツリー（出力先ごと）。plan と同時に作り直す
+    private(set) var destTrees: [FolderTree] = []
+    /// 走っているスキャン（ドロップごとの Task）とその進捗。
     /// Bool 1 つだと、2 回続けてドロップしたとき先に終わったスキャンが false に戻し、
     /// 残りのスキャン中に実行できてしまう（formal/Imanage/AppFlow.lean の反例）
-    private(set) var activeScans = 0
-    var isScanning: Bool { activeScans > 0 }
+    private(set) var scans = ScanBoard()
+    var isScanning: Bool { scans.isActive }
     private(set) var isExecuting = false
     /// 実行完了後、結果（Before/After）を表示したまま undo を待つ状態
     private(set) var didExecute = false
     private(set) var lastResult: OrganizeResult?
     private(set) var progressDone = 0
     private(set) var progressTotal = 0
-    /// EXIF スキャンの進捗（ドロップ 1 回分の全ファイルが分母）
-    private(set) var scanDone = 0
-    private(set) var scanTotal = 0
     private(set) var statusMessage: String?
 
     /// 入力ユニット（N:1）。各ユニット = 1 回のドロップ。
     /// EXIF スキャン結果を保持するため、階層・出力先変更時は再読込せず再計算できる。
     private(set) var inputUnits: [InputUnit] = []
 
+    /// 履歴ファイルに、まだ取り消していない操作があれば undo 可能（前回起動分も含む）。
+    /// ボタンを描くたびに呼ばれる。履歴は 1 件の移動につき 1 行あり、2 万件の操作の後は
+    /// 全部読むのに時間がかかるので、ファイルが変わっていなければ前の結果を使う。
     var canUndo: Bool {
-        // 履歴ファイルに、まだ取り消していない操作があれば undo 可能（前回起動分も含む）
-        JournalFile.shared.latestLive() != nil
+        guard !isExecuting else { return false }  // 処理中は履歴が変わり続ける
+        let stamp = Self.journalStamp()
+        if let undoState, undoState.stamp == stamp { return undoState.live }
+        let live = JournalFile.shared.latestLive() != nil
+        undoState = (stamp, live)
+        return live
+    }
+    @ObservationIgnored private var undoState: (stamp: [Int], live: Bool)?
+
+    /// 履歴ファイルの大きさと更新時刻（無ければ空）
+    nonisolated private static func journalStamp() -> [Int] {
+        var st = stat()
+        guard stat(JournalFile.shared.url.path, &st) == 0 else { return [] }
+        return [Int(st.st_size), st.st_mtimespec.tv_sec, st.st_mtimespec.tv_nsec, Int(st.st_ino)]
+    }
+
+    /// 処理が終わったときに、main を止めずに canUndo の結果を用意しておく
+    nonisolated private static func readUndoState() async -> (stamp: [Int], live: Bool) {
+        let stamp = journalStamp()
+        return (stamp, JournalFile.shared.latestLive() != nil)
     }
 
     // MARK: - Drop & Preview
@@ -72,98 +94,126 @@ final class OrganizeStore {
         if inputUnits.isEmpty { settings.applyDefaultAsCurrent() }
 
         let config = settings.config
-        // ブックマーク化は枚数に比例して時間がかかるため、先に解析中表示を出しておく
-        activeScans += 1
-        scanDone = 0
-        scanTotal = 0
+        // 許可の確認やファイル収集の間も解析中表示を出す
+        let token = scans.begin()
         statusMessage = nil
         Task {
-            defer { self.activeScans -= 1 }
-            // サンドボックス下ではドロップで得た権限がその場限りなので、
-            // スキャンへ渡す前にブックマーク化して確保しておく。
-            SecurityScope.shared.remember(contentsOf: urls)
+            defer { self.scans.finish(token) }
             // ファイル収集（再帰）・EXIF スキャンはディスク I/O のため main 外で実行
-            let groups = await Self.splitIntoUnitGroups(urls)
+            let allGroups = await Self.splitIntoUnitGroups(urls)
 
             // 既に追加済みの項目（同一パス）は重複タブにしない
-            var existing = Set(inputUnits.flatMap { unit in
+            let existing = Set(inputUnits.flatMap { unit in
                 unit.droppedURLs.map { $0.standardizedFileURL.path }
             })
-            var added = 0
-            var duplicates = 0
+            let (groups, repeated) = await Self.removeDuplicates(allGroups, existing: existing)
+            await SecurityScope.release(repeated)
+            // サンドボックス下ではドロップで得た権限がその場限りなので、
+            // スキャンへ渡す前に確保しておく。個別のファイルが多ければ親フォルダの許可を求める
+            let denied = await SecurityScope.shared.acquire(groups)
+            let deniedFolders = Set(denied.map(\.folder))
+
             // 先に全グループのファイルを収集し、進捗バーの分母（総数）を確定させる
             var pending: [(fresh: [URL], files: [URL])] = []
-            for group in groups {
-                let fresh = group.filter { !existing.contains($0.standardizedFileURL.path) }
-                duplicates += group.count - fresh.count
-                guard !fresh.isEmpty else { continue }
-
-                let files = await Self.collectFiles(from: fresh)
+            for group in groups where !deniedFolders.contains(group.folder) {
+                let files = await Self.collectFiles(from: group.urls)
                 guard !files.isEmpty else { continue }
-                pending.append((fresh, files))
-                fresh.forEach { existing.insert($0.standardizedFileURL.path) }
+                pending.append((group.urls, files))
             }
-            self.scanTotal = pending.reduce(0) { $0 + $1.files.count }
+            let total = pending.reduce(0) { $0 + $1.files.count }
+            self.scans.setTotal(total, for: token)
 
             var offset = 0
+            var added = 0
+            var unreadable = 0
+            // 1 件ごとに画面を更新すると 2 万回の再描画になるため、200 回程度に間引く
+            let step = max(1, total / 200)
             for (fresh, files) in pending {
                 let base = offset
                 offset += files.count
-                let scan = await Self.scan(files: files, config: config) { done, _ in
+                let unit = await Self.makeUnit(dropped: fresh, files: files, config: config) { done, count in
+                    guard done % step == 0 || done == count else { return }
                     Task { @MainActor [weak self] in
-                        // 通知の到着順は保証されないため、後退させない
-                        guard let self else { return }
-                        self.scanDone = max(self.scanDone, base + done)
+                        self?.scans.advance(token, to: base + done)
                     }
                 }
-                guard !scan.scanned.isEmpty else { continue }
-                let root = Self.computeRootURL(droppedURLs: fresh)
-                self.inputUnits.append(InputUnit(
-                    id: UUID(), droppedURLs: fresh, rootURL: root, scan: scan))
+                unreadable += unit.scan.skipped.count { $0.reason == .unreadable }
+                guard !unit.scan.scanned.isEmpty else { continue }
+                self.inputUnits.append(unit)
                 added += 1
             }
-            guard added > 0 else {
-                if duplicates > 0 {
-                    self.statusMessage = String(localized: "既に追加済みの項目のためスキップしました")
+
+            var notes: [String] = []
+            if !denied.isEmpty {
+                notes.append(String(
+                    format: String(localized: "フォルダへのアクセスが許可されなかったため、%d 件を追加しませんでした"),
+                    denied.reduce(0) { $0 + $1.urls.count }))
+            }
+            if unreadable > 0 {
+                notes.append(String(
+                    format: String(localized: "読み取れないファイルが %d 件あります（移動せずそのまま残します）"), unreadable))
+            }
+            if added == 0, notes.isEmpty {
+                if !repeated.isEmpty {
+                    notes.append(String(localized: "既に追加済みの項目のためスキップしました"))
                 } else {
-                    self.statusMessage = self.inputUnits.isEmpty
+                    notes.append(self.inputUnits.isEmpty
                         ? String(localized: "振り分け対象のファイルがありません（対象: カメラ EXIF のある JPG / HEIC / RAW / XMP）")
-                        : String(localized: "追加分に振り分け対象のファイルがありません（対象: カメラ EXIF のある JPG / HEIC / RAW / XMP）")
+                        : String(localized: "追加分に振り分け対象のファイルがありません（対象: カメラ EXIF のある JPG / HEIC / RAW / XMP）"))
                 }
-                return
+            } else if !repeated.isEmpty {
+                notes.append(String(
+                    format: String(localized: "追加済みの %d 件をスキップしました"), repeated.count))
             }
-            if duplicates > 0 {
-                self.statusMessage = String(
-                    format: String(localized: "追加済みの %d 件をスキップしました"), duplicates)
-            }
-            self.rebuildPlan()
+            if !notes.isEmpty { self.statusMessage = notes.joined(separator: " / ") }
+            if added > 0 { self.rebuildPlan() }
         }
     }
 
     /// ドロップされた URL 群を入力ユニット単位に分割する。
     /// フォルダ → 1 フォルダで 1 グループ / ファイル → 親フォルダごとに 1 グループ。
     /// グループ順はドロップ順（初出順）を保つ。
-    nonisolated private static func splitIntoUnitGroups(_ urls: [URL]) async -> [[URL]] {
+    nonisolated private static func splitIntoUnitGroups(_ urls: [URL]) async -> [DropGroup] {
         let fm = FileManager.default
-        var groups: [[URL]] = []
+        var groups: [DropGroup] = []
         var looseIndexByParent: [URL: Int] = [:]
 
         for url in urls {
             var isDir: ObjCBool = false
             guard fm.fileExists(atPath: url.path, isDirectory: &isDir) else { continue }
             if isDir.boolValue {
-                groups.append([url])
+                groups.append(DropGroup(folder: url.standardizedFileURL, isFolder: true, urls: [url]))
             } else {
                 let parent = url.standardizedFileURL.deletingLastPathComponent()
                 if let i = looseIndexByParent[parent] {
-                    groups[i].append(url)
+                    groups[i].urls.append(url)
                 } else {
                     looseIndexByParent[parent] = groups.count
-                    groups.append([url])
+                    groups.append(DropGroup(folder: parent, isFolder: false, urls: [url]))
                 }
             }
         }
         return groups
+    }
+
+    /// 追加済みの項目（同じドロップの中の重複も含む）を除く。
+    /// - Returns: 残った組と、除いた URL
+    nonisolated private static func removeDuplicates(
+        _ groups: [DropGroup], existing: Set<String>
+    ) async -> (groups: [DropGroup], repeated: [URL]) {
+        var seen = existing
+        var repeated: [URL] = []
+        var result: [DropGroup] = []
+        for var group in groups {
+            let urls = group.urls
+            group.urls = urls.filter { seen.insert($0.standardizedFileURL.path).inserted }
+            if group.urls.count < urls.count {
+                let kept = Set(group.urls)
+                repeated += urls.filter { !kept.contains($0) }
+            }
+            if !group.urls.isEmpty { result.append(group) }
+        }
+        return (result, repeated)
     }
 
     /// 入力ユニットを削除する。
@@ -174,18 +224,22 @@ final class OrganizeStore {
         if inputUnits.isEmpty { statusMessage = nil }
     }
 
-    /// 全入力ユニットを統合して 1 つのプラン（→ 単一出力先）を組み立てる。
+    /// 全入力ユニットから 1 つのプランを組み立てる。
+    /// 「ドロップ元と同じ場所」では入力ごとに自分のフォルダの中へ、
+    /// 出力先を選んでいればすべてそこへ振り分ける。
     func rebuildPlan() {
         guard let settings, !didExecute, !isExecuting else { return }
-        guard !inputUnits.isEmpty else { plan = nil; return }
-        let combined = ScanResult(
-            scanned: inputUnits.flatMap { $0.scan.scanned },
-            skipped: inputUnits.flatMap { $0.scan.skipped })
-        // 出力先は先頭ユニットのドロップ元から解決（fixed モードなら固定フォルダ）
-        guard let destRoot = settings.resolveDestRoot(
-            droppedItems: inputUnits.first?.droppedURLs ?? []) else { return }
-        plan = PathCalculator(config: settings.config)
-            .buildPlan(from: combined, destRoot: destRoot)
+        guard !inputUnits.isEmpty else {
+            plan = nil
+            destTrees = []
+            return
+        }
+        let inputs = inputUnits.compactMap { unit in
+            settings.resolveDestRoot(droppedItems: unit.droppedURLs).map { (scan: unit.scan, destRoot: $0) }
+        }
+        let newPlan = PathCalculator(config: settings.config).buildPlan(from: inputs)
+        plan = newPlan
+        destTrees = FolderTreeBuilder.buildDestination(newPlan)
     }
 
     /// 階層・出力先が変わったときの再計算（EXIF 再読込なし）
@@ -231,20 +285,26 @@ final class OrganizeStore {
         return files
     }
 
-    nonisolated private static func scan(
-        files: [URL], config: ImanageConfig,
+    nonisolated private static func makeUnit(
+        dropped: [URL], files: [URL], config: ImanageConfig,
         progress: @escaping @Sendable (Int, Int) -> Void
-    ) async -> ScanResult {
-        PathCalculator(config: config).scanFiles(files, progress: progress)
+    ) async -> InputUnit {
+        let scan = PathCalculator(config: config).scanFiles(files, progress: progress)
+        let root = computeRootURL(droppedURLs: dropped)
+        return InputUnit(id: UUID(), droppedURLs: dropped, rootURL: root, scan: scan,
+                         tree: FolderTreeBuilder.buildSourceTree(scan: scan, rootURL: root))
     }
 
     /// 初期画面（ドロップゾーン）へ戻す
     func reset() {
         plan = nil
+        destTrees = []
         didExecute = false
         lastResult = nil
         statusMessage = nil
         inputUnits = []
+        // 解析中のドロップがあれば、その許可はまだ使う
+        if !isScanning { SecurityScope.shared.releaseSessionFiles() }
     }
 
     // MARK: - Execute
@@ -254,13 +314,16 @@ final class OrganizeStore {
         guard let plan, let settings, !isExecuting, !isScanning else { return }
         // サンドボックス下では、ドロップで得られる権限はドロップされた項目自身に限られる。
         // 「ドロップ元と同じ場所」でファイル単体をドロップした場合、書き込み先はその親
-        // フォルダになり権限がないため、ここで一度だけユーザーに許可を求める。
-        guard SecurityScope.shared.ensureAccess(
-            to: plan.destRoot,
-            message: String(localized: "このフォルダへ写真を振り分けるには、アクセスを許可してください。"))
-        else {
-            statusMessage = String(localized: "出力先フォルダへのアクセスが許可されなかったため中止しました")
-            return
+        // フォルダになり権限がないため、ここで出力先ごとに一度だけユーザーに許可を求める。
+        // 1 つでも断られたら、何も動かさずに中止する。
+        for destRoot in plan.destRoots {
+            guard SecurityScope.shared.ensureAccess(
+                to: destRoot,
+                message: String(localized: "このフォルダへ写真を振り分けるには、アクセスを許可してください。"))
+            else {
+                statusMessage = String(localized: "出力先フォルダへのアクセスが許可されなかったため中止しました")
+                return
+            }
         }
         // 移動を始める前に操作の開始を履歴へ書く。書けなければ実行しない
         // （途中で落ちても、そこまでの移動を取り消せるようにするため）
@@ -276,7 +339,7 @@ final class OrganizeStore {
         let folderRoots = inputUnits.filter { $0.isFolderInput }.map { $0.rootURL }
         isExecuting = true
         progressDone = 0
-        progressTotal = plan.moves.count
+        progressTotal = plan.moveCount
 
         Task {
             let (result, _) = await Self.run(plan: plan, config: config, op: op) { done, total in
@@ -287,6 +350,7 @@ final class OrganizeStore {
             }
             // 移動後、元フォルダ内に残った空フォルダをゴミ箱へ移動する
             let removedDirs = await Self.cleanupEmptyDirs(folderRoots: folderRoots)
+            self.undoState = await Self.readUndoState()
             self.isExecuting = false
             // plan は残したまま完了状態にし、Before/After と undo を表示し続ける
             self.didExecute = true
@@ -360,6 +424,7 @@ final class OrganizeStore {
             // 印はこの操作にだけ付ける。付けられなくても、もう一度取り消すと
             // 戻し済みの移動は「スキップ」になるだけなので、写真は動かない
             try? JournalFile.shared.markUndone(op: operation.id)
+            self.undoState = await Self.readUndoState()
             self.isExecuting = false
             // 取り消し後: 実行済みフラグだけリセット。plan/inputUnits は保持し
             // BeforeAfterView（適用前/後の比較）は表示したまま再ドロップを受け付ける。

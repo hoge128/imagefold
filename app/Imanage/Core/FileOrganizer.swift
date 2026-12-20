@@ -19,18 +19,20 @@ struct FileOrganizer: Sendable {
                  progress: @Sendable (Int, Int) -> Void) -> (OrganizeResult, Journal) {
         var result  = OrganizeResult()
         var journal = Journal()
-        let total   = plan.moves.count
+        let total   = plan.moveCount
 
         let stopMessage = { (error: Error) in
             String(localized: "操作の記録を書けないため中止しました: \(error.localizedDescription)")
         }
-        moves: for (index, move) in plan.moves.enumerated() {
+        // 移動ごとに、その移動が属する出力先のルートを使う（出力先は複数ありうる）
+        let steps = plan.sections.flatMap { section in section.moves.map { (section.destRoot, $0) } }
+        moves: for (index, (destRoot, move)) in steps.enumerated() {
             let destDir = move.destination.deletingLastPathComponent()
 
             // 新規作成するディレクトリを destRoot から親→子の順ですべて記録する。
             // undo は逆順（子→親）に処理するため空になった階層が順にゴミ箱へ移動できる。
             // （CLI 版は leaf のみ記録するが、ジャーナル形式は互換）
-            let newDirs = Self.uncreatedAncestors(of: destDir, upTo: plan.destRoot)
+            let newDirs = Self.uncreatedAncestors(of: destDir, upTo: destRoot)
             do {
                 try FileManager.default.createDirectory(
                     at: destDir,

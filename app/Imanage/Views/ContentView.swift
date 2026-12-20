@@ -32,30 +32,39 @@ struct ContentView: View {
         .overlay {
             FileDropTarget(location: $dropLocation) { store.handleDrop($0) }
         }
-        .overlay {
-            if store.isScanning {
-                VStack(spacing: 10) {
-                    Text("EXIF を解析中…")
-                    // 総数が確定するまで（ファイル収集中）は不確定表示
-                    if store.scanTotal > 0 {
-                        ProgressView(value: Double(store.scanDone),
-                                     total: Double(store.scanTotal))
-                            .frame(width: 240)
-                        Text(verbatim: "\(store.scanDone) / \(store.scanTotal)")
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    } else {
-                        ProgressView()
-                            .controlSize(.small)
-                    }
-                }
-                .padding(24)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-            }
-        }
+        .overlay { ScanProgressView() }
         // 階層・出力先が変わったらプレビューを再計算（EXIF は再読込しない）
         .onChange(of: settings.hierarchy) { _, _ in store.recomputePlan() }
         .onChange(of: settings.destinationMode) { _, _ in store.recomputePlan() }
         .onChange(of: settings.fixedDestinationPath) { _, _ in store.recomputePlan() }
+    }
+}
+
+// MARK: - ScanProgressView
+// 進捗は頻繁に変わる。ContentView で読むと画面全体が描き直しになるため、別のビューに分ける。
+
+private struct ScanProgressView: View {
+    @Environment(OrganizeStore.self) private var store
+
+    var body: some View {
+        let scans = store.scans
+        if scans.isActive {
+            VStack(spacing: 10) {
+                Text("EXIF を解析中…")
+                // 総数が確定するまで（ファイル収集中）は不確定表示
+                if scans.total > 0 {
+                    ProgressView(value: Double(scans.done), total: Double(scans.total))
+                        .frame(width: 240)
+                    Text(verbatim: "\(scans.done) / \(scans.total)")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                } else {
+                    ProgressView()
+                        .controlSize(.small)
+                }
+            }
+            .padding(24)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        }
     }
 }

@@ -12,13 +12,19 @@ struct FileOrganizer: Sendable {
 
     /// plan を実行する。進捗は progress(完了数, 総数) で通知。
     /// 戻り値: (結果, ジャーナル)。ジャーナルには mkdir / move を記録済み。
+    /// - Parameter record: 行った操作を 1 件ずつ、その場でファイルへ書く（JournalFile.append）。
+    ///   書けなければ、それ以上は移動しない（取り消せない移動を増やさないため）。
     func execute(plan: OrganizePlan,
+                 record: (Journal.Action) throws -> Void = { _ in },
                  progress: @Sendable (Int, Int) -> Void) -> (OrganizeResult, Journal) {
         var result  = OrganizeResult()
         var journal = Journal()
         let total   = plan.moves.count
 
-        for (index, move) in plan.moves.enumerated() {
+        let stopMessage = { (error: Error) in
+            String(localized: "操作の記録を書けないため中止しました: \(error.localizedDescription)")
+        }
+        moves: for (index, move) in plan.moves.enumerated() {
             let destDir = move.destination.deletingLastPathComponent()
 
             // 新規作成するディレクトリを destRoot から親→子の順ですべて記録する。
@@ -31,27 +37,43 @@ struct FileOrganizer: Sendable {
                     withIntermediateDirectories: true,
                     attributes: nil
                 )
-                for dir in newDirs {
-                    journal.recordMkdir(path: dir.path)
-                }
             } catch {
                 result.errors.append(String(localized: "ディレクトリ作成失敗: \(destDir.path): \(error.localizedDescription)"))
                 progress(index + 1, total)
                 continue
             }
+            for dir in newDirs {
+                journal.recordMkdir(path: dir.path)
+                do {
+                    try record(journal.actions[journal.actions.count - 1])
+                } catch {
+                    result.errors.append(stopMessage(error))
+                    break moves
+                }
+            }
 
             // btime 保持で移動
+            let moved: Bool
             do {
-                let moved = try BTimeUtils.safeMove(from: move.source, to: move.destination)
-                if moved {
-                    journal.recordMove(src: move.source.path, dest: move.destination.path)
-                    result.movedCount += 1
-                } else {
-                    // 移動先に同名ファイルが存在 → スキップ
-                    result.skippedExisting.append(move.source)
-                }
+                moved = try BTimeUtils.safeMove(from: move.source, to: move.destination)
             } catch {
                 result.errors.append(String(localized: "移動失敗: \(move.source.path): \(error.localizedDescription)"))
+                progress(index + 1, total)
+                continue
+            }
+            if moved {
+                journal.recordMove(src: move.source.path, dest: move.destination.path)
+                result.movedCount += 1
+                do {
+                    try record(journal.actions[journal.actions.count - 1])
+                } catch {
+                    result.errors.append(stopMessage(error))
+                    progress(index + 1, total)
+                    break moves
+                }
+            } else {
+                // 移動先に同名ファイルが存在 → スキップ
+                result.skippedExisting.append(move.source)
             }
 
             progress(index + 1, total)

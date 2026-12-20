@@ -34,7 +34,11 @@ final class OrganizeStore {
     var settings: SettingsStore?
 
     private(set) var plan: OrganizePlan?
-    private(set) var isScanning = false
+    /// 走っているスキャン（ドロップごとの Task）の数。
+    /// Bool 1 つだと、2 回続けてドロップしたとき先に終わったスキャンが false に戻し、
+    /// 残りのスキャン中に実行できてしまう（formal/Imanage/AppFlow.lean の反例）
+    private(set) var activeScans = 0
+    var isScanning: Bool { activeScans > 0 }
     private(set) var isExecuting = false
     /// 実行完了後、結果（Before/After）を表示したまま undo を待つ状態
     private(set) var didExecute = false
@@ -46,16 +50,13 @@ final class OrganizeStore {
     private(set) var scanTotal = 0
     private(set) var statusMessage: String?
 
-    /// アプリ内多段 undo スタック（最後の要素が最新の操作）
-    private(set) var undoStack: [Journal] = []
-
     /// 入力ユニット（N:1）。各ユニット = 1 回のドロップ。
     /// EXIF スキャン結果を保持するため、階層・出力先変更時は再読込せず再計算できる。
     private(set) var inputUnits: [InputUnit] = []
 
     var canUndo: Bool {
-        // アプリ内スタックが空でも CLI / 前回起動分のジャーナルファイルがあれば undo 可能
-        !undoStack.isEmpty || Journal.loadFromDisk() != nil
+        // 履歴ファイルに、まだ取り消していない操作があれば undo 可能（前回起動分も含む）
+        JournalFile.shared.latestLive() != nil
     }
 
     // MARK: - Drop & Preview
@@ -72,11 +73,12 @@ final class OrganizeStore {
 
         let config = settings.config
         // ブックマーク化は枚数に比例して時間がかかるため、先に解析中表示を出しておく
-        isScanning = true
+        activeScans += 1
         scanDone = 0
         scanTotal = 0
         statusMessage = nil
         Task {
+            defer { self.activeScans -= 1 }
             // サンドボックス下ではドロップで得た権限がその場限りなので、
             // スキャンへ渡す前にブックマーク化して確保しておく。
             SecurityScope.shared.remember(contentsOf: urls)
@@ -120,7 +122,6 @@ final class OrganizeStore {
                     id: UUID(), droppedURLs: fresh, rootURL: root, scan: scan))
                 added += 1
             }
-            self.isScanning = false
             guard added > 0 else {
                 if duplicates > 0 {
                     self.statusMessage = String(localized: "既に追加済みの項目のためスキップしました")
@@ -249,7 +250,8 @@ final class OrganizeStore {
     // MARK: - Execute
 
     func execute() {
-        guard let plan, let settings, !isExecuting else { return }
+        // スキャン中は実行しない。終わっていない入力が「完了」画面に入ってしまう
+        guard let plan, let settings, !isExecuting, !isScanning else { return }
         // サンドボックス下では、ドロップで得られる権限はドロップされた項目自身に限られる。
         // 「ドロップ元と同じ場所」でファイル単体をドロップした場合、書き込み先はその親
         // フォルダになり権限がないため、ここで一度だけユーザーに許可を求める。
@@ -260,6 +262,15 @@ final class OrganizeStore {
             statusMessage = String(localized: "出力先フォルダへのアクセスが許可されなかったため中止しました")
             return
         }
+        // 移動を始める前に操作の開始を履歴へ書く。書けなければ実行しない
+        // （途中で落ちても、そこまでの移動を取り消せるようにするため）
+        let op: String
+        do {
+            op = try JournalFile.shared.begin()
+        } catch {
+            statusMessage = String(localized: "操作の記録を書けないため、振り分けを実行しませんでした")
+            return
+        }
         let config = settings.config
         // 実行後に空フォルダ掃除の対象にするルート（フォルダをドラッグした入力のみ）
         let folderRoots = inputUnits.filter { $0.isFolderInput }.map { $0.rootURL }
@@ -268,7 +279,7 @@ final class OrganizeStore {
         progressTotal = plan.moves.count
 
         Task {
-            let (result, journal) = await Self.run(plan: plan, config: config) { done, total in
+            let (result, _) = await Self.run(plan: plan, config: config, op: op) { done, total in
                 Task { @MainActor [weak self] in
                     self?.progressDone = done
                     self?.progressTotal = total
@@ -276,8 +287,6 @@ final class OrganizeStore {
             }
             // 移動後、元フォルダ内に残った空フォルダをゴミ箱へ移動する
             let removedDirs = await Self.cleanupEmptyDirs(folderRoots: folderRoots)
-            journal.save()
-            self.undoStack.append(journal)
             self.isExecuting = false
             // plan は残したまま完了状態にし、Before/After と undo を表示し続ける
             self.didExecute = true
@@ -287,45 +296,20 @@ final class OrganizeStore {
         }
     }
 
-    /// 指定ルート配下の空フォルダ（中身が無い／.DS_Store のみ）をゴミ箱へ移動する。
-    /// 深い階層から処理し、子が消えて空になった親も対象にする。
-    /// ポリシー: 削除は removeItem ではなく必ず trashItem（ゴミ箱）で行う。
+    /// 指定ルート配下の空フォルダをゴミ箱へ移動する（パッケージ・隠しフォルダには触らない）。
     nonisolated private static func cleanupEmptyDirs(folderRoots: [URL]) async -> Int {
-        let fm = FileManager.default
-        var total = 0
-        for root in folderRoots {
-            var isDir: ObjCBool = false
-            guard fm.fileExists(atPath: root.path, isDirectory: &isDir), isDir.boolValue
-            else { continue }
-
-            // ルート配下の全ディレクトリを収集（ルート自身も含む）
-            var dirs: [URL] = [root.standardizedFileURL]
-            if let en = fm.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey]) {
-                while let u = en.nextObject() as? URL {
-                    if (try? u.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
-                        dirs.append(u.standardizedFileURL)
-                    }
-                }
-            }
-            // 深い順に処理（子を先に消して親を空にする）
-            dirs.sort { $0.pathComponents.count > $1.pathComponents.count }
-            for dir in dirs {
-                let items = (try? fm.contentsOfDirectory(atPath: dir.path)) ?? []
-                let meaningful = items.filter { $0 != ".DS_Store" }
-                if meaningful.isEmpty {
-                    if (try? fm.trashItem(at: dir, resultingItemURL: nil)) != nil { total += 1 }
-                }
-            }
-        }
-        return total
+        EmptyDirCleaner.cleanup(folderRoots: folderRoots)
     }
 
     nonisolated private static func run(
-        plan: OrganizePlan, config: ImanageConfig,
+        plan: OrganizePlan, config: ImanageConfig, op: String,
         progress: @escaping @Sendable (Int, Int) -> Void
     ) async -> (OrganizeResult, Journal) {
         let organizer = FileOrganizer(config: config)
-        return organizer.execute(plan: plan, progress: progress)
+        return organizer.execute(
+            plan: plan,
+            record: { try JournalFile.shared.append(op: op, action: $0) },
+            progress: progress)
     }
 
     private static func summaryMessage(_ result: OrganizeResult, removedDirs: Int = 0,
@@ -351,19 +335,12 @@ final class OrganizeStore {
     func undo() {
         guard !isExecuting else { return }
 
-        // アプリ内スタック優先、無ければジャーナルファイル（CLI 互換）から
-        let journal: Journal
-        let fromDisk: Bool
-        if let last = undoStack.last {
-            journal = last
-            fromDisk = false
-        } else if let disk = Journal.loadFromDisk() {
-            journal = disk
-            fromDisk = true
-        } else {
+        // 履歴のうち、まだ取り消していない最新の操作を取り消す（前回起動分も同じ扱い）
+        guard let operation = JournalFile.shared.latestLive() else {
             statusMessage = String(localized: "取り消す操作がありません")
             return
         }
+        let journal = operation.journal
 
         // 書き戻し先の親フォルダに権限がないと移動が失敗する。fixed モードで
         // ファイル単体をドロップした場合など、元の場所の権限を持っていないことがある。
@@ -380,19 +357,28 @@ final class OrganizeStore {
         isExecuting = true
         Task {
             let result = await Self.runUndo(journal)
-            if !fromDisk { self.undoStack.removeLast() }
-            Journal.markUndoneOnDisk()
+            // 印はこの操作にだけ付ける。付けられなくても、もう一度取り消すと
+            // 戻し済みの移動は「スキップ」になるだけなので、写真は動かない
+            try? JournalFile.shared.markUndone(op: operation.id)
             self.isExecuting = false
             // 取り消し後: 実行済みフラグだけリセット。plan/inputUnits は保持し
             // BeforeAfterView（適用前/後の比較）は表示したまま再ドロップを受け付ける。
             self.didExecute = false
             self.lastResult = nil
+            // 処理中に終わったスキャンの入力も含めて、プレビューを入力と揃え直す
+            self.rebuildPlan()
             var parts = [String(format: String(localized: "取り消し: %d 件成功"), result.success)]
             if result.skipped > 0 {
                 parts.append(String(format: String(localized: "%d 件スキップ"), result.skipped))
             }
             if result.needManualRestore > 0 {
                 parts.append(String(format: String(localized: "%d 件はゴミ箱から手動で復元してください"), result.needManualRestore))
+            }
+            if result.keptDirectories.count == 1, let dir = result.keptDirectories.first {
+                let name = (dir as NSString).lastPathComponent
+                parts.append(String(format: String(localized: "ファイルが残っているため、フォルダ「%@」は残しました"), name))
+            } else if result.keptDirectories.count > 1 {
+                parts.append(String(format: String(localized: "ファイルが残っているため、フォルダ %d 個は残しました"), result.keptDirectories.count))
             }
             self.statusMessage = parts.joined(separator: " / ")
         }

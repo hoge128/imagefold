@@ -40,7 +40,7 @@ struct ActionBarView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(!store.canUndo || store.isExecuting)
-                .help(String(localized: "この振り分けを取り消します（CLI の imanage --undo と互換）"))
+                .help(String(localized: "この振り分けを取り消します"))
             } else {
                 // プレビュー / 初期状態: 元に戻す（前回の操作）
                 Button {
@@ -49,7 +49,7 @@ struct ActionBarView: View {
                     Label(String(localized: "元に戻す"), systemImage: "arrow.uturn.backward")
                 }
                 .disabled(!store.canUndo || store.isExecuting)
-                .help(String(localized: "直前の振り分け操作を取り消します（CLI の imanage --undo と互換）"))
+                .help(String(localized: "直前の振り分け操作を取り消します"))
 
                 if store.plan != nil {
                     Button(String(localized: "クリア")) {
@@ -64,7 +64,7 @@ struct ActionBarView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(store.isExecuting || store.plan?.isEmpty != false)
+                    .disabled(store.isExecuting || store.isScanning || store.plan?.isEmpty != false)
                 }
             }
         }

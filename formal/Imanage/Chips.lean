@@ -189,6 +189,32 @@ theorem scanFixed_local (fs : List SFile) :
   simp only [Prod.mk.injEq] at hk
   exact ⟨g, hg, hk.1, hk.2, he⟩
 
+/-! ## 実装した修正版（修正 4）: jpg/・raw/・retouch/ は親フォルダにまとめる
+
+CLI で整理済みの `撮影/jpg/X.JPG` と `撮影/raw/X.ARW` をペアのまま扱うため、実装のキーは
+「フォルダ」ではなく「グループ」（jpg/・raw/・retouch/ ならその親）と stem にした
+（`PathCalculator.exifCacheKey`）。`group` を任意の関数として一般に証明する。 -/
+
+def scanGrouped (group : Path → Path) := scanWith (fun f => (group f.dir, f.stem))
+
+/-- **定理 7'**: グループ版では、各ファイルが使う EXIF は必ず **同じグループの同じ stem** のファイルに由来する -/
+theorem scanGrouped_local (group : Path → Path) (fs : List SFile) :
+    ∀ fe ∈ scanGrouped group fs,
+      ∃ g ∈ fs, group g.dir = group fe.1.dir ∧ g.stem = fe.1.stem ∧ g.exif = fe.2 := by
+  intro fe hfe
+  obtain ⟨_, g, hg, hk, he⟩ := scanWith_spec (fun f => (group f.dir, f.stem)) fs fe hfe
+  simp only [Prod.mk.injEq] at hk
+  exact ⟨g, hg, hk.1, hk.2, he⟩
+
+/-- 実装のグループ（設定の既定値 jpg・raw・retouch。実装は大文字小文字を区別しない） -/
+def pairGroup (d : Path) : Path :=
+  if ["jpg", "raw", "retouch"].any (fun n => d.getLast? == some n) then d.dropLast else d
+
+/-- CLI で整理済みのペアは、別フォルダに同名の JPG があってもペアのまま -/
+example : (scanGrouped pairGroup [⟨["T"], "X", .jpg, fuji⟩, ⟨["S", "jpg"], "X", .jpg, sony⟩,
+    ⟨["S", "raw"], "X", .raw, ⟨"Unknown", "", false⟩⟩]).map (·.2.maker)
+    = ["FUJIFILM", "SONY", "SONY"] := by decide +kernel
+
 /-! ## プレビューと結果の食い違い（欠損はない） -/
 
 /-- 別フォルダの同名・同チップ値の JPG 2 枚: 計画（プレビュー）では 2 件とも移動するが、

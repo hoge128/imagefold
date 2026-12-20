@@ -29,6 +29,8 @@ open Imanage.Orphan in
 #print axioms counterexample_heic
 open Imanage.Orphan in
 #print axioms counterexample_darktable_sidecar
+open Imanage.Orphan in
+#print axioms jremoveFixed_respects
 open Imanage.Chips in
 #print axioms counterexample_cross_folder
 open Imanage.Chips in
@@ -45,6 +47,8 @@ open Imanage.Flow in
 #print axioms fixed_spec
 open Imanage in
 #print axioms nesting_always
+open Imanage in
+#print axioms fixed_idempotent
 
 -- B: 大文字小文字、状態の移り変わり、読み込み順、プレビュー、CLI の移動、フォルダ監視
 #print axioms Imanage.Fold.execute_sim
@@ -60,3 +64,7 @@ open Imanage in
 #print axioms Imanage.Cli.pyMoveStrict_dest
 #print axioms Imanage.Cli.counterexample_retouch
 #print axioms Imanage.interleave_photos
+open Imanage.Chips in
+#print axioms scanGrouped_local
+open Imanage.ScanOrder in
+#print axioms grouped_order_free

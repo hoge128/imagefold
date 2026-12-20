@@ -77,7 +77,9 @@ struct PathCalculator: Sendable {
             return $0.0.lastPathComponent < $1.0.lastPathComponent
         }.map { $0.0 }
 
-        // stem → ExifFields キャッシュ（XMP/RAW が同名 JPG、XMP が同名 RAW の EXIF を参照する）
+        // (グループ, stem) → ExifFields キャッシュ（XMP/RAW が同名 JPG、XMP が同名 RAW の EXIF を参照する）。
+        // stem だけをキーにすると、別フォルダの同名 JPG の EXIF を使ってしまい、
+        // 読み込み順でペアが分かれる（formal/Imanage/Chips.lean・ScanOrder.lean の反例）
         var exifCache: [String: ExifFields] = [:]
         var scanned: [ScannedFile] = []
 
@@ -86,7 +88,7 @@ struct PathCalculator: Sendable {
         for (index, url) in orderedFiles.enumerated() {
             defer { progress?(preDone + index + 1, droppedFiles.count) }
             let ext  = url.pathExtension.lowercased()
-            let stem = url.deletingPathExtension().lastPathComponent
+            let key  = exifCacheKey(for: url)
 
             let dirName: String
             let category: FileCategory
@@ -102,7 +104,7 @@ struct PathCalculator: Sendable {
                     skipped.append(SkippedFile(url: url, reason: .noExif))
                     continue
                 }
-                exifCache[stem] = f
+                exifCache[key] = f
                 fields = f
                 if ExifReader.isRetouched(url) {
                     dirName  = config.retouchDirName
@@ -115,12 +117,12 @@ struct PathCalculator: Sendable {
                 // RAW はカメラ生成物なので常に対象
                 dirName  = config.rawDirName
                 category = .raw
-                let f = resolveFields(url: url, stem: stem, cache: exifCache)
+                let f = resolveFields(url: url, key: key, cache: exifCache)
                 // RAW の EXIF もキャッシュし、同名 XMP（JPG 不在ペア）が参照できるようにする
-                if exifCache[stem] == nil { exifCache[stem] = f }
+                if exifCache[key] == nil { exifCache[key] = f }
                 fields = f
             } else {
-                let f = resolveFields(url: url, stem: stem, cache: exifCache)
+                let f = resolveFields(url: url, key: key, cache: exifCache)
                 // ペア（同名 JPG/RAW）の EXIF を引けない XMP は、ペアと分離して
                 // Unknown フォルダへ行くのを防ぐため対象外にする。
                 guard f.hasCameraExif else {
@@ -170,9 +172,22 @@ struct PathCalculator: Sendable {
 
     // MARK: - Private helpers
 
-    /// _resolve_fields と同じ: stem がキャッシュにあればそれ、なければファイル自身を読む。
-    private func resolveFields(url: URL, stem: String, cache: [String: ExifFields]) -> ExifFields {
-        if let cached = cache[stem] { return cached }
+    /// EXIF を使い回す単位のキー: 「グループのフォルダ」と stem。
+    /// グループは基本的にファイルのあるフォルダ。ただし jpg/・raw/・retouch/（設定のフォルダ名、
+    /// 大文字小文字を問わない）にあるファイルはその親フォルダを 1 グループとみなす。
+    /// CLI で整理済みの `撮影/jpg/X.JPG` と `撮影/raw/X.ARW` を、これまでどおりペアとして扱うため。
+    func exifCacheKey(for url: URL) -> String {
+        let dir = url.deletingLastPathComponent().standardizedFileURL
+        let pairDirNames = Set([config.jpgDirName, config.rawDirName, config.retouchDirName]
+            .map { $0.lowercased() })
+        let group = pairDirNames.contains(dir.lastPathComponent.lowercased())
+            ? dir.deletingLastPathComponent() : dir
+        return group.path + "\u{0}" + url.deletingPathExtension().lastPathComponent
+    }
+
+    /// キーがキャッシュにあればそれ、なければファイル自身を読む。
+    private func resolveFields(url: URL, key: String, cache: [String: ExifFields]) -> ExifFields {
+        if let cached = cache[key] { return cached }
         return ExifReader.read(from: url, config: config)
     }
 }

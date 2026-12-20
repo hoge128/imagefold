@@ -1,5 +1,6 @@
 #!/usr/bin/ python3
 import os, sys, shutil, glob, argparse
+import unicodedata
 from imanage.btime_utils import btime_safe_move
 from imanage import journal as _journal
 from imanage.i18n import _
@@ -40,6 +41,11 @@ def load_config():
     return config
 
 
+def _sanitize_component(value: str) -> str:
+    """フォルダ名として使う値のうち、空・"."・".." を "Unknown" に置き換える"""
+    return "Unknown" if value in ("", ".", "..") else value
+
+
 def get_exif_fields(jpg_path):
     from PIL import Image
     TAGS = {
@@ -77,6 +83,11 @@ def get_exif_fields(jpg_path):
                 result[field] = str(val)
         else:
             result[field] = str(val).strip().replace("\x00", "").replace("/", "-").replace(" ", "_") or "Unknown"
+
+    # フォルダ名になる値: 空・"."・".." はフォルダとして意味を持ってしまうので Unknown にする
+    # （".." だと出力先の外に出る。formal/Imanage/PathSafety.lean）
+    for field in TAGS:
+        result[field] = _sanitize_component(result[field])
 
     # 撮影日時: EXIF DateTimeOriginal(36867) → DateTimeDigitized(36868) → btime
     exif_date = exif_data.get(36867) or exif_data.get(36868)
@@ -236,11 +247,28 @@ class OrganizeCommand(BaseCommand):
             logger.info("  " + _("整理対象のファイルがありません"))
             return
 
-        dest_groups = {}
+        parts_of = []
         for dir_path, dir_name, f in all_files:
             fields = _resolve_fields(os.path.join(dir_path, f), os.path.splitext(f)[0], exif_cache)
-            dest_key = os.path.join(*[fields.get(h, "Unknown") for h in hierarchy], dir_name)
+            parts_of.append([fields.get(h, "Unknown") for h in hierarchy])
+        # 実行（date_organize）と同じ基準。出力先を指定したときは関係しない
+        base = path if self.dest_root is not None else _organize_base(path, parts_of)
+        if base != path:
+            logger.info("  " + _("整理済みのフォルダとみなし、{base} を基準にします").format(base=base))
+        dest_groups = {}
+        unchanged = 0
+        for (dir_path, dir_name, f), parts in zip(all_files, parts_of):
+            dest_dir = os.path.join(base, *parts, dir_name)
+            if self.dest_root is None and \
+                    _norm_component(os.path.abspath(dest_dir)) == _norm_component(os.path.abspath(dir_path)):
+                unchanged += 1
+                continue
+            dest_key = os.path.relpath(dest_dir, path) if base != path else os.path.join(*parts, dir_name)
             dest_groups[dest_key] = dest_groups.get(dest_key, 0) + 1
+        if unchanged:
+            logger.info("  " + _("{n} 件は既に整理先にあるため移動しません").format(n=unchanged))
+        if not dest_groups:
+            return
 
         total = sum(dest_groups.values())
         logger.info("  " + _("{total} 件のファイルを以下へ整理します:").format(total=total))
@@ -310,11 +338,8 @@ class DeleteCommand(BaseCommand):
             logger.info("  " + _("振り分け後、孤立 RAW をゴミ箱に移動します"))
             return
         iCon = imageContainer(path)
-        orphan_files = _count_orphan_raws(iCon)
-        # 孤立 RAW に対応する .xmp サイドカーも削除対象になるためカウントする
-        orphan_stems = {os.path.splitext(f)[0] for f in orphan_files}
-        orphan_xmp = [f for f in os.listdir(raw_dir)
-                      if f.endswith('.xmp') and os.path.splitext(f)[0] in orphan_stems]
+        # 実行時の jremove と同じ判定（_find_orphans）で数える
+        orphan_files, orphan_xmp = _find_orphans(iCon)
         xmp_note = _(" (XMP サイドカー {n} 件を含む)").format(n=len(orphan_xmp)) if orphan_xmp else ""
         logger.info("  " + _("孤立 RAW {n} 件{xmp_note}をゴミ箱に移動します").format(n=len(orphan_files), xmp_note=xmp_note))
         for f in orphan_files:
@@ -472,6 +497,31 @@ def find_pair_dirs(root: str) -> list:
     return sorted(result)
 
 
+def _norm_component(c: str) -> str:
+    """フォルダ名の比較用。macOS の既定の APFS と同じく、大文字小文字と Unicode の正規化の違いを無視する"""
+    return unicodedata.normalize("NFC", c).casefold()
+
+
+def _organize_base(target: str, parts_list) -> str:
+    """その場整理（-o・-ooo）の基準にするフォルダを返す。
+
+    整理済みの撮影フォルダ（例: Pics/SONY/20230807/ に jpg/・raw/）は、次の -ooo で再び対象になる。
+    以前はそのフォルダ自身を基準にしたため Pics/SONY/20230807/SONY/20230807/jpg/ へ移し、
+    実行のたびに 1 段ずつ深くなっていた（formal/Imanage/CliNesting.lean の nesting_always）。
+
+    target のパスの末尾が、中の写真の階層の値（parts_list のどれか）と同じなら、
+    整理済みとみなして、その分だけ上のフォルダを基準にする。そこに入っている写真は
+    移動先が今の場所と同じになり、動かない。一致しなければ target のまま。"""
+    comps = os.path.abspath(target).split(os.sep)
+    for parts in parts_list:
+        flat = [c for p in parts for c in str(p).split("/") if c]
+        n = len(flat)
+        if 0 < n < len(comps) and \
+                [_norm_component(c) for c in comps[-n:]] == [_norm_component(c) for c in flat]:
+            return os.sep.join(comps[:-n]) or os.sep
+    return target
+
+
 def find_organize_targets(root: str) -> list:
     """loose ファイルまたは jpg/raw サブディレクトリを持つディレクトリを再帰的に列挙する。
     jpg/raw/retouch サブディレクトリ自体には降りない（二重整理を抑止）。"""
@@ -491,22 +541,40 @@ def find_organize_targets(root: str) -> list:
     return sorted(results)
 
 
-def _count_orphan_raws(iCon):
-    j_stems = {os.path.splitext(f)[0] for f in os.listdir(iCon.jpg_dir_path) if f != ".DS_Store"}
+def _find_orphans(iCon):
+    """raw/ のうち、同じ撮影の現像済み画像が無い RAW と .xmp を返す（ファイル名のリスト 2 つ）。
+
+    現像済み画像として数えるもの:
+    - jpg/・retouch/ のファイル（拡張子を問わない）
+    - 撮影フォルダ直下に残っている JPG・HEIC など。HEIC や `.Jpg` は
+      dir_structure() で jpg/ へ振り分けられず直下に残るため、ここで拾う
+    サイドカーは `X.xmp` と darktable 形式の `X.ARW.xmp` の両方を X の組とみなす。
+    """
+    image_stems = {os.path.splitext(f)[0] for f in os.listdir(iCon.jpg_dir_path) if f != ".DS_Store"}
     if os.path.isdir(iCon.retouch_dir_path):
-        j_stems |= {os.path.splitext(f)[0] for f in os.listdir(iCon.retouch_dir_path) if f != ".DS_Store"}
-    raw_files_by_stem = {}
-    for f in os.listdir(iCon.raw_dir_path):
-        if f == ".DS_Store":
-            continue
+        image_stems |= {os.path.splitext(f)[0] for f in os.listdir(iCon.retouch_dir_path) if f != ".DS_Store"}
+    image_exts = {e.lower() for e in target_jpg_extensions} | _HEIF_EXTENSIONS
+    for f in os.listdir(iCon.base_dir):
         stem, dot_ext = os.path.splitext(f)
-        if dot_ext.lstrip(".").lower() in target_raw_extensions:
-            raw_files_by_stem.setdefault(stem, []).append(f)
-    orphan_stems = set(raw_files_by_stem) - j_stems
-    orphan_files = []
-    for stem in sorted(orphan_stems):
-        orphan_files.extend(raw_files_by_stem[stem])
-    return orphan_files
+        if dot_ext.lstrip(".").lower() in image_exts and os.path.isfile(os.path.join(iCon.base_dir, f)):
+            image_stems.add(stem)
+    raws, xmps = [], []
+    for f in sorted(os.listdir(iCon.raw_dir_path)):
+        stem, dot_ext = os.path.splitext(f)
+        ext = dot_ext.lstrip(".").lower()
+        if ext in target_raw_extensions:
+            bucket = raws
+        elif ext == "xmp":
+            bucket = xmps
+        else:
+            continue
+        if not _has_developed_image(stem, image_stems):
+            bucket.append(f)
+    return raws, xmps
+
+
+def _count_orphan_raws(iCon):
+    return _find_orphans(iCon)[0]
 
 
 def _print_preview(root: str, pair_dirs: list):
@@ -862,12 +930,39 @@ def main():
             print(_("中止しました"))
             return
 
-    _journal.init_journal()
-    cmd.setup()
-    cmd.execute()
-    cmd.teardown()
-    _journal.get_journal().save()
+    # 実行を始める前に操作の開始を履歴へ書く。書けなければ実行しない
+    try:
+        _journal.init_journal()
+    except _journal.JournalWriteError as e:
+        logger.error(_("操作の記録を書けないため、実行しませんでした: {e}").format(e=e))
+        sys.exit(1)
+    try:
+        cmd.setup()
+        cmd.execute()
+        cmd.teardown()
+    except _journal.JournalWriteError as e:
+        # 記録できない変更を増やさないよう、そこで止める。そこまでの変更は undo できる
+        logger.error(_("操作の記録を書けないため中止しました: {e}").format(e=e))
+        logger.info(_("\nここまでの変更を戻したい場合は: imanage --undo"))
+        sys.exit(1)
     logger.info(_("\nやり直したい場合は: imanage --undo"))
+
+
+# HEIF 記録のカメラ・iPhone の現像済み画像。CLI は jpg/ へ振り分けないが、
+# 孤立 RAW の判定では JPG と同じく「現像済み画像がある」とみなす
+_HEIF_EXTENSIONS = {"heic", "heif"}
+
+
+def _has_developed_image(stem: str, image_stems: set) -> bool:
+    """stem（`X` や darktable 形式サイドカーの `X.ARW`）に対応する現像済み画像があるか。
+    末尾の `.拡張子` を 1 つずつ外しながら照合する。"""
+    while True:
+        if stem in image_stems:
+            return True
+        shorter = os.path.splitext(stem)[0]
+        if shorter == stem:
+            return False
+        stem = shorter
 
 
 def _has_target_files(dir_path):
@@ -911,40 +1006,7 @@ def dir_structure(path: str | None = None):
             if dir_is_new and j:
                 j.record_mkdir(abs_dir)
         iCon = imageContainer(path)
-        skipped = []
-        files = list(os.listdir(path))
-        with make_bar(files, desc=_("ファイル振り分け")) as bar:
-            for _file in bar:
-                bar.set_postfix_str(_file, refresh=False)
-                stem = os.path.splitext(_file)[0]
-                ext = os.path.splitext(_file)[1].lstrip(".")
-                file_path = os.path.join(path, _file)
-                if ext in target_jpg_extensions:
-                    dest = iCon.retouch_dir_path if is_retouched(file_path) else iCon.jpg_dir_path
-                    if btime_safe_move(file_path, dest):
-                        if j:
-                            j.record_move(file_path, os.path.join(dest, _file))
-                    else:
-                        skipped.append(file_path)
-                elif ext in target_raw_extensions:
-                    if btime_safe_move(file_path, iCon.raw_dir_path):
-                        if j:
-                            j.record_move(file_path, os.path.join(iCon.raw_dir_path, _file))
-                    else:
-                        skipped.append(file_path)
-                elif ext.lower() == 'xmp':
-                    dest = iCon.jpg_dir_path if _xmp_pair_is_jpg() else iCon.raw_dir_path
-                    if btime_safe_move(file_path, dest):
-                        if j:
-                            j.record_move(file_path, os.path.join(dest, _file))
-                    else:
-                        skipped.append(file_path)
-                elif os.path.isfile(file_path) and not _file.startswith("."):
-                    logger.warning(_("スキップ: {name} は処理されません（対象外の拡張子）").format(name=_file))
-        if skipped:
-            logger.warning(_("\n移動スキップ（移動先に同名ファイルが存在）: {n} 件").format(n=len(skipped)))
-            for f in skipped:
-                logger.warning("  {}".format(f))
+        iCon.sort_loose_files()
     return iCon
 
 
@@ -959,38 +1021,50 @@ class imageContainer:
     """
     jpg, raw の仕分け
     """
-    def imagev(self, write_xmp=True):
+    def _ensure_dir(self, dir_path, journal):
+        """振り分け先フォルダが無ければ作り、作ったことをジャーナルに残す"""
+        if not os.path.isdir(dir_path):
+            os.makedirs(dir_path, exist_ok=True)
+            if journal:
+                journal.record_mkdir(dir_path)
+
+    def sort_loose_files(self):
+        """base_dir 直下の写真を jpg/・raw/・retouch/ へ振り分ける。
+        振り分け先が無ければ作る（jpg/ と raw/ だけある整理済みフォルダに retouch/ を足す場合など）。"""
         skipped = []
         j = _journal.get_journal()
         files = list(os.listdir(self.base_dir))
         with make_bar(files, desc=_("ファイル振り分け")) as bar:
             for _file in bar:
                 bar.set_postfix_str(_file, refresh=False)
-                stem = os.path.splitext(_file)[0]
                 ext = os.path.splitext(_file)[1].lstrip(".")
                 file_path = os.path.join(self.base_dir, _file)
+                if not os.path.isfile(file_path):
+                    continue
                 if ext in target_jpg_extensions:
                     dest = self.retouch_dir_path if is_retouched(file_path) else self.jpg_dir_path
-                    if btime_safe_move(file_path, dest):
-                        if j:
-                            j.record_move(file_path, os.path.join(dest, _file))
-                    else:
-                        skipped.append(file_path)
                 elif ext in target_raw_extensions:
-                    if btime_safe_move(file_path, self.raw_dir_path):
-                        if j:
-                            j.record_move(file_path, os.path.join(self.raw_dir_path, _file))
-                    else:
-                        skipped.append(file_path)
+                    dest = self.raw_dir_path
                 elif ext.lower() == 'xmp':
                     dest = self.jpg_dir_path if _xmp_pair_is_jpg() else self.raw_dir_path
-                    if btime_safe_move(file_path, dest):
-                        if j:
-                            j.record_move(file_path, os.path.join(dest, _file))
-                    else:
-                        skipped.append(file_path)
-                elif os.path.isfile(file_path) and not _file.startswith("."):
-                    logger.warning(_("スキップ: {name} は処理されません（対象外の拡張子）").format(name=_file))
+                else:
+                    if not _file.startswith("."):
+                        logger.warning(_("スキップ: {name} は処理されません（対象外の拡張子）").format(name=_file))
+                    continue
+                self._ensure_dir(dest, j)
+                moved = btime_safe_move(file_path, dest)
+                if moved:
+                    if j:
+                        j.record_move(file_path, moved)
+                else:
+                    skipped.append(file_path)
+        if skipped:
+            logger.warning(_("\n移動スキップ（移動先に同名ファイルが存在）: {n} 件").format(n=len(skipped)))
+            for f in skipped:
+                logger.warning("  {}".format(f))
+
+    def imagev(self, write_xmp=True):
+        self.sort_loose_files()
         if write_xmp:
             from imanage.xmp_handler import write_exif_to_xmp
             write_exif_to_xmp(
@@ -999,10 +1073,6 @@ class imageContainer:
                 target_jpg_extensions,
                 target_raw_extensions,
             )
-        if skipped:
-            logger.warning(_("\n移動スキップ（移動先に同名ファイルが存在）: {n} 件").format(n=len(skipped)))
-            for f in skipped:
-                logger.warning("  {}".format(f))
 
     def date_organize(self, config, exif_cache=None, dest_root: str | None = None):
         hierarchy = config.get("organize", {}).get("hierarchy", ["date"])
@@ -1025,22 +1095,29 @@ class imageContainer:
                 if os.path.isfile(os.path.join(dir_path, _file)):
                     all_files.append((dir_path, dir_name, _file))
 
+        parts_of = {}
+        for dir_path, dir_name, _file in all_files:
+            fields = _resolve_fields(os.path.join(dir_path, _file), os.path.splitext(_file)[0], exif_cache)
+            parts_of[(dir_path, _file)] = [fields.get(field, "Unknown") for field in hierarchy]
+        if dest_root is None:
+            # 整理済みのフォルダなら、その上を基準にする（入れ子にしない）
+            root = _organize_base(self.base_dir, parts_of.values())
+
         with make_bar(all_files, desc=_("ファイル移動")) as bar:
             for dir_path, dir_name, _file in bar:
                 bar.set_postfix_str(_file, refresh=False)
                 file_path = os.path.join(dir_path, _file)
 
-                stem = os.path.splitext(_file)[0]
-                fields = _resolve_fields(file_path, stem, exif_cache)
-
-                path_parts = [fields.get(field, "Unknown") for field in hierarchy]
+                path_parts = parts_of[(dir_path, _file)]
                 dest_dir = os.path.join(root, *path_parts, dir_name)
+                if _norm_component(os.path.abspath(dest_dir)) == _norm_component(os.path.abspath(dir_path)):
+                    continue  # もう整理先にある（移動しない。スキップにも数えない）
                 dest_is_new = not os.path.isdir(dest_dir)
                 os.makedirs(dest_dir, exist_ok=True)
                 if dest_is_new and j:
                     j.record_mkdir(dest_dir)
-                dest_path = os.path.join(dest_dir, _file)
-                if btime_safe_move(file_path, dest_path):
+                dest_path = btime_safe_move(file_path, dest_dir)
+                if dest_path:
                     if j:
                         j.record_move(file_path, dest_path)
                     logger.debug("Moved {} -> {}".format(file_path, dest_dir))
@@ -1056,23 +1133,14 @@ class imageContainer:
     jpg_dir_path に存在しない同名ファイルを raw_dir_path から削除する
     """
     def jremove(self):
+        """同じ撮影の現像済み画像が無い RAW と .xmp をゴミ箱へ送る（判定は _find_orphans）"""
         from send2trash import send2trash as _send2trash
-        j_sl = {os.path.splitext(f)[0] for f in os.listdir(self.jpg_dir_path) if f != ".DS_Store"}
-        if os.path.isdir(self.retouch_dir_path):
-            j_sl |= {os.path.splitext(f)[0] for f in os.listdir(self.retouch_dir_path) if f != ".DS_Store"}
-        raw_files_by_stem = {}
-        for f in os.listdir(self.raw_dir_path):
-            if f == ".DS_Store":
-                continue
-            stem, dot_ext = os.path.splitext(f)
-            if dot_ext.lstrip(".").lower() in target_raw_extensions or dot_ext.lower() == ".xmp":
-                raw_files_by_stem.setdefault(stem, []).append(f)
-        diff = set(raw_files_by_stem) - j_sl
-        to_delete = [(d, f) for d in sorted(diff) for f in raw_files_by_stem[d]]
+        raws, xmps = _find_orphans(self)
+        to_delete = raws + xmps
         if to_delete:
             j = _journal.get_journal()
             with make_bar(to_delete, desc=_("孤立RAW削除")) as bar:
-                for d, f in bar:
+                for f in bar:
                     bar.set_postfix_str(f, refresh=False)
                     target_file_path = os.path.join(self.raw_dir_path, f)
                     _send2trash(target_file_path)

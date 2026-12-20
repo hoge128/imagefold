@@ -351,3 +351,9 @@ msgstr "EXIF {prop} conversion failed ({raw}): {e}"
 
 msgid "復元: {name} <- {dt}"
 msgstr "Restored: {name} <- {dt}"
+
+msgid "ファイルが残っているため、フォルダ {path} は残しました"
+msgstr "Kept folder {path} because it still contains files"
+
+msgid "フォルダ {n} 個を残しました"
+msgstr "{n} folder(s) kept"

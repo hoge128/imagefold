@@ -33,6 +33,7 @@
 		8AFE5DA5D76D555A5CE9A048 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6C1514982B52FDB6BD19DE60 /* PrivacyInfo.xcprivacy */; };
 		92A40A0EF7281C2B394A5409 /* FileOrganizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20257A390E6E4A87DE7BE7D4 /* FileOrganizer.swift */; };
 		96617FCFC2754196E11BFFA7 /* ImanageConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3080BB6CA80881B03B373D5C /* ImanageConfig.swift */; };
+		983364505FC4D9A3E2D07526 /* JournalUndoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8C5F44D9D5082D629DD22DB /* JournalUndoTests.swift */; };
 		9CB5E46CDD728986A40B4F60 /* FolderWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 204DA9CEA9D6F6310B49970B /* FolderWatcher.swift */; };
 		AC523BE660B74163E3E96344 /* FeatureFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9303EE9A432522AF6B556CC8 /* FeatureFlags.swift */; };
 		B2012105FAD4F79C734FFB04 /* BTimeUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 413CD305F371D4623BD404FD /* BTimeUtils.swift */; };
@@ -58,7 +59,6 @@
 		217814E80ADD844956B66FA6 /* BeforeAfterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeforeAfterView.swift; sourceTree = "<group>"; };
 		21792FC95E327817DD750183 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		291B391B7750A233C93FA6D4 /* SecurityScope.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecurityScope.swift; sourceTree = "<group>"; };
-		2D099E5C022FBF87E47D4AA7 /* .gitkeep */ = {isa = PBXFileReference; path = .gitkeep; sourceTree = "<group>"; };
 		3080BB6CA80881B03B373D5C /* ImanageConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImanageConfig.swift; sourceTree = "<group>"; };
 		3A23D1EB74EEEF85B80A3D0C /* ImanageApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImanageApp.swift; sourceTree = "<group>"; };
 		3AC199C8351968C215C4A5DB /* FileDropTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDropTarget.swift; sourceTree = "<group>"; };
@@ -78,6 +78,7 @@
 		A412DE78FDB1561D31B9B813 /* ExifReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExifReader.swift; sourceTree = "<group>"; };
 		B2F47D60307DBE77A516B0E0 /* DropZoneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DropZoneView.swift; sourceTree = "<group>"; };
 		B6CF70632FC2C89D3FE4A347 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		C8C5F44D9D5082D629DD22DB /* JournalUndoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalUndoTests.swift; sourceTree = "<group>"; };
 		E0F0589EB35BF4C116D0853E /* OrganizeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrganizeStore.swift; sourceTree = "<group>"; };
 		E989A990B9E0B2C25161A414 /* HierarchyBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HierarchyBarView.swift; sourceTree = "<group>"; };
 		ECFFEAF725165EBE03F678D0 /* Imanage.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Imanage.entitlements; sourceTree = "<group>"; };
@@ -123,7 +124,7 @@
 		4389D55724F933D9BD4EFBC9 /* ImanageTests */ = {
 			isa = PBXGroup;
 			children = (
-				2D099E5C022FBF87E47D4AA7 /* .gitkeep */,
+				C8C5F44D9D5082D629DD22DB /* JournalUndoTests.swift */,
 			);
 			path = ImanageTests;
 			sourceTree = "<group>";
@@ -300,6 +301,7 @@
 				BCD58C31D27A8B27A551A7F8 /* HierarchyField.swift in Sources */,
 				847D400DFDF77E4A058F8AC6 /* ImanageConfig.swift in Sources */,
 				5BF48CE11F977F2638567FE0 /* Journal.swift in Sources */,
+				983364505FC4D9A3E2D07526 /* JournalUndoTests.swift in Sources */,
 				ECCAE3B6386CEF22B51E0969 /* PathCalculator.swift in Sources */,
 				D88629F60DF44BF1A971C177 /* Plan.swift in Sources */,
 			);

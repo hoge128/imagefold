@@ -1,8 +1,8 @@
 import Foundation
 
 // MARK: - Journal
-// journal.py の移植。CLI と同一の JSON 形式・同一のファイルパスを使用し、
-// `imanage --undo` と相互運用できる。
+// journal.py の移植。1 回の操作（振り分け 1 回）の記録と、その取り消し。
+// ファイルへの書き方は下の JournalFile（CLI と同じ形式）。
 // ポリシー: ファイル削除は絶対に FileManager.removeItem を使わず、
 //           必ず FileManager.default.trashItem を使うこと。
 
@@ -13,6 +13,10 @@ struct UndoResult: Sendable {
     var skipped = 0
     /// trash アクションの件数（ゴミ箱から手動復元が必要）
     var needManualRestore = 0
+    /// 作ったフォルダだが、後からファイルが入っていたためゴミ箱へ送らずに残したもの。
+    /// ファイルが直接入っているフォルダだけを入れる。中に残したフォルダしか無いために
+    /// 残った親フォルダ（jpg/ を残したので残った 20260601/ など）は数えない。
+    var keptDirectories: [String] = []
 }
 
 // MARK: - Journal
@@ -37,70 +41,14 @@ struct Journal: Sendable {
                               path: nil))
     }
 
+    /// ファイルから読んだアクションを足す（JournalFile.operations 用）
+    mutating func append(_ action: Action) { actions.append(action) }
+
     mutating func recordMkdir(path: String) {
         actions.append(Action(type: "mkdir",
                               src: nil,
                               dest: nil,
                               path: (path as NSString).standardizingPath))
-    }
-
-    // MARK: - 保存
-
-    /// ~/.local/state/imanage/last_operation.json へアトミック書き込み。
-    /// JSON: {"version": 1, "undone": false, "actions": [...]}
-    func save() {
-        do {
-            let dir = journalURL.deletingLastPathComponent()
-            try FileManager.default.createDirectory(at: dir,
-                                                    withIntermediateDirectories: true)
-            let payload: [String: Any] = [
-                "version": 1,
-                "undone": false,
-                "actions": actions.map { actionToDict($0) },
-            ]
-            let data = try JSONSerialization.data(withJSONObject: payload,
-                                                 options: [.prettyPrinted, .sortedKeys])
-            // Data.write(.atomic) 自体が tmp 書き込み + rename を行う
-            try data.write(to: journalURL, options: .atomic)
-        } catch {
-            // ジャーナル書き込み失敗は主処理に影響させない
-        }
-    }
-
-    // MARK: - 読み込み
-
-    /// ジャーナルファイルを読み込む。存在しない / undone:true なら nil。
-    static func loadFromDisk() -> Journal? {
-        guard FileManager.default.fileExists(atPath: journalURL.path) else { return nil }
-        guard let data = try? Data(contentsOf: journalURL),
-              let obj  = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else { return nil }
-        if obj["undone"] as? Bool == true { return nil }
-        guard let rawActions = obj["actions"] as? [[String: Any]] else { return nil }
-
-        let decoder = JSONDecoder()
-        let actionsData = (try? JSONSerialization.data(withJSONObject: rawActions)) ?? Data()
-        guard let decoded = try? decoder.decode([Action].self, from: actionsData) else {
-            return nil
-        }
-        var j = Journal()
-        j.actions = decoded
-        return j
-    }
-
-    // MARK: - undone フラグ
-
-    /// ジャーナルファイル上の undone フラグを true にする（二重 undo 防止）。
-    static func markUndoneOnDisk() {
-        guard FileManager.default.fileExists(atPath: journalURL.path),
-              let data = try? Data(contentsOf: journalURL),
-              var obj  = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else { return }
-        obj["undone"] = true
-        guard let newData = try? JSONSerialization.data(withJSONObject: obj,
-                                                       options: [.prettyPrinted, .sortedKeys])
-        else { return }
-        try? newData.write(to: journalURL, options: .atomic)
     }
 
     // MARK: - Undo 実行
@@ -109,9 +57,14 @@ struct Journal: Sendable {
     /// - move: dest が無い→skip / src が既に有る→skip / それ以外は btime 保持で戻す
     /// - trash: 手動復元が必要な件数としてカウントのみ
     /// - sidecar_created: ファイルが有れば trashItem でゴミ箱へ
-    /// - mkdir: ディレクトリが有れば trashItem でゴミ箱へ（失敗は無視）
-    func executeUndo() -> UndoResult {
+    /// - mkdir: 空のディレクトリ（.DS_Store だけのものを含む）なら trashItem でゴミ箱へ（失敗は無視）。
+    ///          中にファイルが残っていれば触らない。知らせるのは reportableKept で絞ったものだけ
+    /// - Parameter trash: ゴミ箱へ送る処理。テストでは本物のゴミ箱を使わないよう差し替える。
+    func executeUndo(
+        trash: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
+    ) -> UndoResult {
         var result = UndoResult()
+        var kept: [String] = []
         for action in actions.reversed() {
             switch action.type {
             case "move":
@@ -153,7 +106,7 @@ struct Journal: Sendable {
                 let url = URL(fileURLWithPath: p)
                 if FileManager.default.fileExists(atPath: p) {
                     // ポリシー: removeItem 禁止。必ず trashItem を使う。
-                    if (try? FileManager.default.trashItem(at: url, resultingItemURL: nil)) != nil {
+                    if (try? trash(url)) != nil {
                         result.success += 1
                     } else {
                         result.skipped += 1
@@ -165,17 +118,40 @@ struct Journal: Sendable {
             case "mkdir":
                 guard let p = action.path else { break }
                 let url = URL(fileURLWithPath: p)
-                if FileManager.default.fileExists(atPath: p) {
-                    // ポリシー: removeItem 禁止。必ず trashItem を使う。
-                    try? FileManager.default.trashItem(at: url, resultingItemURL: nil)
-                    // 失敗は無視（Python 版と同じ）
+                var isDir: ObjCBool = false
+                guard FileManager.default.fileExists(atPath: p, isDirectory: &isDir),
+                      isDir.boolValue else { break }
+                // 作ったフォルダでも、後から写真などが入っていればゴミ箱へ送らない
+                guard Self.isEffectivelyEmpty(directory: p) else {
+                    kept.append(p)
+                    break
                 }
+                // ポリシー: removeItem 禁止。必ず trashItem を使う。
+                try? trash(url)
+                // 失敗は無視（Python 版と同じ）
 
             default:
                 break
             }
         }
+        result.keptDirectories = Self.reportableKept(kept)
         return result
+    }
+
+    /// 残したフォルダのうち、知らせるもの（ファイルが直接入っているもの）だけを返す。
+    /// 中身が「.DS_Store」と「同じく残したフォルダ」だけのものは、子を残した結果
+    /// 空にならなかっただけなので除く。読めないフォルダは念のため知らせる。
+    static func reportableKept(_ kept: [String]) -> [String] {
+        let keptSet = Set(kept)
+        return kept.filter { p in
+            guard let names = try? FileManager.default.contentsOfDirectory(atPath: p) else {
+                return true
+            }
+            return names.contains { name in
+                !ignorableNames.contains(name)
+                    && !keptSet.contains((p as NSString).appendingPathComponent(name))
+            }
+        }
     }
 
     /// undo で書き戻す先のディレクトリ（move の src の親）を重複なく返す。
@@ -189,28 +165,182 @@ struct Journal: Sendable {
         }
     }
 
-    // MARK: - Private helpers
+    /// Finder が作るだけのファイル。これしか無いフォルダは空とみなす
+    private static let ignorableNames: Set<String> = [".DS_Store"]
 
-    private func actionToDict(_ a: Action) -> [String: Any] {
-        var d: [String: Any] = ["type": a.type]
-        if let v = a.src  { d["src"]  = v }
-        if let v = a.dest { d["dest"] = v }
-        if let v = a.path { d["path"] = v }
-        return d
+    /// フォルダの中身が無い（.DS_Store だけの場合も含む）なら true。読めなければ false。
+    static func isEffectivelyEmpty(directory path: String) -> Bool {
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: path) else {
+            return false
+        }
+        return names.allSatisfy { ignorableNames.contains($0) }
     }
 }
 
-// MARK: - ジャーナルファイルパス
+// MARK: - JournalFile
 
-/// ~/.local/state/imanage/last_operation.json
+/// 操作の履歴ファイル（JSON Lines、1 行 1 記録、追記のみ）。CLI の journal.py と同じ形式。
 ///
-/// CLI 版 JOURNAL_PATH と同じ相対パスを使う。ただし App Sandbox 下では
-/// homeDirectoryForCurrentUser がアプリコンテナ
-/// (~/Library/Containers/com.itotsum.imanage/Data) を返すため、実体は
-/// コンテナ内に置かれ、CLI の `imanage --undo` との相互運用はできない。
-/// アプリ単体の undo（起動をまたぐものも含む）は従来どおり動作する。
-private let journalURL: URL = {
-    let home = FileManager.default.homeDirectoryForCurrentUser
-    return home
-        .appendingPathComponent(".local/state/imanage/last_operation.json")
-}()
+/// - 振り分けを始める **前に** `begin()` で操作の開始を書く。書けなければ実行しない。
+/// - 移動・フォルダ作成は、行うたびに `append` で追記する。途中で落ちても、そこまでの記録は残る。
+/// - 取り消したら、その操作にだけ `markUndone` で印を付ける。
+/// - 取り消すのは「まだ取り消していない操作のうち最新のもの」（`latestLive()`）。
+///
+/// 以前は全件の移動が終わってから 1 つのファイル（last_operation.json）に上書き保存していたため、
+/// 途中終了・保存失敗の後の取り消しが 1 つ前の操作を取り消していた
+/// （formal/Imanage/JournalFlow.lean・AppFlow.lean の反例。修正後のモデルは `stepFix`・`stepH`）。
+///
+/// 行の形: {"t":"begin","op":ID,"at":日時} / {"t":"action","op":ID,"type":…,"src":…,"dest":…,"path":…}
+///         / {"t":"undone","op":ID}
+struct JournalFile: Sendable {
+    let url: URL
+
+    /// 既定の場所: ~/.local/state/imanage/operations.jsonl
+    /// App Sandbox 下では homeDirectoryForCurrentUser がアプリのコンテナを返すため、
+    /// 実体はコンテナ内に置かれ、CLI とは別のファイルになる。
+    static let shared = JournalFile(url: FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent(".local/state/imanage/operations.jsonl"))
+
+    /// 古い形式（1 操作だけを上書き保存していたファイル）
+    var legacyURL: URL { url.deletingLastPathComponent().appendingPathComponent("last_operation.json") }
+
+    /// 履歴に残す操作の数。これを超えたら古いものから捨てる（新しい操作を始めるときに整理する）
+    static let keepOperations = 30
+
+    struct Operation: Sendable {
+        let id: String
+        var journal = Journal()
+        var undone = false
+    }
+
+    enum JournalError: Error { case cannotWrite(String) }
+
+    // MARK: 書く
+
+    /// 操作の開始を書き、その操作の ID を返す。書けなければ throw（呼び出し側は実行しない）。
+    func begin() throws -> String {
+        migrateLegacyIfNeeded()
+        compactIfNeeded()
+        let id = UUID().uuidString
+        try appendLine(["t": "begin", "op": id, "at": ISO8601DateFormatter().string(from: Date())])
+        return id
+    }
+
+    func append(op: String, action: Journal.Action) throws {
+        var d: [String: Any] = ["t": "action", "op": op, "type": action.type]
+        if let v = action.src  { d["src"]  = v }
+        if let v = action.dest { d["dest"] = v }
+        if let v = action.path { d["path"] = v }
+        try appendLine(d)
+    }
+
+    func markUndone(op: String) throws {
+        try appendLine(["t": "undone", "op": op])
+    }
+
+    // MARK: 読む
+
+    /// すべての操作（古い順）。壊れた行（書きかけで落ちた最後の行など）は読み飛ばす。
+    func operations() -> [Operation] {
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
+        var ops: [Operation] = []
+        var index: [String: Int] = [:]
+        for line in text.split(separator: "\n") {
+            guard let data = line.data(using: .utf8),
+                  let d = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let t = d["t"] as? String, let op = d["op"] as? String
+            else { continue }
+            switch t {
+            case "begin":
+                index[op] = ops.count
+                ops.append(Operation(id: op))
+            case "action":
+                guard let i = index[op], let type = d["type"] as? String else { continue }
+                ops[i].journal.append(Journal.Action(
+                    type: type, src: d["src"] as? String, dest: d["dest"] as? String,
+                    path: d["path"] as? String))
+            case "undone":
+                if let i = index[op] { ops[i].undone = true }
+            default:
+                continue
+            }
+        }
+        return ops
+    }
+
+    /// まだ取り消していない操作のうち最新のもの。何も記録していない操作
+    /// （すべてスキップされた・開始直後に終わった）は、取り消すものが無いので飛ばす
+    func latestLive() -> Operation? {
+        migrateLegacyIfNeeded()
+        return operations().last { !$0.undone && !$0.journal.actions.isEmpty }
+    }
+
+    // MARK: 内部
+
+    private func appendLine(_ obj: [String: Any]) throws {
+        let fm = FileManager.default
+        try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        var data = try JSONSerialization.data(withJSONObject: obj, options: [.sortedKeys])
+        data.append(0x0A)
+        if !fm.fileExists(atPath: url.path) {
+            guard fm.createFile(atPath: url.path, contents: nil) else {
+                throw JournalError.cannotWrite(url.path)
+            }
+        }
+        let handle = try FileHandle(forWritingTo: url)
+        defer { try? handle.close() }
+        try handle.seekToEnd()
+        try handle.write(contentsOf: data)
+        try handle.synchronize()
+    }
+
+    /// 古い形式のファイルが残っていれば、未取り消しの操作を履歴へ移し、古いファイルは名前を変えて残す
+    private func migrateLegacyIfNeeded() {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: legacyURL.path) else { return }
+        if let data = try? Data(contentsOf: legacyURL),
+           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           obj["undone"] as? Bool != true,
+           let raw = obj["actions"] as? [[String: Any]], !raw.isEmpty {
+            let id = "legacy-" + UUID().uuidString
+            do {
+                // 既存の履歴より前の操作なので、先頭に置く
+                let old = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+                var lines = [try Self.line(["t": "begin", "op": id, "at": "legacy"])]
+                for a in raw {
+                    var d = a
+                    d["t"] = "action"; d["op"] = id
+                    lines.append(try Self.line(d))
+                }
+                try (lines.joined() + old).write(to: url, atomically: true, encoding: .utf8)
+            } catch {
+                return  // 移せなければ古いファイルはそのまま残す（次回また試す）
+            }
+        }
+        let moved = legacyURL.appendingPathExtension("migrated")
+        if fm.fileExists(atPath: moved.path) {
+            try? fm.trashItem(at: moved, resultingItemURL: nil)
+        }
+        try? fm.moveItem(at: legacyURL, to: moved)
+    }
+
+    /// 操作が多くなったら、新しい keepOperations 件だけを残して書き直す
+    private func compactIfNeeded() {
+        let ops = operations()
+        guard ops.count > Self.keepOperations else { return }
+        let keep = Set(ops.suffix(Self.keepOperations).map(\.id))
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else { return }
+        let kept = text.split(separator: "\n").filter { line in
+            guard let data = line.data(using: .utf8),
+                  let d = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let op = d["op"] as? String else { return false }
+            return keep.contains(op)
+        }
+        try? (kept.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    private static func line(_ obj: [String: Any]) throws -> String {
+        let data = try JSONSerialization.data(withJSONObject: obj, options: [.sortedKeys])
+        return String(decoding: data, as: UTF8.self) + "\n"
+    }
+}

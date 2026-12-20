@@ -5,7 +5,7 @@ import Imanage.Fold
 /-!
 # 差分テスト用のケース生成器（`lake exe diffgen`）
 
-モデル上で「実行 → 外部の変更 → undo」を計算し、期待される結果を 1 行 1 ケースで出力する。
+モデル上で「実行 → 外部の変更 → undo」を計算し（undo は修正版 undoFixed: mkdir は空のときだけ取り消す）、期待される結果を 1 行 1 ケースで出力する。
 実コード（Swift / Python）の検査ドライバが同じケースを実ファイルで実行し、結果を突き合わせる。
 
 行の形式（`|` 区切り）:
@@ -54,7 +54,7 @@ def applyEnv (fs : FS) : Env → FS
 def caseLine (n : Nat) (fs : FS) (plan : List PlannedMove) (envs : List Env) : String :=
   let (fs1, j, r) := execute fs ["D"] plan
   let fs2 := envs.foldl applyEnv fs1
-  let (fs3, u) := undo fs2 j
+  let (fs3, u) := undoFixed fs2 j
   let trash := (fs3.trash.toArray.qsort (· < ·)).toList
   "|".intercalate [toString n, showFiles fs.files, showDirs fs.dirs, showPlan plan,
     ";".intercalate (envs.map showEnv), showFiles fs1.files,
@@ -142,7 +142,7 @@ def showActionL : Action → String
 def foldCaseLine (n : Nat) (fs : FS) (plan : List PlannedMove) (envs : List Env) : String :=
   let (fs1, j, r) := Fold.execute low fs ["D"] plan
   let fs2 := envs.foldl foldApplyEnv fs1
-  let (fs3, u) := Fold.undo low fs2 j
+  let (fs3, u) := Fold.undoFixed low fs2 j
   let trash := (fs3.trash.toArray.qsort (· < ·)).toList
   "|".intercalate [toString n, showFiles fs.files, showDirs fs.dirs, showPlan plan,
     ";".intercalate (envs.map showEnv), showFilesL fs1.files,

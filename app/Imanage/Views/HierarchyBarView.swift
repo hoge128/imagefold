@@ -10,6 +10,8 @@ import UniformTypeIdentifiers
 
 struct HierarchyBarView: View {
     @Bindable var settings: SettingsStore
+    /// 候補をすべて見せるか（false なら 1 行にして横スクロール）
+    @Binding var showsAllCandidates: Bool
 
     /// ドラッグ中のフィールドキー（適用/候補どちらの由来でも入る）
     @State private var dragging: String?
@@ -133,6 +135,7 @@ struct HierarchyBarView: View {
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(String(format: String(localized: "%@を外す"), field.displayName))
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
@@ -162,7 +165,7 @@ struct HierarchyBarView: View {
                 Image(systemName: "chevron.down").font(.caption2).foregroundStyle(.secondary)
             }
         }
-        .buttonStyle(.glass)
+        .buttonStyle(.bordered)
         .controlSize(.small)
         .popover(isPresented: $showPresetMenu, arrowEdge: .bottom) {
             presetMenu
@@ -267,6 +270,8 @@ struct HierarchyBarView: View {
             }
             .buttonStyle(.plain)
             .help(isDef ? String(localized: "既定を解除") : String(localized: "既定のプリセットにする"))
+            .accessibilityLabel(String(format: isDef ? String(localized: "%@の既定を解除") : String(localized: "%@を既定にする"),
+                                       preset.name))
 
             // 組み込み「規定」は削除不可（ボタン自体を出さない）
             if !isBuiltin {
@@ -277,6 +282,7 @@ struct HierarchyBarView: View {
                 }
                 .buttonStyle(.plain)
                 .help(String(localized: "プリセットを削除"))
+                .accessibilityLabel(String(format: String(localized: "%@を削除"), preset.name))
             }
         }
         .padding(.horizontal, 8)
@@ -293,7 +299,6 @@ struct HierarchyBarView: View {
         Text(text)
             .font(.caption2)
             .foregroundStyle(.tertiary)
-            .textCase(.uppercase)
             .padding(.horizontal, 8)
             .padding(.top, 4)
             .padding(.bottom, 2)
@@ -308,18 +313,17 @@ struct HierarchyBarView: View {
 
     private var candidatesBox: some View {
         GroupBox {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(availableFields) { field in
-                        candidateChip(field)
-                    }
-                    if availableFields.isEmpty {
-                        Text("すべて使用中")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+            Group {
+                if showsAllCandidates {
+                    // 横に並べきれない分は次の行へ折り返し、スクロールせずにすべて見えるようにする
+                    FlowLayout(spacing: 6) { candidateChips }
+                        .padding(4)
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) { candidateChips }
+                            .padding(4)
                     }
                 }
-                .padding(4)
             }
             .frame(minHeight: 34)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -339,8 +343,36 @@ struct HierarchyBarView: View {
                     .controlSize(.mini)
                     .font(.caption)
                 Spacer()
+                showAllButton
             }
         }
+    }
+
+    @ViewBuilder
+    private var candidateChips: some View {
+        ForEach(availableFields) { field in
+            candidateChip(field)
+        }
+        if availableFields.isEmpty {
+            Text("すべて使用中")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var showAllButton: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) { showsAllCandidates.toggle() }
+        } label: {
+            HStack(spacing: 5) {
+                Text(showsAllCandidates ? String(localized: "1 行に戻す") : String(localized: "候補をすべて見る"))
+                Image(systemName: showsAllCandidates ? "chevron.up" : "chevron.down")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
     }
 
     private func candidateChip(_ field: HierarchyField) -> some View {
@@ -358,6 +390,7 @@ struct HierarchyBarView: View {
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(String(format: String(localized: "%@を追加"), field.displayName))
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
@@ -412,6 +445,43 @@ struct HierarchyBarView: View {
     }
 }
 
+// MARK: - FlowLayout
+
+/// 左から並べ、幅に入りきらなくなったら次の行へ折り返す
+private struct FlowLayout: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(subviews, width: proposal.width ?? .infinity).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let origins = arrange(subviews, width: bounds.width).origins
+        for (subview, origin) in zip(subviews, origins) {
+            subview.place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y),
+                          proposal: .unspecified)
+        }
+    }
+
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> (size: CGSize, origins: [CGPoint]) {
+        var origins: [CGPoint] = []
+        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, maxX: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > width {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            origins.append(CGPoint(x: x, y: y))
+            maxX = max(maxX, x + size.width)
+            rowHeight = max(rowHeight, size.height)
+            x += size.width + spacing
+        }
+        return (CGSize(width: maxX, height: y + rowHeight), origins)
+    }
+}
+
 // MARK: - HelpAnchor / HelpAnchorModifier
 // チップの「ホバー中の位置」を PreferenceKey でバーのルートへ報告する。
 // プレゼンテーション（popover 等）を一切使わないため、ドラッグに干渉しない。
@@ -462,16 +532,15 @@ private struct FieldHelpCard: View {
         }
         .padding(14)
         .frame(width: 240, alignment: .leading)
-        // オーバーレイ表示のため背景は自前で持つ（Liquid Glass）
+        // 内容の上に浮くカードなので Liquid Glass を使う。影はガラス側に任せる
         .glassEffect(in: RoundedRectangle(cornerRadius: 12))
-        .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
     }
 
     private func helpRow(label: String, value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(label)
                 .font(.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .frame(width: 68, alignment: .leading)
             Text(value)
                 .font(.caption.monospaced())

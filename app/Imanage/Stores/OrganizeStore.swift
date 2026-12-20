@@ -44,6 +44,13 @@ final class OrganizeStore {
     private(set) var scans = ScanBoard()
     var isScanning: Bool { scans.isActive }
     private(set) var isExecuting = false
+    /// 走っている振り分け（取り消しの間は nil）。止めるときに cancel する
+    private var executeTask: Task<Void, Never>?
+    /// 「止める」を押してから、処理中の 1 件が終わるまでの間
+    private(set) var isStopping = false
+    /// 止められるのは振り分けの間だけ。取り消しは途中で止めない
+    var canStop: Bool { executeTask != nil && !isStopping }
+    var isOrganizing: Bool { executeTask != nil }
     /// 実行完了後、結果（Before/After）を表示したまま undo を待つ状態
     private(set) var didExecute = false
     private(set) var lastResult: OrganizeResult?
@@ -342,13 +349,23 @@ final class OrganizeStore {
         progressDone = 0
         progressTotal = plan.moveCount
 
-        Task {
+        executeTask = Task {
+            defer {
+                self.executeTask = nil
+                self.isStopping = false
+            }
             if mode == .copy, let shortage = await Self.copyShortage(plan) {
                 self.isExecuting = false
                 self.statusMessage = String(
                     format: String(localized: "空き容量が足りないため、コピーを始めませんでした（必要 %@ / 空き %@）"),
                     shortage.needed.formatted(.byteCount(style: .file)),
                     shortage.available.formatted(.byteCount(style: .file)))
+                return
+            }
+            // 空き容量を調べている間に止められたら、何も始めない
+            if Task.isCancelled {
+                self.isExecuting = false
+                self.statusMessage = Self.stoppedBeforeStartMessage
                 return
             }
             // 始める前に操作の開始を履歴へ書く。書けなければ実行しない
@@ -367,16 +384,43 @@ final class OrganizeStore {
                     self?.progressTotal = total
                 }
             }
-            // 移動後、元フォルダ内に残った空フォルダをゴミ箱へ移動する
-            let removedDirs = await Self.cleanupEmptyDirs(folderRoots: folderRoots)
+            // 移動後、元フォルダ内に残った空フォルダをゴミ箱へ移動する。
+            // 途中で止めたときは、それ以上何も動かさない
+            let removedDirs = result.stoppedAfter == nil
+                ? await Self.cleanupEmptyDirs(folderRoots: folderRoots) : 0
             self.undoState = await Self.readUndoState()
             self.isExecuting = false
+            if let done = result.stoppedAfter {
+                guard done > 0 else {
+                    self.statusMessage = result.lostVolume.map {
+                        String(format: String(localized: "ディスク「%@」が外れたため止めました。1 件も処理していません"), $0)
+                    } ?? Self.stoppedBeforeStartMessage
+                    return
+                }
+                // 移動先には、処理した分だけを見せる（残りは元の場所にある）
+                let finished = plan.prefix(done)
+                self.plan = finished
+                self.destTrees = FolderTreeBuilder.buildDestination(finished)
+            }
             // plan は残したまま完了状態にし、Before/After と undo を表示し続ける
             self.didExecute = true
             self.lastResult = result
             self.statusMessage = Self.summaryMessage(
-                result, mode: mode, removedDirs: removedDirs, leftBehind: plan.skipped.count)
+                result, mode: mode, total: plan.moveCount,
+                removedDirs: removedDirs, leftBehind: plan.skipped.count)
         }
+    }
+
+    /// 振り分けを途中で止める。処理中の 1 件は最後まで終え、残りには手を付けない。
+    /// 済んだ分はそのまま残り、「元に戻す」で取り消せる。
+    func stop() {
+        guard canStop else { return }
+        isStopping = true
+        executeTask?.cancel()
+    }
+
+    private static var stoppedBeforeStartMessage: String {
+        String(localized: "始める前に止めました。写真には触れていません")
     }
 
     nonisolated private static func copyShortage(_ plan: OrganizePlan) async -> CopySpace.Shortage? {
@@ -396,14 +440,20 @@ final class OrganizeStore {
         return organizer.execute(
             plan: plan,
             record: { try JournalFile.shared.append(op: op, action: $0) },
+            shouldStop: { Task.isCancelled },
             progress: progress)
     }
 
-    private static func summaryMessage(_ result: OrganizeResult, mode: TransferMode, removedDirs: Int = 0,
-                                       leftBehind: Int = 0) -> String {
+    private static func summaryMessage(_ result: OrganizeResult, mode: TransferMode, total: Int,
+                                       removedDirs: Int = 0, leftBehind: Int = 0) -> String {
         var parts = [String(format: mode == .copy
             ? String(localized: "%d 件をコピーしました")
             : String(localized: "%d 件を振り分けました"), result.movedCount)]
+        if let done = result.stoppedAfter {
+            parts.append(result.lostVolume.map {
+                String(format: String(localized: "ディスク「%@」が外れたため途中で止めました（%d 件は未処理）"), $0, total - done)
+            } ?? String(format: String(localized: "途中で止めました（%d 件は未処理）"), total - done))
+        }
         if result.ranOutOfSpace {
             parts.append(String(localized: "空き容量が足りなくなったため途中で止めました"))
         }

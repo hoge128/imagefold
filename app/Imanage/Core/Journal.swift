@@ -23,6 +23,46 @@ struct UndoResult: Sendable {
     var keptCopies = 0
 }
 
+// MARK: - ConnectedVolumes
+
+/// 振り分けを始めたときにつながっていたディスク。途中で外れたかどうかを見分ける。
+/// 外れた直後は /Volumes に空のフォルダがしばらく残るので、有無だけでなくディスクの番号も比べる。
+struct ConnectedVolumes: Sendable {
+    private let directory: String
+    private let devices: [String: dev_t]
+
+    init(paths: some Sequence<String>, directory: String) {
+        var devices: [String: dev_t] = [:]
+        for name in Set(paths.lazy.compactMap { Self.name(of: $0, in: directory) }) {
+            devices[name] = Self.device(of: name, in: directory).device
+        }
+        self.directory = directory
+        self.devices = devices
+    }
+
+    /// paths のあるディスクのうち、外れたものの名前
+    func lost(in paths: [String]) -> String? {
+        paths.lazy.compactMap { Self.name(of: $0, in: directory) }.first { name in
+            let now = Self.device(of: name, in: directory)
+            // 権限が無くて調べられないだけのものは、外れたとはみなさない
+            return now.isMissing || (now.device != nil && now.device != devices[name])
+        }
+    }
+
+    /// path のあるディスクの名前。内蔵ディスクなど、directory の外なら nil
+    static func name(of path: String, in directory: String) -> String? {
+        guard path.hasPrefix(directory + "/") else { return nil }
+        let name = path.dropFirst(directory.count + 1).prefix { $0 != "/" }
+        return name.isEmpty ? nil : String(name)
+    }
+
+    private static func device(of name: String, in directory: String) -> (device: dev_t?, isMissing: Bool) {
+        var st = stat()
+        if stat(directory + "/" + name, &st) == 0 { return (st.st_dev, false) }
+        return (nil, errno == ENOENT)
+    }
+}
+
 // MARK: - Journal
 
 struct Journal: Sendable {
@@ -37,17 +77,28 @@ struct Journal: Sendable {
         var size: Int64? = nil
         var modified: Int64? = nil
         var srcModified: Int64? = nil
+        // "move" だけ: 動かす前の作成日時（ナノ秒）。"move" では size と srcModified も動かす前の値。
+        // 取り消すとき、ExFAT などで切り捨てられた日時の端数を戻すのに使う
+        var srcBirth: Int64? = nil
+
+        /// 動かす前の日時（"move" で、記録があるときだけ）
+        var origin: BTimeUtils.Origin? {
+            guard type == "move", let size, let srcModified, let srcBirth else { return nil }
+            return BTimeUtils.Origin(size: size, modified: srcModified, birth: srcBirth)
+        }
     }
 
     private(set) var actions: [Action] = []
 
     // MARK: - 記録
 
-    mutating func recordMove(src: String, dest: String) {
+    /// - Parameter origin: 動かす前に調べた日時（動かした後では分からない）
+    mutating func recordMove(src: String, dest: String, origin: BTimeUtils.Origin? = nil) {
         actions.append(Action(type: "move",
                               src: (src as NSString).standardizingPath,
                               dest: (dest as NSString).standardizingPath,
-                              path: nil))
+                              path: nil,
+                              size: origin?.size, srcModified: origin?.modified, srcBirth: origin?.birth))
     }
 
     mutating func recordCopy(src: String, dest: String, destRoot: String) {
@@ -109,6 +160,9 @@ struct Journal: Sendable {
                 do {
                     let moved = try BTimeUtils.safeMove(from: destURL, to: srcURL)
                     if moved {
+                        if let origin = action.origin {
+                            BTimeUtils.restoreTimes(atPath: srcPath, to: origin)
+                        }
                         result.success += 1
                     } else {
                         result.skipped += 1
@@ -223,10 +277,9 @@ struct Journal: Sendable {
     /// 外れたまま取り消すと、何も戻らないのに「取り消し済み」になり、つなぎ直しても戻せなくなる。
     func missingVolume(volumesDirectory: String = "/Volumes") -> String? {
         var seen = Set<String>()
-        for path in actions.flatMap({ [$0.src, $0.dest, $0.path] }).compactMap({ $0 })
-        where path.hasPrefix(volumesDirectory + "/") {
-            let name = String(path.dropFirst(volumesDirectory.count + 1).prefix { $0 != "/" })
-            guard !name.isEmpty, seen.insert(name).inserted else { continue }
+        for path in actions.flatMap({ [$0.src, $0.dest, $0.path] }).compactMap({ $0 }) {
+            guard let name = ConnectedVolumes.name(of: path, in: volumesDirectory),
+                  seen.insert(name).inserted else { continue }
             var st = stat()
             // 権限が無くて調べられないだけのものは、外れているとはみなさない
             if stat(volumesDirectory + "/" + name, &st) != 0, errno == ENOENT { return name }
@@ -285,7 +338,8 @@ struct Journal: Sendable {
 /// （formal/Imanage/JournalFlow.lean・AppFlow.lean の反例。修正後のモデルは `stepFix`・`stepH`）。
 ///
 /// 行の形: {"t":"begin","op":ID,"at":日時} / {"t":"action","op":ID,"type":…,"src":…,"dest":…,"path":…}
-///         （"copy" には "size"・"modified"・"srcModified" も付く。コピーはアプリだけの機能）
+///         （"copy" には "size"・"modified"・"srcModified" も付く。コピーはアプリだけの機能。
+///           "move" には、動かす前の "size"・"srcModified"・"srcBirth" も付く。CLI は無視する）
 ///         / {"t":"undone","op":ID}
 struct JournalFile: Sendable {
     let url: URL
@@ -329,6 +383,7 @@ struct JournalFile: Sendable {
         if let v = action.size { d["size"] = v }
         if let v = action.modified { d["modified"] = v }
         if let v = action.srcModified { d["srcModified"] = v }
+        if let v = action.srcBirth { d["srcBirth"] = v }
         try appendLine(d)
     }
 
@@ -359,7 +414,8 @@ struct JournalFile: Sendable {
                     path: d["path"] as? String,
                     size: (d["size"] as? NSNumber)?.int64Value,
                     modified: (d["modified"] as? NSNumber)?.int64Value,
-                    srcModified: (d["srcModified"] as? NSNumber)?.int64Value))
+                    srcModified: (d["srcModified"] as? NSNumber)?.int64Value,
+                    srcBirth: (d["srcBirth"] as? NSNumber)?.int64Value))
             case "undone":
                 if let i = index[op] { ops[i].undone = true }
             default:

@@ -6,6 +6,8 @@ struct ContentView: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(WatcherStore.self) private var watcher
     @State private var dropLocation: CGPoint?
+    /// 候補フィールドを縦に広げて、すべて見せているか
+    @State private var showsAllCandidates = false
 
     var body: some View {
         @Bindable var settings = settings
@@ -14,7 +16,9 @@ struct ContentView: View {
             // 上部: 振り分け階層エディタ（適用 / 候補）。出力先の切替は移動先パネルへ集約。
             // zIndex: チップの説明カード（オーバーレイ）が下のプレビュー領域に
             // はみ出しても隠れないようにする。
-            HierarchyBarView(settings: settings)
+            HierarchyBarView(settings: settings, showsAllCandidates: $showsAllCandidates)
+                // 低いウィンドウでも候補の行が切れないよう、縮めるのは下の一覧の方にする
+                .fixedSize(horizontal: false, vertical: true)
                 .zIndex(1)
             Divider()
 
@@ -25,7 +29,8 @@ struct ContentView: View {
             }
             ActionBarView()
         }
-        .frame(minWidth: 720, minHeight: 520)
+        // 候補を広げている間は、下の一覧が狭くなりすぎないよう最小の高さを上げる
+        .frame(minWidth: 720, minHeight: showsAllCandidates ? 600 : 520)
         // ファイルのドロップはウィンドウ全体で受ける（追加エリアの強調は位置で判定）
         .coordinateSpace(.named(FileDropTarget.coordinateSpace))
         .environment(\.fileDropLocation, dropLocation)

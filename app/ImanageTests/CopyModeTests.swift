@@ -205,6 +205,164 @@ import Testing
         #expect(r.trashedCopies == 1 && r.keptCopies == 0 && text(src) == "photo")
     }
 
+    /// 2 つの出力先に 3 件と 2 件
+    private func stopPlan() throws -> OrganizePlan {
+        let sections = try [("D1", 0..<3), ("D2", 3..<5)].map { name, range in
+            let destRoot = root.appendingPathComponent(name)
+            return PlanSection(destRoot: destRoot, moves: try range.map { i in
+                let from = root.appendingPathComponent("S/\(i).jpg")
+                try write("photo\(i)", from)
+                return PlannedMove(source: from, destination: destRoot.appendingPathComponent("dir\(i)/\(i).jpg"),
+                                   category: .jpg, relativeDir: "dir\(i)")
+            })
+        }
+        return OrganizePlan(sections: sections, skipped: [])
+    }
+
+    @Test(arguments: [TransferMode.copy, .move], 0...5)
+    func 途中で止めると残りに触れず_済んだ分は取り消せる(mode: TransferMode, stopAt: Int) throws {
+        let plan = try stopPlan()
+        var asked = 0
+        var recorded: [Journal.Action] = []
+        let (result, journal) = FileOrganizer(config: .default, mode: mode).execute(
+            plan: plan, record: { recorded.append($0) },
+            shouldStop: { defer { asked += 1 }; return asked == stopAt }) { _, _ in }
+
+        // 5 件すべて終わった後では、止めたことにならない
+        #expect(result.stoppedAfter == (stopAt < 5 ? stopAt : nil))
+        #expect(result.movedCount == stopAt && result.errors.isEmpty)
+        #expect(recorded.count == journal.actions.count)
+        for (i, move) in plan.moves.enumerated() {
+            #expect(text(move.destination) == (i < stopAt ? "photo\(i)" : nil))
+            #expect(text(move.source) == (mode == .move && i < stopAt ? nil : "photo\(i)"))
+            // 手を付けていない分のフォルダも作らない
+            #expect(fm.fileExists(atPath: move.destination.deletingLastPathComponent().path) == (i < stopAt))
+        }
+        #expect(noLeftovers())
+
+        // 画面に見せる分は、処理した分と一致する
+        let shown = plan.prefix(stopAt)
+        #expect(shown.moves == Array(plan.moves.prefix(stopAt)) && shown.moveCount == stopAt)
+        #expect(shown.destRoots.count == (stopAt == 0 ? 0 : stopAt <= 3 ? 1 : 2))
+
+        _ = journal.executeUndo(trash: fakeTrash)
+        for (i, move) in plan.moves.enumerated() {
+            #expect(text(move.source) == "photo\(i)")
+            #expect(!fm.fileExists(atPath: move.destination.path))
+        }
+        #expect(!fm.fileExists(atPath: root.appendingPathComponent("D1").path))
+        #expect(!fm.fileExists(atPath: root.appendingPathComponent("D2").path))
+    }
+
+    @Test(arguments: [TransferMode.copy, .move])
+    func ディスクが外れたら残りに触れずに止める(mode: TransferMode) throws {
+        let volumes = root.appendingPathComponent("Volumes")
+        let sd = volumes.appendingPathComponent("SD"), d = root.appendingPathComponent("D")
+        let moves = try (0..<4).map { i in
+            let from = sd.appendingPathComponent("\(i).jpg")
+            try write("photo\(i)", from)
+            return PlannedMove(source: from, destination: d.appendingPathComponent("x/\(i).jpg"),
+                               category: .jpg, relativeDir: "x")
+        }
+        var asked = 0
+        let (result, journal) = FileOrganizer(config: .default, mode: mode, volumesDirectory: volumes.path).execute(
+            plan: OrganizePlan(destRoot: d, moves: moves, skipped: []),
+            shouldStop: {
+                defer { asked += 1 }
+                if asked == 2 { try? fm.takeAway(sd) }
+                return false
+            }) { _, _ in }
+        #expect(result.lostVolume == "SD" && result.stoppedAfter == 2 && result.movedCount == 2)
+        #expect(result.errors.isEmpty && asked == 3)
+        #expect(journal.missingVolume(volumesDirectory: volumes.path) == "SD")
+        // つなぎ直せば、済んだ分を取り消せる
+        try fm.moveItem(at: sd.appendingPathExtension("gone"), to: sd)
+        #expect(journal.executeUndo(trash: fakeTrash).success == 2)
+        for (i, move) in moves.enumerated() {
+            #expect(text(move.source) == "photo\(i)" && text(move.destination) == nil)
+        }
+    }
+
+    // MARK: 別のディスクへの移動
+
+    @Test func 別のディスクへは隠しファイルを経て移す() throws {
+        try write("photo", src)
+        try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let before = try #require(BTimeUtils.origin(atPath: src.path))
+        #expect(try BTimeUtils.moveViaPartial(from: src, to: dest))
+        #expect(text(dest) == "photo" && text(src) == nil && noLeftovers())
+        #expect(BTimeUtils.origin(atPath: dest.path) == before)
+    }
+
+    @Test func 移す間に同名ファイルができたら元へ戻す() throws {
+        try write("photo", src)
+        try write("other", dest)
+        let before = BTimeUtils.origin(atPath: src.path)
+        #expect(try !BTimeUtils.moveViaPartial(from: src, to: dest))
+        #expect(text(dest) == "other" && text(src) == "photo" && noLeftovers())
+        #expect(BTimeUtils.origin(atPath: src.path) == before)
+    }
+
+    @Test func 移せなければ元のまま残す() throws {
+        try write("photo", src)
+        #expect(throws: (any Error).self) {  // 移動先のフォルダが無い
+            try BTimeUtils.moveViaPartial(from: src, to: dest)
+        }
+        #expect(text(src) == "photo" && text(dest) == nil && noLeftovers())
+    }
+
+    // MARK: 取り消した後の日時
+
+    private let born: Int64 = 1_600_000_000_987_654_321
+    private let changed: Int64 = 1_700_000_000_123_456_789
+
+    /// 移動し、移動先で端数が切り捨てられた状態を作る（ExFAT と同じ）。履歴ファイルから読み直した記録を返す
+    private func moveWithTruncatedTimes() throws -> Journal {
+        try write("photo", src)
+        setModified(changed, src)
+        try BTimeUtils.setBirthTime(atPath: src.path, to: timespec(tv_sec: 1_600_000_000, tv_nsec: 987_654_321))
+        let file = JournalFile(url: root.appendingPathComponent("log/operations.jsonl"))
+        let op = try file.begin()
+        _ = FileOrganizer(config: .default).execute(plan: plan(), record: { try file.append(op: op, action: $0) }) { _, _ in }
+        setModified(changed - changed % 10_000_000, dest)
+        try BTimeUtils.setBirthTime(atPath: dest.path, to: timespec(tv_sec: 1_600_000_000, tv_nsec: 0))
+        return try #require(file.latestLive()).journal
+    }
+
+    @Test func 移動の取り消しで日時の端数まで戻す() throws {
+        #expect(try moveWithTruncatedTimes().executeUndo(trash: fakeTrash).success == 1)
+        #expect(BTimeUtils.origin(atPath: src.path) == BTimeUtils.Origin(size: 5, modified: changed, birth: born))
+    }
+
+    @Test func 移動の後に編集した写真の更新日時は変えない() throws {
+        let journal = try moveWithTruncatedTimes()
+        let handle = try FileHandle(forWritingTo: dest)
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data("!".utf8))
+        try handle.close()
+        let edited = try #require(BTimeUtils.origin(atPath: dest.path)).modified
+        #expect(journal.executeUndo(trash: fakeTrash).success == 1)
+        #expect(BTimeUtils.origin(atPath: src.path) == BTimeUtils.Origin(size: 6, modified: edited, birth: born))
+    }
+
+    @Test func 日時の記録が無い古い履歴も取り消せる() throws {
+        try write("photo", dest)
+        let before = BTimeUtils.origin(atPath: dest.path)
+        var j = Journal()
+        j.recordMove(src: src.path, dest: dest.path)
+        #expect(j.executeUndo(trash: fakeTrash).success == 1 && text(src) == "photo")
+        #expect(BTimeUtils.origin(atPath: src.path) == before)
+    }
+
+    @Test func 止めた後にもう一度実行すると残りだけが進む() throws {
+        let plan = try stopPlan()
+        var asked = 0
+        let organizer = FileOrganizer(config: .default, mode: .copy)
+        _ = organizer.execute(plan: plan, shouldStop: { defer { asked += 1 }; return asked == 2 }) { _, _ in }
+        let (second, _) = organizer.execute(plan: plan) { _, _ in }
+        #expect(second.movedCount == 3 && second.skippedExisting.count == 2 && second.stoppedAfter == nil)
+    }
+
     @Test func 端数の切り捨てでない変化は編集とみなす() {
         let base: Int64 = 1_797_735_065_662_493_961
         let s = { BTimeUtils.Stamp(size: 5, modified: $0) }

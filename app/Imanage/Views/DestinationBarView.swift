@@ -54,7 +54,7 @@ struct DestinationMenu: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.bordered)
                 .controlSize(.small)
                 .popover(isPresented: $showMenu, arrowEdge: .bottom) {
                     menuContent
@@ -169,6 +169,8 @@ struct DestinationMenu: View {
             }
             .buttonStyle(.plain)
             .help(isDef ? String(localized: "既定を解除") : String(localized: "既定の出力先にする"))
+            .accessibilityLabel(String(format: isDef ? String(localized: "%@の既定を解除") : String(localized: "%@を既定にする"),
+                                       (path as NSString).lastPathComponent))
 
             // 削除
             Button {
@@ -178,6 +180,7 @@ struct DestinationMenu: View {
             }
             .buttonStyle(.plain)
             .help(String(localized: "お気に入りから削除"))
+            .accessibilityLabel(String(format: String(localized: "%@を外す"), (path as NSString).lastPathComponent))
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
@@ -196,7 +199,6 @@ struct DestinationMenu: View {
         Text(text)
             .font(.caption2)
             .foregroundStyle(.tertiary)
-            .textCase(.uppercase)
             .padding(.horizontal, 8)
             .padding(.top, 4)
             .padding(.bottom, 2)

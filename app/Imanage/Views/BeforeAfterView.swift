@@ -53,8 +53,10 @@ struct BeforeAfterView: View {
     }
 
     private var isCopy: Bool { settings.transferMode == .copy }
-    /// 移動した後の移動元は、もう中身が無い。コピーでは元の写真が残っているので薄くしない
-    private var isSourceRetired: Bool { didExecute && !isCopy }
+    /// 途中で止めた（移動先に見せているのは、処理した分だけ）
+    private var wasStopped: Bool { didExecute && store.lastResult?.stoppedAfter != nil }
+    /// 移動した後の移動元は、もう中身が無い。コピーや途中で止めたときは写真が残っているので薄くしない
+    private var isSourceRetired: Bool { didExecute && !isCopy && !wasStopped }
 
     // 実行後は移動元を無効化色、移動先をアクティブ色に切り替える
     private var sourcePanelFill: Color { isSourceRetired ? panelDisabled : panelActive }
@@ -172,6 +174,7 @@ struct BeforeAfterView: View {
                 }
                 .buttonStyle(.plain)
                 .help(String(localized: "この入力を削除"))
+                .accessibilityLabel(String(format: String(localized: "%@を外す"), unit.rootURL.lastPathComponent))
             }
         }
         .padding(.horizontal, 8)
@@ -216,6 +219,7 @@ struct BeforeAfterView: View {
                 }
                 .buttonStyle(.plain)
                 .help(String(localized: "この入力を削除"))
+                .accessibilityLabel(String(format: String(localized: "%@を外す"), unit.rootURL.lastPathComponent))
             }
         }
     }
@@ -276,6 +280,13 @@ struct BeforeAfterView: View {
     }
 
     private var destTitle: String {
+        if wasStopped {
+            return isCopy ? String(localized: "コピー先（途中まで）") : String(localized: "移動先（途中まで）")
+        }
+        return finishedOrPlannedTitle
+    }
+
+    private var finishedOrPlannedTitle: String {
         switch (isCopy, didExecute) {
         case (false, false): String(localized: "移動先")
         case (false, true):  String(localized: "移動先（完了）")
@@ -290,7 +301,7 @@ struct BeforeAfterView: View {
         VStack(alignment: .leading, spacing: 6) {
             panelHeader(
                 destTitle,
-                systemImage: didExecute ? "checkmark.circle" : "folder.badge.gearshape",
+                systemImage: wasStopped ? "stop.circle" : didExecute ? "checkmark.circle" : "folder.badge.gearshape",
                 count: destTotal)
             expandButtons(destExpansion)
 
@@ -422,6 +433,7 @@ struct BeforeAfterView: View {
             }
             .buttonStyle(.plain)
             .help(String(localized: "Finder で表示"))
+            .accessibilityLabel(String(format: String(localized: "%@を Finder で表示"), item.url.lastPathComponent))
         }
         .padding(.vertical, 3)
     }

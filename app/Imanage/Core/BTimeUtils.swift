@@ -50,15 +50,58 @@ enum BTimeUtils {
     /// to はフルパス（ファイル名込み）。親ディレクトリは存在する前提。
     /// to に同名ファイルが存在する場合は何もせず false を返す。
     /// 失敗時は throw する。
+    ///
+    /// 同じボリュームの中では名前を変えるだけ。別のボリュームへは中身を書き写すことになるので、
+    /// moveViaPartial で、途中で止まっても書きかけの写真が正しい名前で残らないようにする。
     @discardableResult
     static func safeMove(from src: URL, to dest: URL) throws -> Bool {
         // 移動先に同名ファイルが存在する場合はスキップ
         guard !FileManager.default.fileExists(atPath: dest.path) else {
             return false
         }
+        if isOnAnotherVolume(src, from: dest.deletingLastPathComponent()) {
+            return try moveViaPartial(from: src, to: dest)
+        }
+        try moveKeepingBirthTime(from: src, to: dest)
+        return true
+    }
 
+    /// 隠しファイルの名前で移し切ってから、正式な名前に変える。
+    /// 途中でディスクが外れたり終了したりしても、元の写真はそのまま残り、
+    /// 移動先に正しい名前の壊れた写真（次の実行で「同名ファイルあり」とスキップされる）はできない。
+    static func moveViaPartial(from src: URL, to dest: URL) throws -> Bool {
+        let partial = partialURL(for: dest)
+        do {
+            try moveKeepingBirthTime(from: src, to: partial)
+        } catch {
+            discard(partial)
+            throw error
+        }
+        // ここから先は、写真は隠しファイルの名前の 1 つだけ。名前を変えられなければ必ず元の場所へ戻す
+        do {
+            if try renameWithoutReplacing(partial, to: dest) { return true }
+        } catch {
+            try putBack(partial, to: src)
+            throw error
+        }
+        try putBack(partial, to: src)
+        return false
+    }
+
+    /// 戻せなければ、写真がどこにあるかを伝える
+    private static func putBack(_ partial: URL, to src: URL) throws {
+        do {
+            try moveKeepingBirthTime(from: partial, to: src)
+        } catch {
+            log.error("移動の途中の写真を元の場所へ戻せませんでした: \(partial.path, privacy: .public) — \(error.localizedDescription, privacy: .public)")
+            throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteUnknownError, userInfo: [
+                NSLocalizedDescriptionKey: String(localized: "移動を終えられませんでした。写真は隠しファイルとして残っています: \(partial.path)"),
+                NSUnderlyingErrorKey: error])
+        }
+    }
+
+    private static func moveKeepingBirthTime(from src: URL, to dest: URL) throws {
         let btime = getBirthTime(atPath: src.path)
-
         try FileManager.default.moveItem(at: src, to: dest)
 
         // 移動後に btime を復元する。同一ボリューム内の move では元々保たれるため
@@ -72,7 +115,75 @@ enum BTimeUtils {
                 log.error("btime を復元できませんでした: \(dest.path, privacy: .public) — \(error.localizedDescription, privacy: .public)")
             }
         }
-        return true
+    }
+
+    /// 調べられないときは false（moveItem に任せ、失敗の理由もそこから受け取る）
+    private static func isOnAnotherVolume(_ file: URL, from directory: URL) -> Bool {
+        var a = stat(), b = stat()
+        guard lstat(file.path, &a) == 0, stat(directory.path, &b) == 0 else { return false }
+        return a.st_dev != b.st_dev
+    }
+
+    /// 書き終わるまで使う、隠しファイルの名前
+    private static func partialURL(for dest: URL) -> URL {
+        dest.deletingLastPathComponent().appendingPathComponent(".imanage-\(UUID().uuidString).partial")
+    }
+
+    // MARK: - 移動を取り消したときの日時
+
+    /// 動かす前の大きさ・更新日時・作成日時
+    struct Origin: Sendable, Equatable {
+        let size: Int64
+        let modified: Int64
+        /// 作成日時（1970 年からのナノ秒）
+        let birth: Int64
+    }
+
+    /// リンクなど、ふつうのファイルでないものは nil（日時の書き直しをしない）
+    static func origin(atPath path: String) -> Origin? {
+        var st = stat()
+        guard lstat(path, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG else { return nil }
+        return Origin(size: Int64(st.st_size), modified: nanoseconds(st.st_mtimespec),
+                      birth: nanoseconds(st.st_birthtimespec))
+    }
+
+    /// 元の場所へ戻した写真の日時を、動かす前の値に揃える。
+    /// ExFAT などを経由すると、日時の細かい端数が切り捨てられて戻ってくるため。
+    /// 移動した後に編集された写真の更新日時は変えない。
+    static func restoreTimes(atPath path: String, to origin: Origin) {
+        guard let now = self.origin(atPath: path), now != origin else { return }
+        let isUntouched = Stamp(size: now.size, modified: now.modified)
+            .matches(size: origin.size, modified: origin.modified)
+        do {
+            try withoutLock(atPath: path) {
+                // 更新日時を先に直す（作成日時より前の更新日時を入れると、作成日時も変わるため）
+                if isUntouched, now.modified != origin.modified {
+                    let times = [timespec(tv_sec: 0, tv_nsec: Int(UTIME_OMIT)), time(origin.modified)]
+                    guard utimensat(AT_FDCWD, path, times, 0) == 0 else { throw posixError() }
+                }
+                guard let birth = self.origin(atPath: path)?.birth, birth != origin.birth else { return }
+                if isUntouched || Stamp.isTruncated(now.birth, of: origin.birth) {
+                    try setBirthTime(atPath: path, to: time(origin.birth))
+                }
+            }
+        } catch {
+            log.error("日時を元と揃えられませんでした: \(path, privacy: .public) — \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    private static func nanoseconds(_ t: timespec) -> Int64 {
+        Int64(t.tv_sec) * 1_000_000_000 + Int64(t.tv_nsec)
+    }
+
+    private static func time(_ ns: Int64) -> timespec {
+        let (q, r) = ns.quotientAndRemainder(dividingBy: 1_000_000_000)
+        return r < 0 ? timespec(tv_sec: Int(q - 1), tv_nsec: Int(r + 1_000_000_000))
+                     : timespec(tv_sec: Int(q), tv_nsec: Int(r))
+    }
+
+    private static func posixError() -> NSError {
+        NSError(domain: NSPOSIXErrorDomain, code: Int(errno),
+                userInfo: [NSLocalizedDescriptionKey: String(cString: strerror(errno))])
     }
 
     // MARK: - btime 保持コピー
@@ -97,8 +208,7 @@ enum BTimeUtils {
         }
 
         let btime = getBirthTime(atPath: original.path)
-        let partial = dest.deletingLastPathComponent()
-            .appendingPathComponent(".imanage-\(UUID().uuidString).partial")
+        let partial = partialURL(for: dest)
         do {
             try fm.copyItem(at: original, to: partial)
 
@@ -144,7 +254,10 @@ enum BTimeUtils {
     /// 書きかけのファイルを片付ける。ポリシー: removeItem 禁止。必ずゴミ箱へ送る。
     private static func discard(_ partial: URL) {
         guard FileManager.default.fileExists(atPath: partial.path) else { return }
-        try? FileManager.default.trashItem(at: partial, resultingItemURL: nil)
+        // 元の写真がロックされていると書きかけにもロックが付き、そのままではゴミ箱へ送れない
+        try? withoutLock(atPath: partial.path) {
+            try FileManager.default.trashItem(at: partial, resultingItemURL: nil)
+        }
     }
 
     /// ロックを外した状態で body を行う。失敗したらロックを戻す。
@@ -180,8 +293,12 @@ enum BTimeUtils {
         /// 切り捨てた値とちょうど一致するときも同じとみなす。編集すると時刻は進むので、編集とは取り違えない。
         func matches(size: Int64, modified: Int64) -> Bool {
             guard self.size == size else { return false }
-            return abs(self.modified - modified) < 1_000_000
-                || [10_000_000, 1_000_000_000, 2_000_000_000].contains { modified - modified % $0 == self.modified }
+            return abs(self.modified - modified) < 1_000_000 || Self.isTruncated(self.modified, of: modified)
+        }
+
+        /// value が、original の端数を切り捨てた値か
+        static func isTruncated(_ value: Int64, of original: Int64) -> Bool {
+            [10_000_000, 1_000_000_000, 2_000_000_000].contains { original - original % $0 == value }
         }
     }
 

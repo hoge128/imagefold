@@ -153,6 +153,18 @@ struct OrganizePlan: Sendable, Equatable {
     var destRoots: [URL] { sections.map(\.destRoot) }
     var moves: [PlannedMove] { sections.flatMap(\.moves) }
     var isEmpty: Bool { moveCount == 0 }
+
+    /// 実行する順で、先頭から count 件だけの計画（途中で止めたとき、処理した分だけを見せるため）
+    func prefix(_ count: Int) -> OrganizePlan {
+        var rest = count
+        var kept: [PlanSection] = []
+        for section in sections where rest > 0 {
+            let moves = Array(section.moves.prefix(rest))
+            rest -= moves.count
+            if !moves.isEmpty { kept.append(PlanSection(destRoot: section.destRoot, moves: moves)) }
+        }
+        return OrganizePlan(sections: kept, skipped: skipped)
+    }
 }
 
 /// 振り分けられなかった写真と、その理由
@@ -171,4 +183,9 @@ struct OrganizeResult: Sendable {
     var errors: [OrganizeError] = []
     /// 空き容量が足りず、途中で止めた
     var ranOutOfSpace = false
+    /// 「止める」やディスクが外れたために途中で止めたとき、それまでに処理した件数（スキップとエラーも含む）。
+    /// 最後まで進めば nil
+    var stoppedAfter: Int?
+    /// 途中で外れたディスクの名前
+    var lostVolume: String?
 }

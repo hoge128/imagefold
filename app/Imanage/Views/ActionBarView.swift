@@ -9,6 +9,14 @@ struct ActionBarView: View {
     /// 直前の実行で振り分けられなかった写真
     private var errors: [OrganizeError] { store.lastResult?.errors ?? [] }
 
+    private var wasStopped: Bool { store.lastResult?.stoppedAfter != nil }
+
+    private var messageColor: Color {
+        guard store.didExecute else { return .secondary }
+        if !errors.isEmpty || store.lastResult?.lostVolume != nil { return .orange }
+        return wasStopped ? .primary : .green
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             if store.isExecuting {
@@ -18,10 +26,12 @@ struct ActionBarView: View {
                 Text(verbatim: "\(store.progressDone) / \(store.progressTotal)")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
+                    .fixedSize()
+                if store.isOrganizing { stopButton }
             } else if let message = store.statusMessage {
                 Text(message)
                     .font(.callout)
-                    .foregroundStyle(!store.didExecute ? Color.secondary : errors.isEmpty ? .green : .orange)
+                    .foregroundStyle(messageColor)
                     .lineLimit(2)
                     .help(message)
                 if !errors.isEmpty {
@@ -72,7 +82,22 @@ struct ActionBarView: View {
             }
         }
         .padding(12)
-        .background(.bar)
+    }
+
+    // MARK: - 止めるボタン
+
+    /// 進捗の横に置く。実行ボタンと同じ場所に出すと、ダブルクリックしただけで止まってしまう。
+    private var stopButton: some View {
+        Button {
+            store.stop()
+        } label: {
+            Label(store.isStopping ? String(localized: "止めています…") : String(localized: "止める"),
+                  systemImage: "stop.fill")
+        }
+        .keyboardShortcut(.cancelAction)
+        .disabled(!store.canStop)
+        .fixedSize()
+        .help(String(localized: "残りをやめます。済んだ分はそのまま残り、後から元に戻せます"))
     }
 
     // MARK: - 実行ボタン

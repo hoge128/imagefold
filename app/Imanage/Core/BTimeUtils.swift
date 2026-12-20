@@ -88,11 +88,19 @@ enum BTimeUtils {
         let fm = FileManager.default
         guard !fm.fileExists(atPath: dest.path) else { return false }
 
-        let btime = getBirthTime(atPath: src.path)
+        // リンクをそのまま写すと、コピー先では開けないことがある。リンク先の写真の中身をコピーする
+        let isLink = (try? fm.destinationOfSymbolicLink(atPath: src.path)) != nil
+        let original = isLink ? src.resolvingSymlinksInPath() : src
+        // リンク先が無い（または写真のファイルでない）リンクは、コピーできたことにしない
+        if isLink, stamp(atPath: src.path) == nil {
+            throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: src.path])
+        }
+
+        let btime = getBirthTime(atPath: original.path)
         let partial = dest.deletingLastPathComponent()
             .appendingPathComponent(".imanage-\(UUID().uuidString).partial")
         do {
-            try fm.copyItem(at: src, to: partial)
+            try fm.copyItem(at: original, to: partial)
 
             // ロックされたファイルは改名も日時の変更もできないので、コピーの方だけ一度外す
             let locked = lockFlags(atPath: partial.path)
@@ -166,9 +174,14 @@ enum BTimeUtils {
         /// 更新日時（1970 年からのナノ秒）
         let modified: Int64
 
-        /// ネットワーク上のディスクでは時刻の細かい桁が後から丸められるので、1 ミリ秒未満の差は同じとみなす
+        /// 記録した大きさ・更新日時と同じか。
+        /// ネットワーク上のディスクでは時刻の細かい桁が後から丸められるので、1 ミリ秒未満の差は同じとみなす。
+        /// 別の形式のディスクを経由すると端数が切り捨てられる（ExFAT は 10 ミリ秒、HFS+ は 1 秒、FAT は 2 秒単位）ので、
+        /// 切り捨てた値とちょうど一致するときも同じとみなす。編集すると時刻は進むので、編集とは取り違えない。
         func matches(size: Int64, modified: Int64) -> Bool {
-            self.size == size && abs(self.modified - modified) < 1_000_000
+            guard self.size == size else { return false }
+            return abs(self.modified - modified) < 1_000_000
+                || [10_000_000, 1_000_000_000, 2_000_000_000].contains { modified - modified % $0 == self.modified }
         }
     }
 

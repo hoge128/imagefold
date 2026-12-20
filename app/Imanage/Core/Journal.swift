@@ -219,6 +219,21 @@ struct Journal: Sendable {
         }
     }
 
+    /// この操作で使ったディスクのうち、いま外れているものの名前。
+    /// 外れたまま取り消すと、何も戻らないのに「取り消し済み」になり、つなぎ直しても戻せなくなる。
+    func missingVolume(volumesDirectory: String = "/Volumes") -> String? {
+        var seen = Set<String>()
+        for path in actions.flatMap({ [$0.src, $0.dest, $0.path] }).compactMap({ $0 })
+        where path.hasPrefix(volumesDirectory + "/") {
+            let name = String(path.dropFirst(volumesDirectory.count + 1).prefix { $0 != "/" })
+            guard !name.isEmpty, seen.insert(name).inserted else { continue }
+            var st = stat()
+            // 権限が無くて調べられないだけのものは、外れているとはみなさない
+            if stat(volumesDirectory + "/" + name, &st) != 0, errno == ENOENT { return name }
+        }
+        return nil
+    }
+
     /// コピーの出力先のルート（重複なし）。取り消しでゴミ箱へ送るための書き込み権限が要る
     var copyRoots: [URL] {
         var seen = Set<String>()

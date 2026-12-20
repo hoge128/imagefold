@@ -104,6 +104,8 @@ import Testing
         try fm.takeAway(src)  // 元が途中で無くなった
         let (result, journal) = copy()
         #expect(result.errors.count == 1 && result.movedCount == 0)
+        // どの写真が、なぜ失敗したかを残す
+        #expect(result.errors.first?.file == src && result.errors.first?.reason.isEmpty == false)
         #expect(!journal.actions.contains { $0.type == "copy" })
         #expect(noLeftovers())
     }
@@ -162,6 +164,70 @@ import Testing
         var j = Journal()
         j.append(Journal.Action(type: "copy", src: src.path, dest: dest.path, path: nil))
         #expect(j.executeUndo(trash: fakeTrash).keptCopies == 1)
+    }
+
+    @Test func 実行と取り消しを繰り返しても同じ結果になる() throws {
+        try write("photo", src)
+        for _ in 0..<3 {
+            let (r, journal) = copy()
+            #expect(r.movedCount == 1 && r.errors.isEmpty && text(dest) == "photo")
+            #expect(journal.executeUndo(trash: fakeTrash).trashedCopies == 1)
+            #expect(text(src) == "photo" && !fm.fileExists(atPath: root.appendingPathComponent("D").path))
+        }
+    }
+
+    @Test func リンクはリンク先の写真をコピーする() throws {
+        try write("photo", root.appendingPathComponent("S/real.jpg"))
+        try fm.createSymbolicLink(atPath: src.path, withDestinationPath: "real.jpg")
+        let (r, journal) = copy()
+        #expect(r.movedCount == 1 && text(dest) == "photo")
+        #expect(try fm.attributesOfItem(atPath: dest.path)[.type] as? FileAttributeType == .typeRegular)
+        #expect(journal.executeUndo(trash: fakeTrash).trashedCopies == 1)
+        #expect(text(src) == "photo")
+    }
+
+    @Test func リンク先が無ければ失敗として知らせる() throws {
+        try write("other", root.appendingPathComponent("S/other.jpg"))
+        try fm.createSymbolicLink(atPath: src.path, withDestinationPath: "nothing.jpg")
+        let (r, _) = copy()
+        #expect(r.movedCount == 0 && r.errors.count == 1 && noLeftovers())
+        #expect(!fm.fileExists(atPath: dest.path))
+    }
+
+    @Test(arguments: [10_000_000, 1_000_000_000, 2_000_000_000] as [Int64])
+    func 別の形式のディスクで時刻の端数が落ちても取り消せる(unit: Int64) throws {
+        try write("photo", src)
+        let (_, journal) = copy()
+        // 別のディスクへ移して戻したときのように、元の更新日時の端数を切り捨てる
+        let modified = try #require(BTimeUtils.stamp(atPath: src.path)).modified
+        setModified(modified - modified % unit, src)
+        let r = journal.executeUndo(trash: fakeTrash)
+        #expect(r.trashedCopies == 1 && r.keptCopies == 0 && text(src) == "photo")
+    }
+
+    @Test func 端数の切り捨てでない変化は編集とみなす() {
+        let base: Int64 = 1_797_735_065_662_493_961
+        let s = { BTimeUtils.Stamp(size: 5, modified: $0) }
+        #expect(s(base).matches(size: 5, modified: base))
+        #expect(s(1_797_735_065_660_000_000).matches(size: 5, modified: base))
+        #expect(!s(base + 10_000_000).matches(size: 5, modified: base))
+        #expect(!s(base - 500_000_000).matches(size: 5, modified: base))
+        #expect(!s(base).matches(size: 6, modified: base))
+    }
+
+    @Test func 外れているディスクを見つける() throws {
+        let volumes = root.appendingPathComponent("Volumes").path
+        try fm.createDirectory(atPath: volumes + "/SD", withIntermediateDirectories: true)
+        var j = Journal()
+        j.recordMove(src: volumes + "/SD/a.jpg", dest: "/Users/u/a.jpg")
+        #expect(j.missingVolume(volumesDirectory: volumes) == nil)
+        j.recordMove(src: volumes + "/SD/b.jpg", dest: volumes + "/Backup/b.jpg")
+        #expect(j.missingVolume(volumesDirectory: volumes) == "Backup")
+    }
+
+    private func setModified(_ ns: Int64, _ url: URL) {
+        let t = timespec(tv_sec: Int(ns / 1_000_000_000), tv_nsec: Int(ns % 1_000_000_000))
+        #expect(utimensat(AT_FDCWD, url.path, [t, t], 0) == 0)
     }
 
     @Test func 同じAPFSの中なら空き容量は問わない() throws {

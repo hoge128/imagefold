@@ -23,7 +23,7 @@ struct FileOrganizer: Sendable {
         let total   = plan.moveCount
 
         let stopMessage = { (error: Error) in
-            String(localized: "操作の記録を書けないため中止しました: \(error.localizedDescription)")
+            OrganizeError(file: nil, reason: String(localized: "操作の記録を書けないため中止しました: \(error.localizedDescription)"))
         }
         // 移動ごとに、その移動が属する出力先のルートを使う（出力先は複数ありうる）
         let steps = plan.sections.flatMap { section in section.moves.map { (section.destRoot, $0) } }
@@ -41,7 +41,9 @@ struct FileOrganizer: Sendable {
                     attributes: nil
                 )
             } catch {
-                result.errors.append(String(localized: "ディレクトリ作成失敗: \(destDir.path): \(error.localizedDescription)"))
+                result.errors.append(OrganizeError(
+                    file: move.source,
+                    reason: String(localized: "ディレクトリ作成失敗: \(destDir.path): \(error.localizedDescription)")))
                 progress(index + 1, total)
                 continue
             }
@@ -63,9 +65,7 @@ struct FileOrganizer: Sendable {
                 case .copy: try BTimeUtils.safeCopy(from: move.source, to: move.destination)
                 }
             } catch {
-                result.errors.append(mode == .copy
-                    ? String(localized: "コピー失敗: \(move.source.path): \(error.localizedDescription)")
-                    : String(localized: "移動失敗: \(move.source.path): \(error.localizedDescription)"))
+                result.errors.append(OrganizeError(file: move.source, reason: error.localizedDescription))
                 progress(index + 1, total)
                 // 空きがなければ残りも失敗するだけなので、そこで止める
                 if Self.isOutOfSpace(error) {

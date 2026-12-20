@@ -33,6 +33,17 @@ struct ContentView: View {
             FileDropTarget(location: $dropLocation) { store.handleDrop($0) }
         }
         .overlay { ScanProgressView() }
+        .alert(String(format: String(localized: "ディスク「%@」がつながっていません"), store.blockedUndo?.volume ?? ""),
+               isPresented: Binding(get: { store.blockedUndo != nil },
+                                    set: { if !$0 { store.blockedUndo = nil } }),
+               presenting: store.blockedUndo) { blocked in
+            Button(String(localized: "閉じる"), role: .cancel) {}
+            Button(String(localized: "この操作をとばす"), role: .destructive) {
+                store.skipBlockedUndo(blocked)
+            }
+        } message: { _ in
+            Text("つないでから、もう一度「元に戻す」を押してください。\n\nもうつながない場合は、この操作をとばすと、それより前の操作を取り消せます。とばした操作は、後から取り消せません。")
+        }
         // 階層・出力先が変わったらプレビューを再計算（EXIF は再読込しない）
         .onChange(of: settings.hierarchy) { _, _ in store.recomputePlan() }
         .onChange(of: settings.destinationMode) { _, _ in store.recomputePlan() }

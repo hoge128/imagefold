@@ -6,10 +6,10 @@ struct ActionBarView: View {
     @Environment(SettingsStore.self) private var settings
 
     private var isCopy: Bool { settings.transferMode == .copy }
+    /// 直前の実行で振り分けられなかった写真
+    private var errors: [OrganizeError] { store.lastResult?.errors ?? [] }
 
     var body: some View {
-        @Bindable var settings = settings
-
         HStack(spacing: 12) {
             if store.isExecuting {
                 ProgressView(value: Double(store.progressDone),
@@ -21,9 +21,12 @@ struct ActionBarView: View {
             } else if let message = store.statusMessage {
                 Text(message)
                     .font(.callout)
-                    .foregroundStyle(store.didExecute ? .green : .secondary)
+                    .foregroundStyle(!store.didExecute ? Color.secondary : errors.isEmpty ? .green : .orange)
                     .lineLimit(2)
                     .help(message)
+                if !errors.isEmpty {
+                    ErrorListButton(errors: errors)
+                }
             }
 
             Spacer()
@@ -59,34 +62,160 @@ struct ActionBarView: View {
                 .help(String(localized: "直前の振り分け操作を取り消します"))
 
                 if store.plan != nil {
-                    Picker(String(localized: "振り分け方"), selection: $settings.transferMode) {
-                        Text("移動").tag(TransferMode.move)
-                        Text("コピー").tag(TransferMode.copy)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
-                    .disabled(store.isExecuting)
-                    .help(String(localized: "移動: 写真を出力先へ移します\nコピー: 元の写真を残して、出力先に複製します"))
-
                     Button(String(localized: "クリア")) {
                         store.reset()
                     }
                     .disabled(store.isExecuting)
 
-                    Button {
-                        store.execute()
-                    } label: {
-                        Label(isCopy ? String(localized: "コピーを実行") : String(localized: "振り分けを実行"),
-                              systemImage: isCopy ? "plus.square.on.square" : "play.fill")
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(store.isExecuting || store.isScanning || store.plan?.isEmpty != false)
+                    executeButton
                 }
             }
         }
         .padding(12)
         .background(.bar)
+    }
+
+    // MARK: - 実行ボタン
+
+    /// 左側を押すと実行、▾ を押すと移動とコピーを選ぶ。選ぶだけでは実行せず、ボタンの名前が変わる。
+    /// Menu(primaryAction:) は macOS では borderedProminent や tint を無視して灰色になるため、2 つのボタンをつなげて作る。
+    private var executeButton: some View {
+        HStack(spacing: 1) {
+            Button {
+                store.execute()
+            } label: {
+                Label(isCopy ? String(localized: "コピーを実行") : String(localized: "移動を実行"),
+                      systemImage: isCopy ? "plus.square.on.square" : "play.fill")
+            }
+            .buttonStyle(SplitButtonStyle(part: .action))
+            .keyboardShortcut(.defaultAction)
+
+            Menu {
+                modeItem(.move, title: String(localized: "移動"),
+                         detail: String(localized: "写真を移動先へ移します"))
+                modeItem(.copy, title: String(localized: "コピー（複製）"),
+                         detail: String(localized: "元の写真を残して、同じものを作ります"))
+            } label: {
+                Label(String(localized: "移動とコピーを切り替える"), systemImage: "chevron.down")
+                    .labelStyle(.iconOnly)
+                    .font(.system(size: 10, weight: .bold))
+            }
+            .menuStyle(.button)
+            .buttonStyle(SplitButtonStyle(part: .menu))
+            .menuIndicator(.hidden)
+            // メニューの中身は一度作られると更新されず、チェック印が前の選択のまま残る。選び直すたびに作り直す。
+            .id(settings.transferMode)
+            .help(String(localized: "移動とコピーを切り替える"))
+        }
+        .fixedSize()
+        .disabled(store.isExecuting || store.isScanning || store.plan?.isEmpty != false)
+    }
+
+    private func modeItem(_ mode: TransferMode, title: String, detail: String) -> some View {
+        // Toggle にすると、選んでいる方にチェック印が付く
+        Toggle(isOn: Binding(get: { settings.transferMode == mode },
+                             set: { _ in settings.transferMode = mode })) {
+            Text(title)
+            Text(detail)
+        }
+    }
+}
+
+// MARK: - ErrorListButton
+
+/// 振り分けられなかった写真の名前と理由を一覧で見せるボタン
+private struct ErrorListButton: View {
+    let errors: [OrganizeError]
+    @State private var isShown = false
+
+    var body: some View {
+        Button(String(localized: "エラーの内容を見る")) { isShown = true }
+            .fixedSize()
+            .popover(isPresented: $isShown, arrowEdge: .top) {
+                ErrorListView(errors: errors)
+            }
+    }
+}
+
+private struct ErrorListView: View {
+    let errors: [OrganizeError]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Label(String(localized: "振り分けられなかった写真"), systemImage: "exclamationmark.triangle")
+                    .font(.headline)
+                Text(String(format: String(localized: "%d 件"), errors.count))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            Text("imanage は、これらの写真を動かしていません。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 8) {
+                    ForEach(Array(errors.enumerated()), id: \.offset) { _, error in
+                        row(error)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxHeight: 300)
+        }
+        .padding(12)
+        .frame(width: 460)
+    }
+
+    private func row(_ error: OrganizeError) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            if let file = error.file {
+                Text(file.lastPathComponent)
+                    .font(.callout.monospaced())
+                Text(file.deletingLastPathComponent().path)
+                    .font(.caption2.monospaced())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.head)
+            }
+            Text(error.reason)
+                .font(.caption)
+                .foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .textSelection(.enabled)
+    }
+}
+
+// MARK: - SplitButtonStyle
+
+/// 「実行 | ▾」をひとつながりの青いボタンに見せる。大きさと色は標準の borderedProminent に合わせる。
+private struct SplitButtonStyle: ButtonStyle {
+    enum Part { case action, menu }
+    let part: Part
+
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.appearsActive) private var appearsActive
+
+    private static let radius: CGFloat = 6
+
+    private var shape: UnevenRoundedRectangle {
+        let left = part == .action ? Self.radius : 0
+        let right = part == .menu ? Self.radius : 0
+        return UnevenRoundedRectangle(topLeadingRadius: left, bottomLeadingRadius: left,
+                                      bottomTrailingRadius: right, topTrailingRadius: right)
+    }
+
+    func makeBody(configuration: Configuration) -> some View {
+        // 標準のボタンと同じく、使えないときとウィンドウが奥にあるときは灰色にする
+        let isProminent = isEnabled && appearsActive
+        configuration.label
+            .padding(.horizontal, part == .action ? 12 : 8)
+            .frame(height: 24)
+            .foregroundStyle(isProminent ? AnyShapeStyle(.white)
+                                         : AnyShapeStyle(isEnabled ? .primary : .tertiary))
+            .background(isProminent ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary), in: shape)
+            .overlay { shape.fill(.black.opacity(configuration.isPressed ? 0.15 : 0)) }
+            .contentShape(shape)
     }
 }

@@ -155,13 +155,20 @@ struct OrganizePlan: Sendable, Equatable {
     var isEmpty: Bool { moveCount == 0 }
 }
 
+/// 振り分けられなかった写真と、その理由
+struct OrganizeError: Sendable, Equatable {
+    /// 失敗した写真。特定の写真によらない失敗（操作の記録を書けないなど）では nil
+    let file: URL?
+    let reason: String
+}
+
 /// 実行結果
 struct OrganizeResult: Sendable {
     /// 移動（コピーのときはコピー）した件数
     var movedCount: Int = 0
     /// 移動先に同名ファイルが存在してスキップしたファイル
     var skippedExisting: [URL] = []
-    var errors: [String] = []
+    var errors: [OrganizeError] = []
     /// 空き容量が足りず、途中で止めた
     var ranOutOfSpace = false
 }

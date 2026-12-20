@@ -51,6 +51,14 @@ final class OrganizeStore {
     private(set) var progressTotal = 0
     private(set) var statusMessage: String?
 
+    /// 使ったディスクが外れているため、取り消せない操作
+    struct BlockedUndo: Equatable {
+        let operationID: String
+        let volume: String
+    }
+    /// nil でない間、つなぐか、とばすかを尋ねる
+    var blockedUndo: BlockedUndo?
+
     /// 入力ユニット（N:1）。各ユニット = 1 回のドロップ。
     /// EXIF スキャン結果を保持するため、階層・出力先変更時は再読込せず再計算できる。
     private(set) var inputUnits: [InputUnit] = []
@@ -418,6 +426,19 @@ final class OrganizeStore {
 
     // MARK: - Undo
 
+    /// 外れたディスクをもうつながないとき、その操作をとばして、それより前の操作を取り消せるようにする。
+    /// 写真には触れない。
+    func skipBlockedUndo(_ blocked: BlockedUndo) {
+        blockedUndo = nil
+        guard !isExecuting, JournalFile.shared.latestLive()?.id == blocked.operationID else { return }
+        do {
+            try JournalFile.shared.markUndone(op: blocked.operationID)
+            statusMessage = String(localized: "操作を 1 つとばしました。写真は動かしていません")
+        } catch {
+            statusMessage = String(localized: "操作の記録を書けないため、とばせませんでした")
+        }
+    }
+
     func undo() {
         guard !isExecuting else { return }
 
@@ -427,6 +448,12 @@ final class OrganizeStore {
             return
         }
         let journal = operation.journal
+
+        if let volume = journal.missingVolume() {
+            statusMessage = String(format: String(localized: "ディスク「%@」がつながっていないため、取り消せません。つないでから、もう一度お試しください"), volume)
+            blockedUndo = BlockedUndo(operationID: operation.id, volume: volume)
+            return
+        }
 
         // 書き戻し先の親フォルダに権限がないと移動が失敗する。fixed モードで
         // ファイル単体をドロップした場合など、元の場所の権限を持っていないことがある。

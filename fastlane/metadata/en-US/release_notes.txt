@@ -1,2 +1,9 @@
-• Fixed the drag image appearing stuck on screen when dropping a large number of photos
-• A progress bar and count now appear while EXIF is being read
+• You can now copy photos instead of moving them. Choose Move or Copy from the arrow on the run button; your originals stay where they are
+• You can stop a move or copy partway. Photos already filed can be put back with Undo
+• Show All Fields lists every field you can use in your folder hierarchy
+• Photos that could not be filed are now listed with the reason
+• Fixed an issue that could leave a damaged photo behind if a disk was disconnected or the app quit partway
+• Fixed an issue where Undo could move photos you added to a folder afterward to the Trash
+• Fixed an issue where a RAW file could be filed using details from a photo with the same name in another folder
+• Fixed a crash when reading certain photos
+• Improved handling of large numbers of photos and multiple folders

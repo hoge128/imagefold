@@ -4,9 +4,11 @@ After a shoot, sorting hundreds of images off the card into folders by date and 
 
 ■ What it does
 
-• Drop it, see it — Drop in files or folders and the resulting folder tree appears immediately as a preview. Not a single photo moves until you press Organize.
+• Drop it, see it — Drop in files or folders and the resulting folder tree appears immediately as a preview. Not a single photo moves until you press the Move or Copy button.
 
 • Build any hierarchy — Drag 24 fields — maker, model, capture date, lens, F-number, ISO, rating and more — into any order you like. Save the orders you use often as presets and recall them in one click.
+
+• Move or copy — Move your photos, or copy them and leave the originals where they are. You can stop partway, too.
 
 • Always undoable — Every run is journaled, so a single Command-Z puts everything back where it was.
 

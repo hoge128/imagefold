@@ -28,7 +28,33 @@ func installStopHandler() {
 
 // MARK: 出力
 
-func note(_ text: String) { FileHandle.standardError.write(Data((text + "\n").utf8)) }
+/// 端末への指示になりうる文字（制御文字と、文字の向きを変える文字）か。
+/// ファイル名や写真のカメラ名は他人が自由に付けられるので、そのまま表示しない
+func isUnsafe(_ c: Unicode.Scalar) -> Bool {
+    c.properties.generalCategory == .control || c.properties.isBidiControl || ["\u{2028}", "\u{2029}"].contains(c)
+}
+
+/// パスなどを、端末に出してよい形にする
+func shown(_ text: String, keepsNewlines: Bool = false) -> String {
+    var out = String.UnicodeScalarView()
+    for c in text.unicodeScalars {
+        if isUnsafe(c), !(keepsNewlines && c == "\n") {
+            out.append(contentsOf: "\\u{\(String(c.value, radix: 16))}".unicodeScalars)
+        } else { out.append(c) }
+    }
+    return String(out)
+}
+
+/// JSON では、読み戻すと元のパスになる書き方（\uXXXX）にする。改行は整形のためのものだけ
+func shownJSON(_ data: Data) -> String {
+    var out = String.UnicodeScalarView()
+    for c in String(decoding: data, as: UTF8.self).unicodeScalars {
+        if isUnsafe(c), c != "\n" { out.append(contentsOf: String(format: "\\u%04x", c.value).unicodeScalars) } else { out.append(c) }
+    }
+    return String(out)
+}
+
+func note(_ text: String) { FileHandle.standardError.write(Data((shown(text, keepsNewlines: true) + "\n").utf8)) }
 
 func finish(_ code: Int32, _ message: String, json: Bool, status: String, _ extra: [String: Any] = [:]) -> Never {
     if json {
@@ -36,9 +62,9 @@ func finish(_ code: Int32, _ message: String, json: Bool, status: String, _ extr
         d["status"] = status
         d["message"] = message
         let data = (try? JSONSerialization.data(withJSONObject: d, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])) ?? Data()
-        FileHandle.standardOutput.write(data + Data("\n".utf8))
+        FileHandle.standardOutput.write(Data((shownJSON(data) + "\n").utf8))
     } else if code == 0 {
-        print(message)
+        print(shown(message, keepsNewlines: true))
     } else {
         note(message)
     }
@@ -87,8 +113,8 @@ func undo(_ o: Options) -> Never {
     if !o.json {
         print(L("取り消す操作: 写真 \(photos.count) 件", "Operation to undo: \(photos.count) photo(s)"))
         for a in photos.prefix(5) {
-            print(a.type == "copy" ? L("  ゴミ箱へ: \(a.dest ?? "")", "  To the Trash: \(a.dest ?? "")")
-                                   : "  \(a.dest ?? "")\n    → \(a.src ?? "")")
+            print(a.type == "copy" ? L("  ゴミ箱へ: \(shown(a.dest ?? ""))", "  To the Trash: \(shown(a.dest ?? ""))")
+                                   : "  \(shown(a.dest ?? ""))\n    → \(shown(a.src ?? ""))")
         }
         if photos.count > 5 { print(L("  ほか \(photos.count - 5) 件", "  and \(photos.count - 5) more")) }
     }
@@ -125,7 +151,7 @@ func organize(_ o: Options) -> Never {
     }
     for url in urls {
         guard fm.fileExists(atPath: url.path) else {
-            done(2, L("見つかりません: \(url.path)", "Not found: \(url.path)"), "failed")
+            done(2, L("見つかりません: \(shown(url.path))", "Not found: \(shown(url.path))"), "failed")
         }
         // 空フォルダの片付けまで行うので、広すぎる場所は受け付けない
         if ["/", "/Users", "/Volumes", fm.homeDirectoryForCurrentUser.standardizedFileURL.path].contains(url.path) {
@@ -174,7 +200,7 @@ func organize(_ o: Options) -> Never {
         "left_as_is": skipped.map { s in ["path": s.url.path, "reason": reasons.first { $0.0 == s.reason }!.1] },
     ]
     if !o.json {
-        for (dir, n) in perFolder.sorted(by: { $0.key < $1.key }) { print(L("  \(dir)/  \(n) 件", "  \(dir)/  \(n)")) }
+        for (dir, n) in perFolder.sorted(by: { $0.key < $1.key }) { print(L("  \(shown(dir))/  \(n) 件", "  \(shown(dir))/  \(n)")) }
         let total = counts["move"]!
         print(o.mode == .copy ? L("コピーする写真: \(total) 件", "Photos to copy: \(total)")
                               : L("移動する写真: \(total) 件", "Photos to move: \(total)"))
@@ -219,7 +245,7 @@ func organize(_ o: Options) -> Never {
             try fm.trashItem(at: $0, resultingItemURL: nil)
         })
 
-    for e in result.errors { note((e.file.map { $0.path + ": " } ?? "") + e.reason) }
+    for e in result.errors { note((e.file.map { shown($0.path) + ": " } ?? "") + shown(e.reason)) }
     let changed = journal.actions.contains { $0.type == "move" || $0.type == "copy" }
     report["photos"] = journal.actions.filter { $0.type == "move" || $0.type == "copy" }
         .map { ["from": $0.src ?? "", "to": $0.dest ?? "", "action": $0.type] }

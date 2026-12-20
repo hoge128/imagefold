@@ -14,10 +14,12 @@ undo 時: 履歴のうち、まだ取り消していない最新の操作を逆�
 履歴ファイルはアプリ（app/Imanage/Core/Journal.swift の JournalFile）と同じ形式の JSON Lines:
   {"t":"begin","op":ID,"at":日時} / {"t":"action","op":ID,"type":…,"src":…,"dest":…,"path":…}
   / {"t":"undone","op":ID}
+"move" には、動かす前の "size"・"srcModified"・"srcBirth"（ナノ秒）も付く。
 """
 import datetime
 import json
 import os
+import sys
 import tempfile
 import threading
 import logging
@@ -33,6 +35,9 @@ HISTORY_PATH = os.path.expanduser("~/.local/state/imanage/operations.jsonl")
 LEGACY_PATH = os.path.expanduser("~/.local/state/imanage/last_operation.json")
 # 履歴に残す操作の数。これを超えたら、新しい操作を始めるときに古いものから捨てる
 KEEP_OPERATIONS = 30
+
+# 動かす前の大きさ・更新日時・作成日時（btime_utils.get_origin）
+_ORIGIN_KEYS = ("size", "srcModified", "srcBirth")
 
 _current = None
 _file_lock = threading.Lock()
@@ -84,7 +89,7 @@ def operations() -> list[dict]:
             ops.append(index[op])
         elif t == "action" and op in index and isinstance(d.get("type"), str):
             index[op]["actions"].append(
-                {k: d[k] for k in ("type", "src", "dest", "path") if k in d})
+                {k: d[k] for k in ("type", "src", "dest", "path") + _ORIGIN_KEYS if k in d})
         elif t == "undone" and op in index:
             index[op]["undone"] = True
     return ops
@@ -180,8 +185,10 @@ class Journal:
         if self.op is not None:
             _append_line(dict(action, t="action", op=self.op))
 
-    def record_move(self, src: str, dest: str) -> None:
+    def record_move(self, src: str, dest: str, origin: "dict | None" = None) -> None:
+        """origin は、動かす前に調べた日時（動かした後では分からない）"""
         self._record({
+            **(origin or {}),
             "type": "move",
             "src": os.path.abspath(src),
             "dest": os.path.abspath(dest),
@@ -196,9 +203,15 @@ class Journal:
     def record_mkdir(self, path: str) -> None:
         self._record({"type": "mkdir", "path": os.path.abspath(path)})
 
-    def execute_undo(self) -> None:
-        from imanage.btime_utils import btime_safe_move
+    def execute_undo(self) -> bool:
+        """操作を逆順に取り消す。途中で止めたとき（Ctrl-C・ディスクが外れた）は False"""
+        from imanage.btime_utils import btime_safe_move, restore_times
         from imanage.progress import make_bar
+        from imanage import transfer
+
+        session = transfer.start()
+        session.watch(*self.paths())
+        stopped: "transfer.Stopped | None" = None
 
         reversed_actions = list(reversed(self.actions))
         success = 0
@@ -206,8 +219,13 @@ class Journal:
         trashed = 0
         kept: list[str] = []
 
-        with make_bar(reversed_actions, desc=_("操作の取り消し")) as bar:
+        with session.finishing_current(), make_bar(reversed_actions, desc=_("操作の取り消し")) as bar:
             for action in bar:
+                try:
+                    session.check()
+                except transfer.Stopped as e:
+                    stopped = e
+                    break
                 t = action["type"]
                 display = os.path.basename(action.get("dest", action.get("path", "")))
                 bar.set_postfix_str(display, refresh=False)
@@ -228,8 +246,17 @@ class Journal:
                         logger.warning(_("スキップ（移動失敗）: {path}").format(path=dest))
                         skipped += 1
                         continue
-                    os.makedirs(src_dir, exist_ok=True)
-                    if btime_safe_move(dest, src_dir):
+                    try:
+                        os.makedirs(src_dir, exist_ok=True)
+                        moved = btime_safe_move(dest, src_dir)
+                    except OSError as e:
+                        # ディスクが外れたのなら、次の check で止まる
+                        logger.warning(_("スキップ（移動失敗）: {path}: {e}").format(path=dest, e=e))
+                        skipped += 1
+                        continue
+                    if moved:
+                        if all(k in action for k in _ORIGIN_KEYS):
+                            restore_times(moved, {k: action[k] for k in _ORIGIN_KEYS})
                         logger.debug(_("戻し: {src} -> {dest}").format(src=dest, dest=src_dir))
                         success += 1
                     else:
@@ -280,7 +307,20 @@ class Journal:
             parts.append(_("{n} 件要手動復元（ゴミ箱）").format(n=trashed))
         if reported:
             parts.append(_("フォルダ {n} 個を残しました").format(n=len(reported)))
+        # 最後の 1 件の途中で外れたときも、取り消し済みにしない
+        volume = session.lost_volume()
+        if stopped is None and volume is not None:
+            stopped = transfer.Stopped(_("ディスク「{name}」が外れたため止めました").format(name=volume))
+        if stopped is not None:
+            logger.error(_("{reason}（取り消しの途中: {parts}）").format(
+                reason=stopped, parts=_("／").join(parts)))
+            logger.error(_("もう一度 imanage --undo を実行すると、続きから戻します"))
+            return False
         logger.info(_("取り消し完了（{parts}）").format(parts=_("／").join(parts)))
+        return True
+
+    def paths(self) -> list[str]:
+        return [a[k] for a in self.actions for k in ("src", "dest", "path") if k in a]
 
 
 # Finder が作るだけのファイル。これしか無いフォルダは空とみなす
@@ -330,18 +370,43 @@ def get_journal() -> "Journal | None":
     return _current
 
 
-def execute_undo_from_file() -> None:
-    """履歴のうち、まだ取り消していない最新の操作を取り消す"""
+def _skip_blocked(op: dict) -> None:
+    """外れたディスクをもうつながないとき、その操作をとばして、それより前を取り消せるようにする"""
+    if not sys.stdin.isatty():
+        return
+    try:
+        answer = input(_("このディスクをもうつながない場合は、この操作をとばせます（写真は動かしません）。とばしますか？ [y/N]: "))
+    except (EOFError, KeyboardInterrupt):
+        return
+    if answer.strip().lower() == "y":
+        try:
+            mark_undone(op["id"])
+            logger.info(_("操作を 1 つとばしました。写真は動かしていません"))
+        except JournalWriteError as e:
+            logger.error(_("操作の記録を書けません: {e}").format(e=e))
+
+
+def execute_undo_from_file() -> bool:
+    """履歴のうち、まだ取り消していない最新の操作を取り消す。最後まで取り消せなければ False"""
+    from imanage.transfer import missing_volume
     op = latest_live()
     if op is None:
         logger.info(_("取り消す操作がありません"))
-        return
+        return True
     j = Journal()
     j.actions = op["actions"]
-    j.execute_undo()
+    # 外れたまま取り消すと、何も戻らないのに「取り消し済み」になり、つなぎ直しても戻せなくなる
+    volume = missing_volume(j.paths())
+    if volume is not None:
+        logger.error(_("ディスク「{name}」がつながっていないため、取り消せません。つないでから、もう一度お試しください").format(name=volume))
+        _skip_blocked(op)
+        return False
+    if not j.execute_undo():
+        return False
     # 印はこの操作にだけ付ける。付けられなくても、もう一度 undo すると
     # 戻し済みの移動はスキップになるだけで、写真は動かない
     try:
         mark_undone(op["id"])
     except JournalWriteError as e:
         logger.error(_("操作の記録を書けません: {e}").format(e=e))
+    return True

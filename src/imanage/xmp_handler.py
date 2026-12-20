@@ -1,6 +1,7 @@
 import logging
 import os
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from imanage.transfer import visible_names
 from imanage.progress import make_bar
 from imanage.i18n import _
 from datetime import datetime
@@ -315,7 +316,7 @@ def sync_rating_to_raw(jpg_dirs, raw_dir, meta_target, target_jpg_extensions):
 
     sidecar_index = {
         os.path.splitext(name)[0]: os.path.join(raw_dir, name)
-        for name in os.listdir(raw_dir)
+        for name in visible_names(raw_dir)
         if name.endswith(".xmp")
     }
 
@@ -323,7 +324,7 @@ def sync_rating_to_raw(jpg_dirs, raw_dir, meta_target, target_jpg_extensions):
     for jpg_dir in jpg_dirs:
         if not os.path.isdir(jpg_dir):
             continue
-        for filename in os.listdir(jpg_dir):
+        for filename in visible_names(jpg_dir):
             ext = os.path.splitext(filename)[1].lstrip(".").lower()
             if ext in target_jpg_extensions:
                 p = os.path.join(jpg_dir, filename)
@@ -353,14 +354,14 @@ def is_already_applied(jpg_dirs: list, raw_dir: str, target_jpg_extensions: set)
     - The first jpg found in jpg_dirs has crd:AlreadyApplied set (written by imanage)
     """
     raw_has_xmp = os.path.isdir(raw_dir) and any(
-        f.endswith(".xmp") for f in os.listdir(raw_dir)
+        f.endswith(".xmp") for f in visible_names(raw_dir)
     )
 
     jpg_has_xmp = False
     for jpg_dir in jpg_dirs:
         if not os.path.isdir(jpg_dir):
             continue
-        for f in sorted(os.listdir(jpg_dir)):
+        for f in sorted(visible_names(jpg_dir)):
             ext = os.path.splitext(f)[1].lstrip(".").lower()
             if ext in target_jpg_extensions:
                 jpg_path = os.path.join(jpg_dir, f)
@@ -438,13 +439,13 @@ def find_jpg_raw_pairs(jpg_dir, raw_dir, target_jpg_exts, target_raw_exts):
     """jpg_dir と raw_dir でステムが一致するペアを返す [(jpg_path, raw_path), ...]。"""
     raw_by_stem = {}
     if os.path.isdir(raw_dir):
-        for f in os.listdir(raw_dir):
+        for f in visible_names(raw_dir):
             stem, dot_ext = os.path.splitext(f)
             if dot_ext.lstrip(".").lower() in target_raw_exts:
                 raw_by_stem[stem] = os.path.join(raw_dir, f)
     pairs = []
     if os.path.isdir(jpg_dir):
-        for f in sorted(os.listdir(jpg_dir)):
+        for f in sorted(visible_names(jpg_dir)):
             stem, dot_ext = os.path.splitext(f)
             if dot_ext.lstrip(".").lower() not in target_jpg_exts:
                 continue
@@ -483,7 +484,7 @@ def write_exif_to_xmp(jpg_dirs, raw_dir, target_jpg_extensions, target_raw_exten
     for jpg_dir in jpg_dirs:
         if not os.path.isdir(jpg_dir):
             continue
-        for filename in os.listdir(jpg_dir):
+        for filename in visible_names(jpg_dir):
             ext = os.path.splitext(filename)[1].lstrip(".").lower()
             if ext in target_jpg_extensions:
                 p = os.path.join(jpg_dir, filename)
@@ -507,7 +508,7 @@ def write_exif_to_xmp(jpg_dirs, raw_dir, target_jpg_extensions, target_raw_exten
         return
     raw_paths = []
     seen_sidecars = set()
-    for filename in os.listdir(raw_dir):
+    for filename in visible_names(raw_dir):
         ext = os.path.splitext(filename)[1].lstrip(".").lower()
         if ext not in target_raw_extensions:
             continue

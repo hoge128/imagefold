@@ -10,7 +10,7 @@
 #   3. xcodegen generate（Info.plist と entitlements の再生成）
 #   4. Release 構成でのビルド確認（xcodebuild）
 #   5. fastlane deliver でメタデータ/スクショを ASC へ投入（任意）
-#   6. git commit + タグ作成（mas/v<version>）+ push
+#   6. git commit + タグ作成（mas/v<version>）。push は確認してから行う
 #
 # 手動操作が必要な箇所（スクリプトが一時停止して案内します）:
 #   - fastlane/metadata/{ja,en-US}/release_notes.txt の更新
@@ -214,7 +214,7 @@ else
 fi
 
 # ─── STEP 6: git commit + tag + push ─────────────────────────
-step "STEP 6/6: main ブランチに記録 + タグ作成"
+step "STEP 6/6: 記録のコミット + タグ作成 + push（確認あり）"
 
 git -C "$REPO_ROOT" add \
     app/project.yml \
@@ -230,9 +230,19 @@ if git -C "$REPO_ROOT" tag "$TAG" 2>/dev/null; then
 else
     warn "タグ ${TAG} は既に存在します（スキップ）"
 fi
-git -C "$REPO_ROOT" push origin main
-git -C "$REPO_ROOT" push origin "$TAG" 2>/dev/null || warn "タグ ${TAG} は origin に既に存在します（スキップ）"
-ok "main ブランチを push しました"
+
+# 公開リポジトリなので、push すると誰でも見られるようになる。必ず確認する
+echo ""
+echo "GitHub（公開リポジトリ）にまだ上げていないコミット: $(git -C "$REPO_ROOT" rev-list --count origin/main..main 2>/dev/null || echo "不明") 件"
+if confirm "main ブランチとタグ ${TAG} を、今 GitHub へ push しますか？"; then
+    git -C "$REPO_ROOT" push origin main
+    git -C "$REPO_ROOT" push origin "$TAG" 2>/dev/null || warn "タグ ${TAG} は origin に既に存在します（スキップ）"
+    ok "main ブランチとタグを push しました"
+else
+    warn "push していません。後で push するとき:"
+    echo "    git push origin main"
+    echo "    git push origin ${TAG}"
+fi
 
 # ─── 完了 ────────────────────────────────────────────────────
 echo ""

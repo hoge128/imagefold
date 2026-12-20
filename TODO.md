@@ -123,7 +123,7 @@ LP（日英）は審査待ちの告知を Mac App Store バッジへ差し替え
 
 やること: プリフライト検証 → バージョン更新 → `xcodegen generate` →
 Release ビルド確認 → **（手動）Xcode で Archive → Distribute → Upload** →
-`fastlane deliver`（任意）→ commit + タグ `mas/v0.2.0` + push。
+`fastlane deliver`（任意）→ commit + タグ `mas/v0.2.0` → 確認してから push。
 
 メタデータ（日英）は `fastlane/metadata/` で git 管理している。
 ASC への手入力事項（価格・年齢制限・プライバシー表示）とリリース記録は

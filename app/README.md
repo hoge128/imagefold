@@ -16,7 +16,7 @@ imanage CLI の振り分け機能を GUI 化した独立 macOS アプリ。
 - **フォルダ監視常駐**: 設定した監視フォルダ A に追加されたファイルを自動でフォルダ B へ振り分け。処理中はメニューバーアイコンが回転
 - **日英対応**: システム言語に追従（Localizable.xcstrings）
 
-CLI にある JPG↔RAW のメタデータ sync（-m/-s）・孤立 RAW 削除（-d）は GUI には意図的に実装していない（ファイル内容に触らない振り分け専用アプリ）。
+ファイルの中身には触らない、振り分け専用のアプリ。`imanage` コマンド（`ImanageCLI/`）も Core・Models をそのまま使い、同じ動作をする（ビルドはリポジトリのルートで `make`）。
 
 ## ビルド
 
@@ -36,12 +36,15 @@ xcodebuild -project Imanage.xcodeproj -scheme Imanage -configuration Release bui
 ```
 app/
 ├── project.yml             # xcodegen プロジェクト定義
+├── ImanageCLI/             # imanage コマンド（引数・表示・JSON 出力だけ。処理は Core を使う）
 └── Imanage/
     ├── ImanageApp.swift    # エントリポイント
     ├── Core/               # CLI コアロジックの Swift 移植
     │   ├── ExifReader.swift      # ImageIO による EXIF 読み取り（core.py get_exif_fields 相当）
     │   ├── PathCalculator.swift  # 振り分け先計算（_preview_single 相当）
     │   ├── FileOrganizer.swift   # 移動・コピーの実行（date_organize 相当。コピーはアプリだけ）
+    │   ├── InputCollector.swift  # 渡されたフォルダ・写真から入力を作る
+    │   ├── ResultMessage.swift   # 結果を伝える文
     │   ├── CopySpace.swift       # コピーの前に空き容量を確かめる
     │   ├── FolderTreeModel.swift # 移動元・移動先のツリーと、画面に出す行の並び
     │   ├── ScanBoard.swift       # 解析の進捗（ドロップごとの件数と合計）

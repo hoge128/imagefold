@@ -88,11 +88,15 @@ enum BTimeUtils {
         return false
     }
 
-    /// 戻せなければ、写真がどこにあるかを伝える
+    /// partial を元の場所へ戻す。ここでも隠しファイルの名前で移し切ってから、元の名前に変える。
+    /// 戻せなければ、写真がどこにあるかを伝える。
     private static func putBack(_ partial: URL, to src: URL) throws {
+        let back = src.deletingLastPathComponent().appendingPathComponent(partial.lastPathComponent)
         do {
-            try moveKeepingBirthTime(from: partial, to: src)
+            try moveKeepingBirthTime(from: partial, to: back)
+            guard try renameWithoutReplacing(back, to: src) else { throw CocoaError(.fileWriteFileExists) }
         } catch {
+            let partial = FileManager.default.fileExists(atPath: partial.path) ? partial : back
             log.error("移動の途中の写真を元の場所へ戻せませんでした: \(partial.path, privacy: .public) — \(error.localizedDescription, privacy: .public)")
             throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteUnknownError, userInfo: [
                 NSLocalizedDescriptionKey: String(localized: "移動を終えられませんでした。写真は隠しファイルとして残っています: \(partial.path)"),

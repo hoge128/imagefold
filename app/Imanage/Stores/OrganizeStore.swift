@@ -115,13 +115,13 @@ final class OrganizeStore {
         Task {
             defer { self.scans.finish(token) }
             // ファイル収集（再帰）・EXIF スキャンはディスク I/O のため main 外で実行
-            let allGroups = await Self.splitIntoUnitGroups(urls)
+            let allGroups = await Self.groups(of: urls)
 
             // 既に追加済みの項目（同一パス）は重複タブにしない
             let existing = Set(inputUnits.flatMap { unit in
                 unit.droppedURLs.map { $0.standardizedFileURL.path }
             })
-            let (groups, repeated) = await Self.removeDuplicates(allGroups, existing: existing)
+            let (groups, repeated) = InputCollector.removeDuplicates(allGroups, existing: existing)
             await SecurityScope.release(repeated)
             // サンドボックス下ではドロップで得た権限がその場限りなので、
             // スキャンへ渡す前に確保しておく。個別のファイルが多ければ親フォルダの許可を求める
@@ -131,7 +131,7 @@ final class OrganizeStore {
             // 先に全グループのファイルを収集し、進捗バーの分母（総数）を確定させる
             var pending: [(fresh: [URL], files: [URL])] = []
             for group in groups where !deniedFolders.contains(group.folder) {
-                let files = await Self.collectFiles(from: group.urls)
+                let files = await Self.files(in: group.urls)
                 guard !files.isEmpty else { continue }
                 pending.append((group.urls, files))
             }
@@ -185,52 +185,6 @@ final class OrganizeStore {
         }
     }
 
-    /// ドロップされた URL 群を入力ユニット単位に分割する。
-    /// フォルダ → 1 フォルダで 1 グループ / ファイル → 親フォルダごとに 1 グループ。
-    /// グループ順はドロップ順（初出順）を保つ。
-    nonisolated private static func splitIntoUnitGroups(_ urls: [URL]) async -> [DropGroup] {
-        let fm = FileManager.default
-        var groups: [DropGroup] = []
-        var looseIndexByParent: [URL: Int] = [:]
-
-        for url in urls {
-            var isDir: ObjCBool = false
-            guard fm.fileExists(atPath: url.path, isDirectory: &isDir) else { continue }
-            if isDir.boolValue {
-                groups.append(DropGroup(folder: url.standardizedFileURL, isFolder: true, urls: [url]))
-            } else {
-                let parent = url.standardizedFileURL.deletingLastPathComponent()
-                if let i = looseIndexByParent[parent] {
-                    groups[i].urls.append(url)
-                } else {
-                    looseIndexByParent[parent] = groups.count
-                    groups.append(DropGroup(folder: parent, isFolder: false, urls: [url]))
-                }
-            }
-        }
-        return groups
-    }
-
-    /// 追加済みの項目（同じドロップの中の重複も含む）を除く。
-    /// - Returns: 残った組と、除いた URL
-    nonisolated private static func removeDuplicates(
-        _ groups: [DropGroup], existing: Set<String>
-    ) async -> (groups: [DropGroup], repeated: [URL]) {
-        var seen = existing
-        var repeated: [URL] = []
-        var result: [DropGroup] = []
-        for var group in groups {
-            let urls = group.urls
-            group.urls = urls.filter { seen.insert($0.standardizedFileURL.path).inserted }
-            if group.urls.count < urls.count {
-                let kept = Set(group.urls)
-                repeated += urls.filter { !kept.contains($0) }
-            }
-            if !group.urls.isEmpty { result.append(group) }
-        }
-        return (result, repeated)
-    }
-
     /// 入力ユニットを削除する。
     func removeInput(_ id: UUID) {
         guard !isExecuting, !didExecute else { return }
@@ -260,44 +214,13 @@ final class OrganizeStore {
     /// 階層・出力先が変わったときの再計算（EXIF 再読込なし）
     func recomputePlan() { rebuildPlan() }
 
-    /// ドロップされた URL 群から「現在」表示のルートを決める。
-    /// 単一フォルダ → そのフォルダ自身、それ以外 → 先頭項目の親フォルダ。
-    nonisolated private static func computeRootURL(droppedURLs: [URL]) -> URL {
-        if droppedURLs.count == 1 {
-            var isDir: ObjCBool = false
-            if FileManager.default.fileExists(atPath: droppedURLs[0].path, isDirectory: &isDir),
-               isDir.boolValue {
-                return droppedURLs[0].standardizedFileURL
-            }
-        }
-        return droppedURLs.first?.standardizedFileURL.deletingLastPathComponent()
-            ?? URL(fileURLWithPath: "/")
+    // ディスクを読むので main の外で行う
+    nonisolated private static func groups(of urls: [URL]) async -> [DropGroup] {
+        InputCollector.splitIntoUnitGroups(urls)
     }
 
-    /// ドロップされた URL 群から対象ファイルを収集する。
-    /// ディレクトリはサブフォルダまで再帰的に辿る（隠しファイル・パッケージ内部は除外）。
-    nonisolated private static func collectFiles(from urls: [URL]) async -> [URL] {
-        var files: [URL] = []
-        let fm = FileManager.default
-        for url in urls {
-            var isDir: ObjCBool = false
-            guard fm.fileExists(atPath: url.path, isDirectory: &isDir) else { continue }
-            if isDir.boolValue {
-                guard let en = fm.enumerator(
-                    at: url,
-                    includingPropertiesForKeys: [.isRegularFileKey],
-                    options: [.skipsHiddenFiles, .skipsPackageDescendants]
-                ) else { continue }
-                while let child = en.nextObject() as? URL {
-                    let isRegular = (try? child.resourceValues(
-                        forKeys: [.isRegularFileKey]))?.isRegularFile ?? false
-                    if isRegular { files.append(child) }
-                }
-            } else {
-                files.append(url)
-            }
-        }
-        return files
+    nonisolated private static func files(in urls: [URL]) async -> [URL] {
+        InputCollector.collectFiles(from: urls)
     }
 
     nonisolated private static func makeUnit(
@@ -305,7 +228,7 @@ final class OrganizeStore {
         progress: @escaping @Sendable (Int, Int) -> Void
     ) async -> InputUnit {
         let scan = PathCalculator(config: config).scanFiles(files, progress: progress)
-        let root = computeRootURL(droppedURLs: dropped)
+        let root = InputCollector.computeRootURL(droppedURLs: dropped)
         return InputUnit(id: UUID(), droppedURLs: dropped, rootURL: root, scan: scan,
                          tree: FolderTreeBuilder.buildSourceTree(scan: scan, rootURL: root))
     }
@@ -405,7 +328,7 @@ final class OrganizeStore {
             // plan は残したまま完了状態にし、Before/After と undo を表示し続ける
             self.didExecute = true
             self.lastResult = result
-            self.statusMessage = Self.summaryMessage(
+            self.statusMessage = ResultMessage.organized(
                 result, mode: mode, total: plan.moveCount,
                 removedDirs: removedDirs, leftBehind: plan.skipped.count)
         }
@@ -442,36 +365,6 @@ final class OrganizeStore {
             record: { try JournalFile.shared.append(op: op, action: $0) },
             shouldStop: { Task.isCancelled },
             progress: progress)
-    }
-
-    private static func summaryMessage(_ result: OrganizeResult, mode: TransferMode, total: Int,
-                                       removedDirs: Int = 0, leftBehind: Int = 0) -> String {
-        var parts = [String(format: mode == .copy
-            ? String(localized: "%d 件をコピーしました")
-            : String(localized: "%d 件を振り分けました"), result.movedCount)]
-        if let done = result.stoppedAfter {
-            parts.append(result.lostVolume.map {
-                String(format: String(localized: "ディスク「%@」が外れたため途中で止めました（%d 件は未処理）"), $0, total - done)
-            } ?? String(format: String(localized: "途中で止めました（%d 件は未処理）"), total - done))
-        }
-        if result.ranOutOfSpace {
-            parts.append(String(localized: "空き容量が足りなくなったため途中で止めました"))
-        }
-        if !result.skippedExisting.isEmpty {
-            parts.append(String(format: mode == .copy
-                ? String(localized: "%d 件スキップ（コピー先に同名ファイル）")
-                : String(localized: "%d 件スキップ（移動先に同名ファイル）"), result.skippedExisting.count))
-        }
-        if removedDirs > 0 {
-            parts.append(String(format: String(localized: "空フォルダ %d 件をゴミ箱へ"), removedDirs))
-        }
-        if leftBehind > 0 {
-            parts.append(String(format: String(localized: "対象外 %d 件はそのまま残しました"), leftBehind))
-        }
-        if !result.errors.isEmpty {
-            parts.append(String(format: String(localized: "%d 件エラー"), result.errors.count))
-        }
-        return parts.joined(separator: " / ")
     }
 
     // MARK: - Undo
@@ -542,7 +435,8 @@ final class OrganizeStore {
             let result = await Self.runUndo(journal)
             // 印はこの操作にだけ付ける。付けられなくても、もう一度取り消すと
             // 戻し済みの移動は「スキップ」になるだけなので、写真は動かない
-            try? JournalFile.shared.markUndone(op: operation.id)
+            // ディスクが外れて途中で止まったときは付けない（つなぎ直せば続きから戻せる）
+            if result.lostVolume == nil { try? JournalFile.shared.markUndone(op: operation.id) }
             self.undoState = await Self.readUndoState()
             self.isExecuting = false
             // 取り消し後: 実行済みフラグだけリセット。plan/inputUnits は保持し
@@ -551,25 +445,7 @@ final class OrganizeStore {
             self.lastResult = nil
             // 処理中に終わったスキャンの入力も含めて、プレビューを入力と揃え直す
             self.rebuildPlan()
-            var parts = [result.trashedCopies > 0
-                ? String(format: String(localized: "取り消し: コピー %d 件をゴミ箱へ"), result.trashedCopies)
-                : String(format: String(localized: "取り消し: %d 件成功"), result.success)]
-            if result.keptCopies > 0 {
-                parts.append(String(format: String(localized: "元の写真が無いか、内容が変わっているコピー %d 件は残しました"), result.keptCopies))
-            }
-            if result.skipped > 0 {
-                parts.append(String(format: String(localized: "%d 件スキップ"), result.skipped))
-            }
-            if result.needManualRestore > 0 {
-                parts.append(String(format: String(localized: "%d 件はゴミ箱から手動で復元してください"), result.needManualRestore))
-            }
-            if result.keptDirectories.count == 1, let dir = result.keptDirectories.first {
-                let name = (dir as NSString).lastPathComponent
-                parts.append(String(format: String(localized: "ファイルが残っているため、フォルダ「%@」は残しました"), name))
-            } else if result.keptDirectories.count > 1 {
-                parts.append(String(format: String(localized: "ファイルが残っているため、フォルダ %d 個は残しました"), result.keptDirectories.count))
-            }
-            self.statusMessage = parts.joined(separator: " / ")
+            self.statusMessage = ResultMessage.undone(result)
         }
     }
 

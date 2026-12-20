@@ -383,6 +383,20 @@ import Testing
         #expect(j.missingVolume(volumesDirectory: volumes) == "Backup")
     }
 
+    @Test func 取り消しの途中でディスクが外れたら残りに触れずに止める() throws {
+        let volumes = root.appendingPathComponent("Volumes"), disk = volumes.appendingPathComponent("SD")
+        let photo = disk.appendingPathComponent("a.jpg"), empty = root.appendingPathComponent("empty")
+        try write("photo", photo)
+        try fm.createDirectory(at: empty, withIntermediateDirectories: true)
+        var j = Journal()
+        j.recordMove(src: root.appendingPathComponent("home/a.jpg").path, dest: photo.path)
+        j.recordMkdir(path: empty.path)
+        // 最初の取り消し（フォルダをゴミ箱へ）の間に外れる
+        let r = j.executeUndo(volumesDirectory: volumes.path) { _ in try fm.takeAway(disk) }
+        #expect(r.lostVolume == "SD" && r.success == 0 && r.skipped == 0)
+        #expect(!fm.fileExists(atPath: root.appendingPathComponent("home").path))
+    }
+
     private func setModified(_ ns: Int64, _ url: URL) {
         let t = timespec(tv_sec: Int(ns / 1_000_000_000), tv_nsec: Int(ns % 1_000_000_000))
         #expect(utimensat(AT_FDCWD, url.path, [t, t], 0) == 0)

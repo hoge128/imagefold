@@ -21,6 +21,8 @@ struct UndoResult: Sendable {
     var trashedCopies = 0
     /// 残したコピーの件数。元の写真がもう無いか、コピーの後にどちらかの内容が変わっているもの
     var keptCopies = 0
+    /// 取り消しの途中で外れたディスクの名前。残りは戻していない
+    var lostVolume: String?
 }
 
 // MARK: - ConnectedVolumes
@@ -131,12 +133,21 @@ struct Journal: Sendable {
     /// - mkdir: 空のディレクトリ（.DS_Store だけのものを含む）なら trashItem でゴミ箱へ（失敗は無視）。
     ///          中にファイルが残っていれば触らない。知らせるのは reportableKept で絞ったものだけ
     /// - Parameter trash: ゴミ箱へ送る処理。テストでは本物のゴミ箱を使わないよう差し替える。
+    /// - Parameter volumesDirectory: ディスクがつながる場所（テストで差し替える）
     func executeUndo(
+        volumesDirectory: String = "/Volumes",
         trash: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
     ) -> UndoResult {
         var result = UndoResult()
         var kept: [String] = []
+        let paths = actions.flatMap { [$0.src, $0.dest, $0.path] }.compactMap { $0 }
+        let volumes = ConnectedVolumes(paths: paths, directory: volumesDirectory)
         for action in actions.reversed() {
+            // 外れたまま進めると、戻っていない写真まで「取り消し済み」になる
+            if let name = volumes.lost(in: [action.src, action.dest, action.path].compactMap { $0 }) {
+                result.lostVolume = name
+                break
+            }
             switch action.type {
             case "move":
                 guard let srcPath  = action.src,
@@ -231,6 +242,8 @@ struct Journal: Sendable {
                 break
             }
         }
+        // 最後の 1 件の途中で外れた場合
+        if result.lostVolume == nil { result.lostVolume = volumes.lost(in: paths) }
         result.keptDirectories = Self.reportableKept(kept)
         return result
     }

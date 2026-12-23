@@ -259,7 +259,9 @@ public sealed partial class MainPage : Page
     {
         var path = (string)((FrameworkElement)sender).Tag;
         // explorer は /select, の後のパスだけを引用符で囲む形しか受け付けない（パスに " は使えないので安全）
-        Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\""))?.Dispose();
+        // 名前だけで起動すると、作業フォルダなどにある同名の別物が先に見つかりうるので、場所まで指定する
+        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        Process.Start(new ProcessStartInfo(System.IO.Path.Combine(windows, "explorer.exe"), $"/select,\"{path}\"") { WorkingDirectory = windows })?.Dispose();
     }
 
     // MARK: 実行と取り消し

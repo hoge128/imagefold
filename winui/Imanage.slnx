@@ -1,0 +1,15 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="Imanage/Imanage.csproj" DefaultStartup="true">
+    <Platform Project="x64" />
+    <Deploy />
+  </Project>
+  <Project Path="Imanage.Core/Imanage.Core.csproj">
+    <Platform Project="Any CPU" />
+  </Project>
+  <Project Path="Imanage.Core.Tests/Imanage.Core.Tests.csproj">
+    <Platform Project="Any CPU" />
+  </Project>
+</Solution>

@@ -51,6 +51,9 @@ public class ExifTests : TempFolderTest
     public void 露出時間(uint n, uint d, string expected) =>
         Assert.Equal(expected, Read(Jpeg("a.jpg", "T", exposure: (n, d))).ShutterSpeed);
 
+    [Fact]
+    public void 不明を表す値は0としない() => Assert.Equal("Unknown", Read(Jpeg("a.jpg", "T", focal: (0, 0))).FocalLength);
+
     [Theory]
     [InlineData(4.0, "F4")]
     [InlineData(2.8, "F2.8")]

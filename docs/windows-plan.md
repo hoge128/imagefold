@@ -128,7 +128,7 @@ Mac は ImageIO、Windows は MetadataExtractor で EXIF を読むため、メ�
 
 ## 9. まだ確かめていないこと
 
-- MetadataExtractor で読める RAW の範囲。README には ARW・CR3・NEF・RAF・RW2・ORF・DNG などがあるが、`x3f`・`mos`・`srf` などは未確認
+- `mos` と `crw` の一部は、メーカー名や撮影日時を読めず `Unknown` に入る（`mos` は値が EXIF ではなく XMP にある）。Mac 版での結果は未確認。`x3f`・`srf` などは試していない
 - exFAT・SD カード・本物の NAS での動き。別ボリュームへの移動と、ゴミ箱の無い場所で消さないことは、`\\localhost\C$` で確かめた
 
 ## 出典

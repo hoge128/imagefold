@@ -64,7 +64,9 @@ public static partial class ExifReader
     private static string? Text(IReadOnlyList<MdDirectory> dirs, int tag) => Holder(dirs, tag)?.GetString(tag);
 
     private static double? Number(IReadOnlyList<MdDirectory> dirs, int tag) =>
-        Holder(dirs, tag) is { } d && d.TryGetDouble(tag, out var v) ? v : null;
+        Holder(dirs, tag) is { } d && d.TryGetDouble(tag, out var v)
+        // 0/0 は「不明」の意味だが、ライブラリは 0 と読む（Samsung EX1 の焦点距離）
+        && !(d.TryGetRational(tag, out var r) && r.Denominator == 0) ? v : null;
 
     private static double? Positive(double? v) => v > 0 ? v : null;
 

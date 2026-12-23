@@ -107,6 +107,8 @@ public enum OrganizeErrorKind
     /// <summary>操作の記録を書けないため中止した</summary>
     JournalUnwritable,
     CreateDirectory,
+    /// <summary>書き込み禁止などで元の場所から取り除けないため、移動しなかった</summary>
+    SourceKept,
     Transfer,
 }
 

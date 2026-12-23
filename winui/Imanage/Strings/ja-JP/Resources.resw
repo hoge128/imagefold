@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="DropTitle.Text" xml:space="preserve"><value>写真ファイルをここにドロップ</value></data>
+  <data name="DropDetail.Text" xml:space="preserve"><value>JPG / RAW / XMP を EXIF で解析し、振り分け先をプレビューします</value></data>
+  <data name="ChooseFiles.Text" xml:space="preserve"><value>ファイルを選択…</value></data>
+  <data name="ChooseFolder.Text" xml:space="preserve"><value>フォルダを選択…</value></data>
+  <data name="AddTitle.Text" xml:space="preserve"><value>ファイル / フォルダを追加</value></data>
+  <data name="AddDetail.Text" xml:space="preserve"><value>ここにドロップするか、選んで追加します（複数可）</value></data>
+  <data name="CollapseAll.Content" xml:space="preserve"><value>すべて閉じる</value></data>
+  <data name="ExpandFolders.Content" xml:space="preserve"><value>すべて開く（最下層以外）</value></data>
+  <data name="ExpandAll.Content" xml:space="preserve"><value>すべて開く</value></data>
+  <data name="UndoText.Text" xml:space="preserve"><value>元に戻す</value></data>
+  <data name="ClearButton.Content" xml:space="preserve"><value>クリア</value></data>
+  <data name="NewText.Text" xml:space="preserve"><value>新規</value></data>
+  <data name="ModeMove.Text" xml:space="preserve"><value>移動 — 写真を移動先へ移します</value></data>
+  <data name="ModeCopy.Text" xml:space="preserve"><value>コピー（複製）— 元の写真を残して、同じものを作ります</value></data>
+  <data name="ShowErrors.Content" xml:space="preserve"><value>エラーの内容を見る</value></data>
+  <data name="ErrorsTitle.Text" xml:space="preserve"><value>振り分けられなかった写真</value></data>
+  <data name="SkippedTitle.Text" xml:space="preserve"><value>対象外のファイル</value></data>
+  <data name="SkippedDetail.Text" xml:space="preserve"><value>これらは振り分け対象外のため、元の場所にそのまま残ります。</value></data>
+  <data name="SameLocation.Text" xml:space="preserve"><value>ドロップ元と同じ場所</value></data>
+  <data name="ScanTitle.Text" xml:space="preserve"><value>EXIF を解析中…</value></data>
+  <data name="SourceListName" xml:space="preserve"><value>移動元の一覧</value></data>
+  <data name="DestListName" xml:space="preserve"><value>移動先の一覧</value></data>
+  <data name="ScanBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>EXIF の解析の進み具合</value></data>
+  <data name="ProgressBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>処理の進み具合</value></data>
+  <data name="StopButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>残りをやめます。済んだ分はそのまま残り、後から元に戻せます (Esc)</value></data>
+  <data name="ExecuteButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>▾ を押すと、移動とコピーを切り替えられます</value></data>
+  <data name="RevealButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>エクスプローラーで表示</value></data>
+  <data name="RevealButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>エクスプローラーで表示</value></data>
+  <data name="RemoveInput.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>この入力を外す</value></data>
+  <data name="SourceMove" xml:space="preserve"><value>移動元</value></data>
+  <data name="SourceCopy" xml:space="preserve"><value>コピー元</value></data>
+  <data name="DestMove" xml:space="preserve"><value>移動先</value></data>
+  <data name="DestMoveDone" xml:space="preserve"><value>移動先（完了）</value></data>
+  <data name="DestMovePartial" xml:space="preserve"><value>移動先（途中まで）</value></data>
+  <data name="DestCopy" xml:space="preserve"><value>コピー先</value></data>
+  <data name="DestCopyDone" xml:space="preserve"><value>コピー先（完了）</value></data>
+  <data name="DestCopyPartial" xml:space="preserve"><value>コピー先（途中まで）</value></data>
+  <data name="Total" xml:space="preserve"><value>合計 {0} 件</value></data>
+  <data name="Count" xml:space="preserve"><value>{0} 件</value></data>
+  <data name="SkippedCount" xml:space="preserve"><value>対象外 {0} 件</value></data>
+  <data name="Destinations" xml:space="preserve"><value>{0} か所（それぞれのフォルダの中）</value></data>
+  <data name="ExecuteMove" xml:space="preserve"><value>移動を実行</value></data>
+  <data name="ExecuteCopy" xml:space="preserve"><value>コピーを実行</value></data>
+  <data name="Stop" xml:space="preserve"><value>止める</value></data>
+  <data name="Stopping" xml:space="preserve"><value>止めています…</value></data>
+  <data name="Undoing" xml:space="preserve"><value>元に戻しています…</value></data>
+  <data name="UndoTip" xml:space="preserve"><value>直前の振り分け操作を取り消します (Ctrl+Z)</value></data>
+  <data name="UndoTipCopy" xml:space="preserve"><value>コピーをゴミ箱へ移します。元の写真はそのままです (Ctrl+Z)</value></data>
+  <data name="RemoveName" xml:space="preserve"><value>{0}を外す</value></data>
+  <data name="FolderOpenName" xml:space="preserve"><value>フォルダ {0}、{1} 件、開いています</value></data>
+  <data name="FolderClosedName" xml:space="preserve"><value>フォルダ {0}、{1} 件、閉じています</value></data>
+  <data name="BadgeNoExif" xml:space="preserve"><value>対象外 (EXIFなし)</value></data>
+  <data name="BadgeUnreadable" xml:space="preserve"><value>対象外 (読み取れません)</value></data>
+  <data name="BadgeUnsupported" xml:space="preserve"><value>対象外</value></data>
+  <data name="ReasonNoExif" xml:space="preserve"><value>EXIF なし</value></data>
+  <data name="ReasonUnreadable" xml:space="preserve"><value>読み取れません</value></data>
+  <data name="ReasonUnsupported" xml:space="preserve"><value>非対応の種類</value></data>
+  <data name="DropCaption" xml:space="preserve"><value>imanage に追加</value></data>
+  <data name="DropNoPath" xml:space="preserve"><value>パソコンのフォルダに無い項目 {0} 件は追加できません（カメラやスマートフォンの写真は、先にパソコンへコピーしてください）</value></data>
+  <data name="PickFailed" xml:space="preserve"><value>選択画面を開けませんでした: {0}</value></data>
+  <data name="AddUnreadable" xml:space="preserve"><value>読み取れないファイルが {0} 件あります（そのまま残します）</value></data>
+  <data name="AddRepeatedAll" xml:space="preserve"><value>既に追加済みの項目のためスキップしました</value></data>
+  <data name="AddRepeated" xml:space="preserve"><value>追加済みの {0} 件をスキップしました</value></data>
+  <data name="AddNothing" xml:space="preserve"><value>振り分け対象のファイルがありません（対象: カメラ EXIF のある JPG / HEIC / RAW / XMP）</value></data>
+  <data name="AddNothingMore" xml:space="preserve"><value>追加分に振り分け対象のファイルがありません（対象: カメラ EXIF のある JPG / HEIC / RAW / XMP）</value></data>
+  <data name="ExecuteNoSpace" xml:space="preserve"><value>空き容量が足りないため、コピーを始めませんでした（必要 {0} / 空き {1}）</value></data>
+  <data name="ExecuteStoppedBefore" xml:space="preserve"><value>始める前に止めました。写真には触れていません</value></data>
+  <data name="ExecuteNoJournal" xml:space="preserve"><value>操作の記録を書けないため、振り分けを実行しませんでした</value></data>
+  <data name="ExecuteLostBefore" xml:space="preserve"><value>ディスク「{0}」が外れたため止めました。1 件も処理していません</value></data>
+  <data name="ResultMoved" xml:space="preserve"><value>{0} 件を振り分けました</value></data>
+  <data name="ResultCopied" xml:space="preserve"><value>{0} 件をコピーしました</value></data>
+  <data name="ResultLostVolume" xml:space="preserve"><value>ディスク「{0}」が外れたため途中で止めました（{1} 件は未処理）</value></data>
+  <data name="ResultStopped" xml:space="preserve"><value>途中で止めました（{0} 件は未処理）</value></data>
+  <data name="ResultOutOfSpace" xml:space="preserve"><value>空き容量が足りなくなったため途中で止めました</value></data>
+  <data name="ResultSkippedMove" xml:space="preserve"><value>{0} 件スキップ（移動先に同名ファイル）</value></data>
+  <data name="ResultSkippedCopy" xml:space="preserve"><value>{0} 件スキップ（コピー先に同名ファイル）</value></data>
+  <data name="ResultEmptyFolders" xml:space="preserve"><value>空フォルダ {0} 件をゴミ箱へ</value></data>
+  <data name="ResultLeftBehind" xml:space="preserve"><value>対象外 {0} 件はそのまま残しました</value></data>
+  <data name="ResultErrors" xml:space="preserve"><value>{0} 件エラー</value></data>
+  <data name="ErrorJournal" xml:space="preserve"><value>操作の記録を書けないため中止しました: {0}</value></data>
+  <data name="ErrorCreateFolder" xml:space="preserve"><value>フォルダを作れませんでした: {0}</value></data>
+  <data name="ErrorSourceKept" xml:space="preserve"><value>書き込み禁止などで元の場所から取り除けないため、移動しませんでした</value></data>
+  <data name="ErrorLeftover" xml:space="preserve"><value>処理を終えられませんでした。書きかけのファイルが残っています: {0}</value></data>
+  <data name="UndoNothing" xml:space="preserve"><value>取り消す操作がありません</value></data>
+  <data name="UndoneMoves" xml:space="preserve"><value>取り消し: {0} 件成功</value></data>
+  <data name="UndoneCopies" xml:space="preserve"><value>取り消し: コピー {0} 件をゴミ箱へ</value></data>
+  <data name="UndoKeptCopies" xml:space="preserve"><value>元の写真が無いか、内容が変わっているコピー {0} 件は残しました</value></data>
+  <data name="UndoSkipped" xml:space="preserve"><value>{0} 件スキップ</value></data>
+  <data name="UndoUntrashable" xml:space="preserve"><value>ゴミ箱へ移せないコピー {0} 件は残しました</value></data>
+  <data name="UndoKeptFolder" xml:space="preserve"><value>ファイルが残っているため、フォルダ「{0}」は残しました</value></data>
+  <data name="UndoKeptFolders" xml:space="preserve"><value>ファイルが残っているため、フォルダ {0} 個は残しました</value></data>
+  <data name="UndoLostVolume" xml:space="preserve"><value>ディスク「{0}」が外れたため、取り消しを途中で止めました。つないでから、もう一度お試しください</value></data>
+  <data name="UndoMissingVolume" xml:space="preserve"><value>ディスク「{0}」がつながっていないため、取り消せません。つないでから、もう一度お試しください</value></data>
+  <data name="BlockedTitle" xml:space="preserve"><value>ディスク「{0}」がつながっていません</value></data>
+  <data name="BlockedDetail" xml:space="preserve"><value>つないでから、もう一度「元に戻す」を押してください。
+
+もうつながない場合は、この操作をとばすと、それより前の操作を取り消せます。とばした操作は、後から取り消せません。</value></data>
+  <data name="BlockedSkip" xml:space="preserve"><value>この操作をとばす</value></data>
+  <data name="Close" xml:space="preserve"><value>閉じる</value></data>
+  <data name="SkipDone" xml:space="preserve"><value>操作を 1 つとばしました。写真は動かしていません</value></data>
+  <data name="SkipFailed" xml:space="preserve"><value>操作の記録を書けないため、とばせませんでした</value></data>
+</root>

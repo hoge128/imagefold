@@ -24,6 +24,14 @@ public class UndoFolderTests : TempFolderTest
     }
 
     [Fact]
+    public void 進み具合を1件ごとに伝える()
+    {
+        var seen = new List<(int, int)>();
+        Organize().ExecuteUndo(FakeTrash, progress: (done, total) => seen.Add((done, total)));
+        Assert.Equal([(1, 4), (2, 4), (3, 4), (4, 4)], seen); // フォルダ 3 つと写真 1 枚
+    }
+
+    [Fact]
     public void 後から入れた写真のあるフォルダは残し_直接入っているものだけ知らせる()
     {
         var j = Organize();

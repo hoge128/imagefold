@@ -1,5 +1,8 @@
 namespace Imanage.Core;
 
+/// <summary>書き込み禁止などで元の場所から取り除けないため、移動しなかった</summary>
+public sealed class SourceKeptException(string source) : IOException($"元の場所から取り除けないため、移動できません ({source})");
+
 /// <summary>途中のファイルが残っていることを、場所とともに伝える</summary>
 public sealed class LeftoverException(string leftAt, Exception inner) : IOException(inner.Message, inner)
 {
@@ -67,7 +70,7 @@ public static class SafeFile
         {
             Native.MoveAcrossVolumes(from, partial);
             // 書き込み禁止のカードなどでは、元を消せないまま「成功」が返る。移動できたことにしない
-            if (File.Exists(from)) throw new IOException($"元の場所から取り除けないため、移動できません ({from})");
+            if (File.Exists(from)) throw new SourceKeptException(from);
         }
         catch (Exception e)
         {

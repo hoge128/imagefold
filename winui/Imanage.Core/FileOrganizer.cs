@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace Imanage.Core;
 
 public sealed class FileOrganizer(TransferMode mode = TransferMode.Move, IVolumeProbe? volumeProbe = null)
@@ -28,7 +30,7 @@ public sealed class FileOrganizer(TransferMode mode = TransferMode.Move, IVolume
             }
             catch (Exception e)
             {
-                result.Errors.Add(new(OrganizeErrorKind.JournalUnwritable, null, e.Message));
+                result.Errors.Add(new(OrganizeErrorKind.JournalUnwritable, null, Reason(e)));
                 return false;
             }
         }
@@ -61,7 +63,7 @@ public sealed class FileOrganizer(TransferMode mode = TransferMode.Move, IVolume
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 if (VolumeIsGone()) break;
-                result.Errors.Add(new(OrganizeErrorKind.CreateDirectory, move.Source, e.Message));
+                result.Errors.Add(new(OrganizeErrorKind.CreateDirectory, move.Source, Reason(e)));
                 progress?.Invoke(i + 1, steps.Count);
                 continue;
             }
@@ -79,7 +81,8 @@ public sealed class FileOrganizer(TransferMode mode = TransferMode.Move, IVolume
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 if (e is not LeftoverException && VolumeIsGone()) break;
-                result.Errors.Add(new(OrganizeErrorKind.Transfer, move.Source, e.Message, (e as LeftoverException)?.LeftAt));
+                result.Errors.Add(new(e is SourceKeptException ? OrganizeErrorKind.SourceKept : OrganizeErrorKind.Transfer,
+                    move.Source, Reason(e), (e as LeftoverException)?.LeftAt));
                 progress?.Invoke(i + 1, steps.Count);
                 if (IsOutOfSpace(e))
                 {
@@ -105,6 +108,12 @@ public sealed class FileOrganizer(TransferMode mode = TransferMode.Move, IVolume
         }
         return (result, journal);
     }
+
+    /// <summary>Windows のエラーなら、Windows の表示言語の文にする（.NET の文は常に英語）</summary>
+    private static string Reason(Exception e) =>
+        e is LeftoverException { InnerException: { } inner } ? Reason(inner)
+        : (e.HResult & 0xFFFF0000) == 0x80070000 ? Marshal.GetPInvokeErrorMessage(e.HResult & 0xFFFF).Trim()
+        : e.Message;
 
     private static bool IsOutOfSpace(Exception? e) =>
         e is not null && ((e.HResult & 0xFFFF) is Native.ErrorDiskFull or Native.ErrorHandleDiskFull && e is IOException

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Imanage.Views.TreePanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:Imanage.Views">
+    <UserControl.Resources>
+        <!-- 縦の線がつながるよう、行間と上下の余白は 0 にする -->
+        <Style x:Key="RowStyle" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="10,0,12,0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        </Style>
+
+        <DataTemplate x:Key="HeaderTemplate" x:DataType="views:RowItem">
+            <Grid ColumnSpacing="6" ToolTipService.ToolTip="{x:Bind Name}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <FontIcon Glyph="&#xE8B7;" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Grid.Column="1" Text="{x:Bind Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Button x:Uid="RemoveInput" Grid.Column="2" Visibility="{x:Bind RemoveVisibility}" Click="Remove_Click" Tag="{x:Bind Section}"
+                        AutomationProperties.Name="{x:Bind RemoveName}" Style="{ThemeResource SubtleButtonStyle}" Padding="6,4">
+                    <FontIcon Glyph="&#xE711;" FontSize="10" />
+                </Button>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="FolderTemplate" x:DataType="views:RowItem">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="22" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Path Width="{x:Bind IndentWidth}" Data="{x:Bind views:RowItem.Rails(Depth)}" Stroke="{ThemeResource DividerStrokeColorDefaultBrush}" StrokeThickness="1" />
+                <FontIcon Grid.Column="1" Glyph="{x:Bind Chevron}" FontSize="9" HorizontalAlignment="Left" Margin="2,0,0,0"
+                          Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <FontIcon Grid.Column="2" Glyph="{x:Bind Glyph}" FontSize="15" HorizontalAlignment="Left"
+                          Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                <TextBlock Grid.Column="3" Text="{x:Bind Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="4" Text="{x:Bind Detail}" VerticalAlignment="Center" Margin="8,0,0,0"
+                           Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="FileTemplate" x:DataType="views:RowItem">
+            <StackPanel Orientation="Horizontal">
+                <Path Width="{x:Bind IndentWidth}" Data="{x:Bind views:RowItem.Rails(Depth)}" Stroke="{ThemeResource DividerStrokeColorDefaultBrush}" StrokeThickness="1" />
+                <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" Width="22" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Text="{x:Bind Name}" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Border Visibility="{x:Bind BadgeVisibility}" Margin="8,0,0,0" Padding="6,1" CornerRadius="8" VerticalAlignment="Center"
+                        BorderThickness="1" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}">
+                    <TextBlock Text="{x:Bind Badge}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Border>
+            </StackPanel>
+        </DataTemplate>
+
+        <views:RowTemplateSelector x:Key="RowTemplates" Header="{StaticResource HeaderTemplate}"
+                                   Folder="{StaticResource FolderTemplate}" File="{StaticResource FileTemplate}" />
+    </UserControl.Resources>
+
+    <!-- 選ぶための一覧ではないので、選択はさせない。クリック・Enter・Space・左右の矢印で開閉する -->
+    <ListView x:Name="List" ItemsSource="{x:Bind Rows}" ItemTemplateSelector="{StaticResource RowTemplates}"
+              ItemContainerStyle="{StaticResource RowStyle}" SelectionMode="None" IsItemClickEnabled="True"
+              ItemClick="List_ItemClick" PreviewKeyDown="List_KeyDown" Padding="0,6">
+        <ListView.ItemContainerTransitions>
+            <TransitionCollection />
+        </ListView.ItemContainerTransitions>
+    </ListView>
+</UserControl>

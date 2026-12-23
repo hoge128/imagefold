@@ -1,8 +1,15 @@
 # imanage Windows 版（WinUI 3）
 
-開発中。いまあるのは画面を持たない処理（`Imanage.Core`）とテストだけ。全体の計画は [`docs/windows-plan.md`](../docs/windows-plan.md)。
+開発中。写真の追加、プレビュー、実行、取り消しまで動く。階層と出力先の設定はまだ無い。全体の計画は [`docs/windows-plan.md`](../docs/windows-plan.md)。
+
+| 場所 | 内容 |
+|---|---|
+| `Imanage` | 画面。`Model` は WinUI に依存せず、`Imanage.Core.Tests` から直接テストする |
+| `Imanage.Core` | 画面を持たない処理 |
+| `tools/make-icons.ps1` | `site/public/icon-512.png` からアイコンを作り直す |
 
 ```powershell
+winapp run winui/Imanage/Imanage.csproj -p Platform=x64      # ビルドして起動（開発者モードが要る。--on sandbox で Windows Sandbox の中）
 dotnet test winui/Imanage.Core.Tests                          # 単体テスト
 $env:IMANAGE_REAL_SYSTEM = 1; dotnet test winui/Imanage.Core.Tests   # 本物のゴミ箱と \\localhost\C$ も使う
 pwsh formal/difftest/windows/run.ps1 <作業フォルダ>           # Lean のモデルとの差分テスト

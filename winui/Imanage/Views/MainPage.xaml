@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="Imanage.Views.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:Imanage.Views"
+    KeyboardAcceleratorPlacementMode="Hidden">
+    <Page.Resources>
+        <!-- 移動元と移動先の背景。いま見るべき方を明るくする（Mac 版と同じ 3 段階） -->
+        <Style x:Key="PanelBase" TargetType="Border">
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+        </Style>
+        <Style x:Key="PanelActive" TargetType="Border" BasedOn="{StaticResource PanelBase}">
+            <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorQuarternaryBrush}" />
+        </Style>
+        <Style x:Key="PanelPreview" TargetType="Border" BasedOn="{StaticResource PanelBase}">
+            <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorBaseBrush}" />
+        </Style>
+        <Style x:Key="PanelRetired" TargetType="Border" BasedOn="{StaticResource PanelBase}">
+            <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorBaseAltBrush}" />
+        </Style>
+        <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+
+        <DataTemplate x:Key="ProblemTemplate" x:DataType="views:ProblemItem">
+            <Grid ColumnSpacing="8" Padding="0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel ToolTipService.ToolTip="{x:Bind Path}">
+                    <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{x:Bind Folder}" TextTrimming="CharacterEllipsis" Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Text="{x:Bind Reason}" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+                </StackPanel>
+                <Button x:Uid="RevealButton" Grid.Column="1" Click="Reveal_Click" Tag="{x:Bind Path}" Visibility="{x:Bind RevealVisibility}"
+                        Style="{ThemeResource SubtleButtonStyle}" Padding="8">
+                    <FontIcon Glyph="&#xE838;" FontSize="14" />
+                </Button>
+            </Grid>
+        </DataTemplate>
+    </Page.Resources>
+
+    <Page.KeyboardAccelerators>
+        <KeyboardAccelerator Key="Z" Modifiers="Control" Invoked="Undo_Invoked" />
+        <KeyboardAccelerator Key="O" Modifiers="Control" Invoked="ChooseFiles_Invoked" />
+        <KeyboardAccelerator Key="O" Modifiers="Control,Shift" Invoked="ChooseFolder_Invoked" />
+        <KeyboardAccelerator Key="Escape" Invoked="Stop_Invoked" />
+    </Page.KeyboardAccelerators>
+
+    <!-- ドロップはウィンドウ全体で受ける。背景が無いと受け取れない -->
+    <Grid Background="Transparent" AllowDrop="True" DragOver="Page_DragOver" Drop="Page_Drop">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 最初の画面 -->
+        <Grid Margin="16,8,16,0" Visibility="{x:Bind views:MainPage.StartVisibility(Store.HasPlan), Mode=OneWay}">
+            <Rectangle RadiusX="12" RadiusY="12" StrokeThickness="2" StrokeDashArray="4,4" Stroke="{ThemeResource ControlStrongStrokeColorDefaultBrush}" />
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" Padding="24">
+                <FontIcon Glyph="&#xE896;" FontSize="48" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock x:Uid="DropTitle" Style="{ThemeResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" />
+                <TextBlock x:Uid="DropDetail" TextWrapping="Wrap" TextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,8,0,0">
+                    <Button Click="ChooseFolder_Click" AutomationProperties.AutomationId="ChooseFolder" IsEnabled="{x:Bind views:MainPage.CanAdd(Store.IsExecuting), Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE8B7;" FontSize="16" />
+                            <TextBlock x:Uid="ChooseFolder" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="ChooseFiles_Click" AutomationProperties.AutomationId="ChooseFiles" IsEnabled="{x:Bind views:MainPage.CanAdd(Store.IsExecuting), Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE91B;" FontSize="16" />
+                            <TextBlock x:Uid="ChooseFiles" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+
+        <!-- 移動元 → 移動先 -->
+        <Grid Margin="16,8,16,0" ColumnSpacing="12" RowSpacing="8" Visibility="{x:Bind views:MainPage.PreviewVisibility(Store.HasPlan), Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Orientation="Horizontal" Spacing="8" MinHeight="28">
+                <FontIcon Glyph="&#xE8B7;" FontSize="16" />
+                <TextBlock x:Name="SourceTitle" Style="{ThemeResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level2" />
+                <TextBlock x:Name="SourceTotal" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <DropDownButton x:Name="SkippedButton" AutomationProperties.AutomationId="Skipped" Padding="8,2" FontSize="12" VerticalAlignment="Center">
+                    <DropDownButton.Flyout>
+                        <Flyout Placement="Bottom" Opening="Skipped_Opening">
+                            <StackPanel Width="420" Spacing="8">
+                                <TextBlock x:Uid="SkippedTitle" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                <TextBlock x:Uid="SkippedDetail" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" />
+                                <ListView x:Name="SkippedList" MaxHeight="300" SelectionMode="None" ItemTemplate="{StaticResource ProblemTemplate}">
+                                    <ListView.ItemContainerStyle>
+                                        <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                            <Setter Property="Padding" Value="4,0" />
+                                        </Style>
+                                    </ListView.ItemContainerStyle>
+                                </ListView>
+                            </StackPanel>
+                        </Flyout>
+                    </DropDownButton.Flyout>
+                </DropDownButton>
+            </StackPanel>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6">
+                <Button x:Uid="CollapseAll" Click="SourceCollapse_Click" Style="{StaticResource SmallButton}" AutomationProperties.AutomationId="SourceCollapse" />
+                <Button x:Uid="ExpandFolders" Click="SourceFolders_Click" Style="{StaticResource SmallButton}" AutomationProperties.AutomationId="SourceFolders" />
+                <Button x:Uid="ExpandAll" Click="SourceExpand_Click" Style="{StaticResource SmallButton}" AutomationProperties.AutomationId="SourceExpand" />
+            </StackPanel>
+            <!-- 入力が 2 つ以上のとき、押すとその見出しまで移動する -->
+            <ScrollViewer x:Name="UnitJump" Grid.Row="2" HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                <ItemsRepeater x:Name="UnitButtons">
+                    <ItemsRepeater.Layout>
+                        <StackLayout Orientation="Horizontal" Spacing="4" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="views:UnitItem">
+                            <Button Content="{x:Bind Name}" Tag="{x:Bind}" ToolTipService.ToolTip="{x:Bind Folder}" Click="Unit_Click" Padding="8,2" FontSize="12" />
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+            </ScrollViewer>
+            <Border x:Name="SourceBorder" Grid.Row="3" Style="{StaticResource PanelActive}">
+                <views:TreePanel x:Name="Source" ListId="SourceTree" RemoveRequested="Source_RemoveRequested">
+                    <views:TreePanel.Footer>
+                        <Grid x:Name="AddBox" Margin="10,12,10,8" MinHeight="116">
+                            <Rectangle RadiusX="8" RadiusY="8" StrokeThickness="1.5" StrokeDashArray="4,4" Stroke="{ThemeResource ControlStrongStrokeColorDefaultBrush}" />
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="4" Padding="12">
+                                <TextBlock x:Uid="AddTitle" HorizontalAlignment="Center" />
+                                <TextBlock x:Uid="AddDetail" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"
+                                           Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,4,0,0">
+                                    <Button Click="ChooseFolder_Click" Style="{StaticResource SmallButton}" AutomationProperties.AutomationId="AddFolder">
+                                        <TextBlock x:Uid="ChooseFolder" />
+                                    </Button>
+                                    <Button Click="ChooseFiles_Click" Style="{StaticResource SmallButton}" AutomationProperties.AutomationId="AddFiles">
+                                        <TextBlock x:Uid="ChooseFiles" />
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </views:TreePanel.Footer>
+                </views:TreePanel>
+            </Border>
+
+            <FontIcon Grid.Row="3" Grid.Column="1" Glyph="&#xE72A;" FontSize="18" VerticalAlignment="Top" Margin="0,12,0,0"
+                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" MinHeight="28">
+                <FontIcon x:Name="DestIcon" FontSize="16" />
+                <TextBlock x:Name="DestTitle" Style="{ThemeResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level2" />
+                <TextBlock x:Name="DestTotal" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                <Button x:Uid="CollapseAll" Click="DestCollapse_Click" Style="{StaticResource SmallButton}" AutomationProperties.AutomationId="DestCollapse" />
+                <Button x:Uid="ExpandFolders" Click="DestFolders_Click" Style="{StaticResource SmallButton}" AutomationProperties.AutomationId="DestFolders" />
+                <Button x:Uid="ExpandAll" Click="DestExpand_Click" Style="{StaticResource SmallButton}" AutomationProperties.AutomationId="DestExpand" />
+            </StackPanel>
+            <Grid Grid.Row="2" Grid.Column="2" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <FontIcon Glyph="&#xE8B7;" FontSize="13" />
+                <TextBlock x:Uid="SameLocation" Grid.Column="1" Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
+                <TextBlock x:Name="DestPath" Grid.Column="2" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                           Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Grid>
+            <Border x:Name="DestBorder" Grid.Row="3" Grid.Column="2" Style="{StaticResource PanelPreview}">
+                <views:TreePanel x:Name="Dest" ListId="DestTree" Policy="ExceptLeaves" />
+            </Border>
+        </Grid>
+
+        <!-- 解析中 -->
+        <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" Padding="24,16" CornerRadius="8" BorderThickness="1"
+                Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}"
+                Visibility="{x:Bind Store.IsScanning, Mode=OneWay}">
+            <StackPanel Spacing="10" Width="240">
+                <TextBlock x:Uid="ScanTitle" HorizontalAlignment="Center" />
+                <ProgressBar x:Uid="ScanBar" Maximum="{x:Bind views:MainPage.AtLeastOne(Store.ScanTotal), Mode=OneWay}" Value="{x:Bind Store.ScanDone, Mode=OneWay}"
+                             IsIndeterminate="{x:Bind views:MainPage.IsZero(Store.ScanTotal), Mode=OneWay}" />
+                <TextBlock Text="{x:Bind views:MainPage.Fraction(Store.ScanDone, Store.ScanTotal), Mode=OneWay}" HorizontalAlignment="Center"
+                           Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </Border>
+
+        <!-- 操作バー -->
+        <Grid Grid.Row="1" Padding="16,12" ColumnSpacing="12" MinHeight="56">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" Spacing="12" Visibility="{x:Bind Store.IsExecuting, Mode=OneWay}">
+                <ProgressBar x:Uid="ProgressBar" Width="200" VerticalAlignment="Center" Maximum="{x:Bind views:MainPage.AtLeastOne(Store.ProgressTotal), Mode=OneWay}"
+                             Value="{x:Bind Store.ProgressDone, Mode=OneWay}" IsIndeterminate="{x:Bind views:MainPage.IsZero(Store.ProgressTotal), Mode=OneWay}" />
+                <TextBlock Text="{x:Bind views:MainPage.ProgressText(Store.ProgressDone, Store.ProgressTotal, Store.IsOrganizing), Mode=OneWay}" VerticalAlignment="Center"
+                           Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Button x:Uid="StopButton" Click="Stop_Click" AutomationProperties.AutomationId="Stop"
+                        IsEnabled="{x:Bind Store.CanStop, Mode=OneWay}" Visibility="{x:Bind Store.IsOrganizing, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE71A;" FontSize="12" />
+                        <TextBlock Text="{x:Bind views:MainPage.StopText(Store.IsStopping), Mode=OneWay}" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+            <Grid x:Name="StatusRow" ColumnSpacing="8" HorizontalAlignment="Left">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <FontIcon x:Name="StatusIcon" FontSize="16" />
+                <TextBlock x:Name="StatusText" Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                           AutomationProperties.AutomationId="Status" AutomationProperties.LiveSetting="Polite" />
+                <Button x:Name="ErrorsButton" x:Uid="ShowErrors" Grid.Column="2" Style="{StaticResource SmallButton}" AutomationProperties.AutomationId="ShowErrors">
+                    <Button.Flyout>
+                        <Flyout Placement="Top" Opening="Errors_Opening">
+                            <StackPanel Width="420" Spacing="8">
+                                <TextBlock x:Uid="ErrorsTitle" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                                <ListView x:Name="ErrorList" MaxHeight="300" SelectionMode="None" ItemTemplate="{StaticResource ProblemTemplate}">
+                                    <ListView.ItemContainerStyle>
+                                        <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                            <Setter Property="Padding" Value="4,0" />
+                                        </Style>
+                                    </ListView.ItemContainerStyle>
+                                </ListView>
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+            </Grid>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Click="Clear_Click" AutomationProperties.AutomationId="New" Visibility="{x:Bind Store.DidExecute, Mode=OneWay}"
+                        IsEnabled="{x:Bind views:MainPage.Not(Store.IsExecuting), Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE710;" FontSize="14" />
+                        <TextBlock x:Uid="NewText" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="UndoButton" Click="Undo_Click" AutomationProperties.AutomationId="Undo" IsEnabled="{x:Bind Store.CanUndo, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE7A7;" FontSize="14" />
+                        <TextBlock x:Uid="UndoText" />
+                    </StackPanel>
+                </Button>
+                <Button x:Uid="ClearButton" Click="Clear_Click" AutomationProperties.AutomationId="Clear" IsEnabled="{x:Bind views:MainPage.Not(Store.IsExecuting), Mode=OneWay}"
+                        Visibility="{x:Bind views:MainPage.BeforeVisibility(Store.HasPlan, Store.DidExecute), Mode=OneWay}" />
+                <SplitButton x:Uid="ExecuteButton" Click="Execute_Click" AutomationProperties.AutomationId="Execute" IsEnabled="{x:Bind Store.CanExecute, Mode=OneWay}"
+                             Visibility="{x:Bind views:MainPage.BeforeVisibility(Store.HasPlan, Store.DidExecute), Mode=OneWay}">
+                    <SplitButton.Resources>
+                        <ResourceDictionary>
+                            <ResourceDictionary.ThemeDictionaries>
+                                <ResourceDictionary x:Key="Light">
+                                    <StaticResource x:Key="SplitButtonBackground" ResourceKey="AccentButtonBackground" />
+                                    <StaticResource x:Key="SplitButtonBackgroundPointerOver" ResourceKey="AccentButtonBackgroundPointerOver" />
+                                    <StaticResource x:Key="SplitButtonBackgroundPressed" ResourceKey="AccentButtonBackgroundPressed" />
+                                    <StaticResource x:Key="SplitButtonForeground" ResourceKey="AccentButtonForeground" />
+                                    <StaticResource x:Key="SplitButtonForegroundPointerOver" ResourceKey="AccentButtonForegroundPointerOver" />
+                                    <StaticResource x:Key="SplitButtonForegroundPressed" ResourceKey="AccentButtonForegroundPressed" />
+                                    <StaticResource x:Key="SplitButtonForegroundSecondary" ResourceKey="AccentButtonForeground" />
+                                    <StaticResource x:Key="SplitButtonForegroundSecondaryPressed" ResourceKey="AccentButtonForegroundPressed" />
+                                    <StaticResource x:Key="SplitButtonBorderBrushDivider" ResourceKey="ControlStrokeColorOnAccentTertiaryBrush" />
+                                </ResourceDictionary>
+                                <ResourceDictionary x:Key="Dark">
+                                    <StaticResource x:Key="SplitButtonBackground" ResourceKey="AccentButtonBackground" />
+                                    <StaticResource x:Key="SplitButtonBackgroundPointerOver" ResourceKey="AccentButtonBackgroundPointerOver" />
+                                    <StaticResource x:Key="SplitButtonBackgroundPressed" ResourceKey="AccentButtonBackgroundPressed" />
+                                    <StaticResource x:Key="SplitButtonForeground" ResourceKey="AccentButtonForeground" />
+                                    <StaticResource x:Key="SplitButtonForegroundPointerOver" ResourceKey="AccentButtonForegroundPointerOver" />
+                                    <StaticResource x:Key="SplitButtonForegroundPressed" ResourceKey="AccentButtonForegroundPressed" />
+                                    <StaticResource x:Key="SplitButtonForegroundSecondary" ResourceKey="AccentButtonForeground" />
+                                    <StaticResource x:Key="SplitButtonForegroundSecondaryPressed" ResourceKey="AccentButtonForegroundPressed" />
+                                    <StaticResource x:Key="SplitButtonBorderBrushDivider" ResourceKey="ControlStrokeColorOnAccentTertiaryBrush" />
+                                </ResourceDictionary>
+                                <!-- ハイコントラストでは標準の色のまま -->
+                                <ResourceDictionary x:Key="HighContrast" />
+                            </ResourceDictionary.ThemeDictionaries>
+                        </ResourceDictionary>
+                    </SplitButton.Resources>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="{x:Bind views:MainPage.ExecuteGlyph(Store.Mode), Mode=OneWay}" FontSize="14" />
+                        <TextBlock Text="{x:Bind views:MainPage.ExecuteText(Store.Mode), Mode=OneWay}" />
+                    </StackPanel>
+                    <SplitButton.Flyout>
+                        <!-- 選ぶだけでは実行しない。ボタンの名前が変わる -->
+                        <MenuFlyout Placement="TopEdgeAlignedRight">
+                            <RadioMenuFlyoutItem x:Uid="ModeMove" GroupName="Mode" Click="ModeMove_Click" IsChecked="{x:Bind views:MainPage.IsMove(Store.Mode), Mode=OneWay}" AutomationProperties.AutomationId="ModeMove" />
+                            <RadioMenuFlyoutItem x:Uid="ModeCopy" GroupName="Mode" Click="ModeCopy_Click" IsChecked="{x:Bind views:MainPage.IsCopy(Store.Mode), Mode=OneWay}" AutomationProperties.AutomationId="ModeCopy" />
+                        </MenuFlyout>
+                    </SplitButton.Flyout>
+                </SplitButton>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Page>

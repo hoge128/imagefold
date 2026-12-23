@@ -75,12 +75,14 @@ public sealed class Journal
     /// 作ったフォルダ: 空ならゴミ箱へ（中にファイルがあれば残す。formal/Imanage/Undo.lean の undoFixed）。
     /// </summary>
     /// <param name="trash">ゴミ箱へ送る処理。テストで差し替える</param>
-    public UndoResult ExecuteUndo(Action<string>? trash = null, IVolumeProbe? volumeProbe = null)
+    /// <param name="progress">1 件終えるたびに、終えた数と全体の数を伝える</param>
+    public UndoResult ExecuteUndo(Action<string>? trash = null, IVolumeProbe? volumeProbe = null, Action<int, int>? progress = null)
     {
         trash ??= RecycleBin.Send;
         var result = new UndoResult();
         var kept = new List<string>();
         var volumes = Volumes(volumeProbe);
+        var done = 0;
         foreach (var action in Enumerable.Reverse(_actions))
         {
             // 外れたまま進めると、戻っていない写真まで「取り消し済み」になる
@@ -116,6 +118,7 @@ public sealed class Journal
                     else kept.Add(path);
                     break;
             }
+            progress?.Invoke(++done, _actions.Count);
         }
         // 最後の 1 件の途中で外れた場合
         result.LostVolume ??= volumes.Lost(_actions.SelectMany(a => a.Paths));

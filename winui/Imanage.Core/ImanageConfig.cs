@@ -20,6 +20,9 @@ public static class ImanageExtensions
     private static readonly HashSet<string> Raw = Set(
         "arw srf sr2 raf cr3 cr2 crw nef nrw orf rw2 raw pef dng rwl srw x3f dcr k25 kdc erf mef 3fr iiq mos");
 
+    /// <summary>対象の拡張子（"." 付き）</summary>
+    public static IReadOnlyList<string> All { get; } = Jpg.Concat(Raw).Append("xmp").Select(e => "." + e).ToList();
+
     /// <summary>対象の種類。対象外なら null（Retouch は中身を見ないと分からないので、ここでは返さない）</summary>
     public static FileCategory? Category(string path)
     {

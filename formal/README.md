@@ -64,8 +64,24 @@ lake env lean Imanage/SearchRun.lean    # 有界モデル検査（約 1 分）
 | コピーでの振り分け | 元からあるファイルは変わらず、増えるのは複製だけ・上書きしない | ✅ 証明（`executeCopy_keeps_originals`・`executeCopy_WF`） | Copy.lean |
 | コピーの取り消し | どの写真もディスク上から無くならない（コピーの後に元を消していても） | ✅ 証明（`undoCopy_keeps_photos`） | Copy.lean |
 | 元の写真を確かめずにコピーを捨てる取り消し | 同上 | ❌ 反例（最後の 1 枚がゴミ箱へ。`counterexample_undo_unchecked`。この方式は採用していない） | Copy.lean |
+| Windows 版: Mac 版の無害化のままの行き先 | 出力先ルートの外へ出ない・プレビューと一致 | ❌ 反例（`..\Evil`・`C:\Users`・`nul.txt`・`SONY.`・`...`） | Windows.lean |
+| Windows 版 `FolderName.Sanitize` | 同上 | ✅ 証明（`winDestDir_under`・`winDestDir_sanitize`） | Windows.lean |
+| 同上 | 2 回通しても変わらない | ✅ 証明（`winSanitize_idempotent`） | Windows.lean |
+
+Windows 版（`winui/Imanage.Core`）は、移動・取り消し・大文字小文字（Fold.lean）などの証明を共用し、パス名だけを足している。
 
 ## 実コードでの検証
+
+### 差分テスト（Windows 版、`difftest/windows/run.ps1 <作業フォルダ>`）
+
+C# の実コードを、下の Swift と同じケースで実行し、フォルダ名の無害化 2,665 件も比べる
+（作ったフォルダの実際の名前と場所も確かめる）。NTFS での結果（2026-12-24）:
+
+| ケース | 件数 | 不一致 |
+|---|---|---|
+| 振り分け → 外部の変更 → 取り消し | 4,302 | 0 |
+| 大文字小文字だけが違う名前を含むもの | 10,738 | 0 |
+| フォルダ名の無害化 | 2,665 | 0 |
 
 ### 差分テスト（`difftest/run.sh <作業ディレクトリ> <Python>`）
 

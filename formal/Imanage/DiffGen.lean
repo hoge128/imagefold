@@ -1,6 +1,7 @@
 import Imanage.Undo
 import Imanage.Search
 import Imanage.Fold
+import Imanage.Windows
 
 /-!
 # 差分テスト用のケース生成器（`lake exe diffgen`）
@@ -173,9 +174,32 @@ def generateFold (randomCount : Nat) : List String := Id.run do
     n := n + 1
   return out.toList
 
+/-! ## Windows のフォルダ名（Windows.lean の `winSanitize`）の差分テスト
+
+`入力|期待値` を、文字コード（16 進、空白区切り）で出力する。 -/
+
+def hex (s : Win.Chars) : String :=
+  " ".intercalate (s.map fun c => String.ofList (Nat.toDigits 16 c.toNat))
+
+/-- 長さ n 以下の、alphabet の文字の列すべて -/
+def words (alphabet : Win.Chars) : Nat → List Win.Chars
+  | 0 => [[]]
+  | n + 1 => [] :: alphabet.flatMap fun c => (words alphabet n).map (c :: ·)
+
+def nameCases : List Win.Chars :=
+  let special := words ['.', ' ', '\\', '/', ':', '*', 'a', '\t', '\x00', '\x01', '_', '写'] 3
+  let devices := Win.reservedNames ++ ["nul", "Com1", "CONSOLE", "COM10", "LPT", "conin$", "NUL_"].map String.toList
+  let around := ["", ".", " ", ".txt", " .txt", "..", ":", "_", "\x00", ". ."].map String.toList
+  special ++ devices.flatMap fun d => around.flatMap fun a => [d ++ a, a ++ d]
+
+def generateNames : List String := nameCases.map fun s => s!"{hex s}|{hex (Win.winSanitize s)}"
+
 end Imanage.Diff
 
 def main (args : List String) : IO Unit := do
+  if args.head? == some "names" then
+    for l in Imanage.Diff.generateNames do IO.println l
+    return
   let fold := args.head? == some "fold"
   let args := if fold then args.tail else args
   let k := (args.head? >>= String.toNat?).getD 3000

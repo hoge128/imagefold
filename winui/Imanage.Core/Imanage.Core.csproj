@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 画面に依存しない処理。app/Imanage/Core（Swift）の移植 -->
+  <ItemGroup>
+    <PackageReference Include="MetadataExtractor" Version="2.10.0" />
+  </ItemGroup>
+</Project>

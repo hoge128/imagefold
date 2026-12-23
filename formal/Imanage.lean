@@ -16,3 +16,4 @@ import Imanage.CliMove
 import Imanage.Watcher
 import Imanage.MultiRoot
 import Imanage.Copy
+import Imanage.Windows

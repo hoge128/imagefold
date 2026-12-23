@@ -83,3 +83,14 @@ open Imanage.ScanOrder in
 #print axioms Imanage.executeCopy_WF
 #print axioms Imanage.undoCopy_keeps_photos
 #print axioms Imanage.counterexample_undo_unchecked
+
+-- E: Windows のパス名
+#print axioms Imanage.Win.winSanitize_safe
+#print axioms Imanage.Win.winDestDir_sanitize
+#print axioms Imanage.Win.winDestDir_under
+#print axioms Imanage.Win.winSanitize_idempotent
+#print axioms Imanage.Win.counterexample_backslash
+#print axioms Imanage.Win.counterexample_drive
+#print axioms Imanage.Win.counterexample_device
+#print axioms Imanage.Win.counterexample_trailing_dot
+#print axioms Imanage.Win.counterexample_dots

@@ -17,7 +17,6 @@ const TEXT = {
     macNote: 'Mac App Store では、まだ旧名の「imanage」で公開しています。',
     macAlt: 'Mac 版のメイン画面',
     win: 'Windows 10（1809 以降）/ 11、x64',
-    winNote: 'ランタイムなどを別に入れる必要はありません。',
     winAlt: 'Windows 版のメイン画面',
     steps: [
       { h: 'フォルダの分け方を決める', p: 'メーカー、機種、撮影日、レンズ、F値、評価など 24 種類の項目から、使うものを選んでドラッグで並べます。よく使う組み合わせはプリセットに保存できます。', img: 'step-order', alt: '候補の項目をすべて表示した画面' },
@@ -44,7 +43,6 @@ const TEXT = {
     macNote: 'Listed on the Mac App Store under its former name, “imanage”.',
     macAlt: 'The main window on macOS',
     win: 'Windows 10 (1809 or later) and 11, x64',
-    winNote: 'Everything it needs is included. Nothing else to install.',
     winAlt: 'The main window on Windows',
     steps: [
       { h: 'Set the order', p: 'Drag 24 fields, including maker, model, date, lens, F-number and rating, into any order. Save the ones you use often as presets.', img: 'step-order', alt: 'The window with every available field shown' },
@@ -81,7 +79,7 @@ const t = computed(() => TEXT[l.value])
         <div>
           <Shot :src="`/shots/win-1-${l}.webp`" :alt="t.winAlt" />
           <h3>Windows</h3>
-          <p>{{ t.win }}<br />{{ t.winNote }}</p>
+          <p>{{ t.win }}</p>
         </div>
         <div>
           <Shot :src="`/shots/hero-${l}.webp`" :alt="t.macAlt" />

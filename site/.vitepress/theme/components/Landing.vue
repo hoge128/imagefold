@@ -25,7 +25,7 @@ const TEXT = {
       { h: '移動候補も可視化', p: '整理ルールに基づいて、写真がどのフォルダへ移動するかを可視化。実行ボタンを押すまで、写真は動きません。', img: 'step-preview', alt: '振り分け先のフォルダのプレビュー' },
       { h: 'ワンタッチで元どおり', p: '直前の振り分けは、⌘Z（Windows は Ctrl+Z）で取り消し可能。何百枚動かした後でも、元の場所に戻せます。', img: 'step-undo', alt: '振り分けを取り消した画面' },
     ],
-    care: '大切にしていること',
+    care: '設計方針',
     points: [
       { h: 'タイムスタンプを変えない', p: '作成日時は、いつ撮った写真かを知る手がかりです。移動してもコピーしても、元の日時のまま残します。' },
       { h: '写真を失わない', p: 'ファイルを上書きせず、消すときは必ずゴミ箱に入れます。' },
@@ -49,7 +49,7 @@ const TEXT = {
       { h: 'See where everything goes', p: 'Imagefold shows which folder each photo will move to under your rules. Nothing moves until you press the button.', img: 'step-preview', alt: 'A preview of the resulting folders' },
       { h: 'Back in one keystroke', p: 'Undo your last run with ⌘Z, or Ctrl+Z on Windows. Even hundreds of photos go back to where they were.', img: 'step-undo', alt: 'The window after an undo' },
     ],
-    care: 'What we care about',
+    care: 'Design principles',
     points: [
       { h: 'Timestamps stay the same', p: 'The creation date helps tell you when a photo was taken. Moved or copied, every file keeps its original date.' },
       { h: 'No photo gets lost', p: 'Files are never overwritten, and anything deleted goes to the Trash or Recycle Bin.' },

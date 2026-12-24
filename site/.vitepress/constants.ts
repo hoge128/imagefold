@@ -48,3 +48,7 @@ export const LOCALES = ['ja', 'en'] as const
 
 /** hreflang の x-default に指定する言語 */
 export const DEFAULT_HREFLANG = 'en'
+
+// Microsoft Store の審査が終わり、配信が始まったら true にする。
+// false の間は、リンクの代わりに灰色の「近日配信予定」を出す
+export const MS_STORE_LIVE = false

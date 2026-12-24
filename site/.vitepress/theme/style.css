@@ -57,6 +57,10 @@ html:lang(en) { --display: Inter, sans-serif; }
 
 .stores { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
 .stores img { display: block; height: 48px; width: auto; }
+.soon { display: inline-flex; align-items: center; gap: 9px; height: 48px; padding: 0 14px 0 11px; border-radius: 6px; background: #d3d3d3; color: #555; font-size: 16px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.soon svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.800; stroke-linejoin: round; }
+.soon small { display: block; font-size: 12px; font-weight: 600; }
+.dark .soon { background: #48484e; color: #c9c9ce; }
 
 .demo .try { font-size: 24px; font-weight: 700; line-height: 1.4; }
 /* --- 触れるデモ。html[data-os] で、アプリの Mac 版・Windows 版の見た目と動きに切り替える --- */
@@ -222,6 +226,8 @@ html[data-os="win"] .stores a:last-child { order: -1; }
   .hero h1 { font-size: 40px; }
   .stores { gap: 10px; margin-top: 16px; }
   .stores img { height: 40px; }
+  .soon { height: 40px; padding: 0 11px 0 9px; font-size: 14px; }
+  .soon small { font-size: 11px; }
   .win { margin-inline: -8px; padding-inline: 10px; --chip-h: 36px; }
   .ghost { --chip-h: 36px; }
   .chip { border-radius: 18px; }

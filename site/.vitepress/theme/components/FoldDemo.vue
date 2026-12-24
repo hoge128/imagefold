@@ -5,11 +5,10 @@
 // 見た目と動きは、見ている人の OS の版に合わせる（html[data-os]。config.mts の head で決める）。
 // - Mac 版: 重なった瞬間にチップがよける。候補もその場で入る（HierarchyBarView.swift）
 // - Windows 版: 並べ替えは重なるとよける。候補は落としたときに入る（HierarchyBar.xaml.cs）
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import FieldChip from './FieldChip.vue'
 import Print from './Print.vue'
 
-declare const __DEMO_SWITCH__: boolean
 const props = defineProps<{ en: boolean }>()
 
 type Key = 'maker' | 'model' | 'date' | 'year' | 'pair'
@@ -122,15 +121,8 @@ async function pourIn() {
   fly(from, 800, 80)
 }
 
-// --- OS の見た目。User-Agent で決まる。手で切り替えるボタンは開発中だけで、本番のビルドには入らない ---
-// （config.mts の __DEMO_SWITCH__。`vitepress dev` のときだけ true）
-const DemoSwitch = __DEMO_SWITCH__ ? defineAsyncComponent(() => import('./DemoSwitch.vue')) : null
+// 見る人の OS。User-Agent で決まる（config.mts の head）
 const os = ref<OS>('win')
-function setOS(v: OS) {
-  stopTour()
-  os.value = v
-  document.documentElement.dataset.os = v
-}
 
 // --- 編集 ---
 function insert(key: Key, at: number) {
@@ -366,7 +358,6 @@ onBeforeUnmount(() => { stopTour(); pour?.disconnect() })
               </li>
             </TransitionGroup>
           </div>
-          <component :is="DemoSwitch" v-if="DemoSwitch" :os="os" @pick="setOS" />
         </div>
       </div>
     </div>

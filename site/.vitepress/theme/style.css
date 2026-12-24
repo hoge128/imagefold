@@ -111,6 +111,10 @@ html[data-os="mac"] .box.over { background: color-mix(in srgb, var(--accent) 12%
   position: relative; display: inline-flex; align-items: center; gap: 6px; height: var(--chip-h); margin-left: 12px; padding: 0 12px 0 8px;
   font-size: 14px; font-weight: 700; white-space: nowrap; background: var(--ink); color: var(--bg); border-radius: 4px; pointer-events: none;
 }
+/* 触るまで、呼吸するようにゆっくり大きさを変える。矢印の先は動かさない。
+   並べ替えの動き（transform）とぶつからないよう scale を使う */
+.hint { transform-origin: -9px 50%; animation: hint-breathe 2.8s ease-in-out infinite; }
+@keyframes hint-breathe { 0%, 100% { scale: 1; } 50% { scale: 1.12; } }
 .hint::before { content: ""; position: absolute; right: 100%; top: calc(50% - 7px); border: 7px solid transparent; border-left: 0; border-right: 9px solid var(--ink); }
 .hint svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.800; stroke-linejoin: round; animation: hint-sway 1.2s ease-in-out 6s 4; }
 @keyframes hint-sway { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
@@ -245,7 +249,7 @@ html[data-os="win"] .stores a:last-child { order: -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .chip-move, .chip-enter-active { transition: none; }
-  .hint svg { animation: none; }
+  .hint, .hint svg { animation: none; }
 }
 
 /* --- スクリーンショット枠 -------------------------------------------- */

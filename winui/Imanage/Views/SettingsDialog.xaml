@@ -49,7 +49,7 @@
             <TextBlock x:Uid="AboutText" TextWrapping="Wrap" />
             <TextBlock x:Uid="AboutPrivacy" TextWrapping="Wrap" />
             <StackPanel Orientation="Horizontal" Spacing="8" Margin="-12,0,0,0">
-                <HyperlinkButton Content="GitHub" NavigateUri="https://github.com/hoge128/imanage" />
+                <HyperlinkButton Content="GitHub" NavigateUri="https://github.com/hoge128/imagefold" />
                 <HyperlinkButton x:Uid="PrivacyLink" NavigateUri="https://imagefold.itotsum.com/privacy" />
                 <HyperlinkButton x:Uid="LicensesLink" Click="Licenses_Click" AutomationProperties.AutomationId="Licenses" />
             </StackPanel>

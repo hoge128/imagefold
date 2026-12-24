@@ -18,7 +18,7 @@
 |---|---|
 | カテゴリ | 写真とビデオ |
 | プライバシーポリシー | <https://imagefold.itotsum.com/privacy>（英語は `/en/privacy`）。先に、直した文を公開しておく |
-| サポート | <https://github.com/hoge128/imanage> |
+| サポート | <https://github.com/hoge128/imagefold> |
 | `runFullTrust` の理由（英語で書く） | Imagefold is a packaged WinUI 3 desktop app. It needs full trust to move and copy the photos that the user chose, on any drive, to preserve their file times, and to send files to the Recycle Bin. It does not run elevated and makes no network connections. |
 | スクリーンショット | 1366×768 以上の PNG。1 枚は必須で、4 枚以上を勧められている[^shots] |
 

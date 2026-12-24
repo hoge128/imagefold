@@ -6,13 +6,16 @@
 
 :root {
   --yellow: #ffc91f;
-  --display: "Source Serif 4", "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  /* 見出し。Apple の端末は本物のヒラギノ角ゴ、ほかは近い Noto Sans JP。英語版は Inter */
+  --display: "Hiragino Sans", "Noto Sans JP", sans-serif;
   --imanage-accent: #1c46e8;
   --vp-c-brand-1: #1c46e8;
   --vp-c-brand-2: #1c46e8;
   --vp-c-brand-3: #1c46e8;
   --vp-font-family-base: Inter, "Hiragino Sans", "BIZ UDPGothic", "Noto Sans JP", system-ui, sans-serif;
 }
+
+html:lang(en) { --display: Inter, sans-serif; }
 
 .dark {
   --imanage-accent: #8fa8ff;
@@ -32,7 +35,7 @@
 .land a:focus-visible { outline: 3px solid var(--imanage-accent); outline-offset: 3px; }
 
 /* --- 左上のロゴ ------------------------------------------------------ */
-.VPNavBarTitle .title { gap: 12px; font-size: 22px; font-weight: 700; font-family: var(--display); }
+.VPNavBarTitle .title { gap: 12px; font-size: 22px; font-weight: 700; font-family: Inter, sans-serif; }
 .VPNavBarTitle .logo { height: 40px; width: 40px; margin: 0; }
 
 /* --- 最上部 ---------------------------------------------------------- */

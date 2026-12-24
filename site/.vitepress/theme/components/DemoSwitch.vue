@@ -12,8 +12,8 @@ defineEmits<{ pick: [os: 'mac' | 'win'] }>()
 </template>
 
 <style scoped>
-.look { display: inline-flex; margin-top: 10px; border: 2px solid #000; border-radius: 3px; }
-button { min-height: 36px; padding: 0 16px; font-size: 14px; font-weight: 700; color: #000; }
-button[aria-pressed="true"] { background: #000; color: #fff; }
+.look { display: inline-flex; margin-top: 10px; border: 2px solid currentColor; border-radius: 3px; }
+button { min-height: 36px; padding: 0 16px; font-size: 14px; font-weight: 700; color: inherit; }
+button[aria-pressed="true"] { background: var(--hero-ink); color: var(--hero); }
 button:focus-visible { outline: 3px solid #1c46e8; outline-offset: 3px; }
 </style>

@@ -53,7 +53,7 @@ export default defineConfig({
     // アプリアイコン（AppIcon.icon）と同じレターマークを使う
     ['link', { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }],
     ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
-    ['meta', { name: 'theme-color', content: '#ffc91f' }],
+    ['meta', { name: 'theme-color', content: '#000000' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'Imagefold' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],

@@ -3,7 +3,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { useData } from 'vitepress'
 
-defineProps<{ src: string; alt: string }>()
+// 画面が狭いときは、文字が読めるように要所だけを切り抜いた画像（shots/phone/）を出す。拡大表示は全体の画像
+const props = defineProps<{ src: string; alt: string }>()
+const phoneSrc = computed(() => props.src.replace('/shots/', '/shots/phone/'))
 
 const { lang } = useData()
 const closeLabel = computed(() => (lang.value.startsWith('en') ? 'Close' : '閉じる'))
@@ -40,7 +42,10 @@ function onBackdrop(ev: MouseEvent) {
     @keydown.enter.prevent="open"
     @keydown.space.prevent="open"
   >
-    <img ref="thumb" :src="src" :alt="alt" @load="loaded = true" @error="loaded = false" />
+    <picture>
+      <source media="(max-width: 600px)" :srcset="phoneSrc" />
+      <img ref="thumb" :src="src" :alt="alt" @load="loaded = true" @error="loaded = false" />
+    </picture>
     <div v-if="!loaded" class="ph" aria-hidden="true">
       <div class="ph-file">{{ src }}</div>
     </div>

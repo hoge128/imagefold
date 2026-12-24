@@ -5,6 +5,9 @@
 // 見た目と動きは、見ている人の OS の版に合わせる（html[data-os]。config.mts の head で決める）。
 // - Mac 版: 重なった瞬間にチップがよける。候補もその場で入る（HierarchyBarView.swift）
 // - Windows 版: 並べ替えは重なるとよける。候補は落としたときに入る（HierarchyBar.xaml.cs）
+//
+// スマホの幅では、ウィンドウの飾りを外し、チップのすぐ下に結果を置く。操作はタップが主（ドラッグもできる）。
+// 出し分けは style.css（.pc と .sp）
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import FieldChip from './FieldChip.vue'
 import Print from './Print.vue'
@@ -24,11 +27,13 @@ const FIELDS: { key: Key; ja: string; en: string; pathJa: string; pathEn: string
 const T = computed(() => props.en
   ? {
       try: 'Try it yourself', hint: 'Grab and drag', applied: 'Applied hierarchy', pool: 'Candidate fields',
+      tap: 'Tap to add', appliedSp: 'Folder order', poolSp: 'More fields',
       empty: 'Drop fields here', before: 'Before', beforeNote: '8 files mixed together in one folder', after: 'After', none: 'No folders', add: (n: string) => `Add ${n}`,
       remove: (n: string) => `Remove ${n}`, keys: 'Use the left and right arrow keys to reorder.',
     }
   : {
       try: '試してみる', hint: 'ドラッグで並べ替え', applied: '適用する階層', pool: '候補フィールド',
+      tap: 'タップで追加', appliedSp: 'フォルダの階層', poolSp: '追加できる項目',
       empty: 'ここにフィールドをドロップ', before: '整理前', beforeNote: 'DCIM フォルダに 8 ファイル', after: '整理後', none: 'フォルダ分けなし', add: (n: string) => `${n}を追加`,
       remove: (n: string) => `${n}を外す`, keys: '左右の矢印キーで並べ替えられます。',
     })
@@ -97,6 +102,7 @@ const used = (k: Key) => order.value.includes(k)
 // --- ファイルの動き。並びが変わると、前の場所から新しいフォルダへ移る ---
 const flow = ref<HTMLElement | null>(null)
 const waiting = ref(false) // 最初に飛び込んでくるまで、整理後のファイルを隠しておく
+const phone = () => matchMedia('(max-width: 600px)').matches
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const fileEls = () => [...(flow.value?.querySelectorAll<HTMLElement>('[data-file]') ?? [])]
 function fly(from: Map<string, DOMRect>, duration: number, stagger: number) {
@@ -250,11 +256,13 @@ function clickCapture(e: MouseEvent) {
 
 // --- 最初に 1 度だけ、並べ替えをやって見せる。触られたらすぐ止める ---
 let tour = 0
+const tapping = ref<Key | null>(null) // スマホの実演で、押しているように見せるチップ
 let seen: IntersectionObserver | undefined
 let pour: IntersectionObserver | undefined
 function stopTour() {
   tour++
   seen?.disconnect()
+  tapping.value = null
   if (drag.auto) Object.assign(drag, { key: null, auto: false })
 }
 async function runTour() {
@@ -289,6 +297,19 @@ async function runTour() {
   const applied = () => win.value!.querySelector('[data-zone=applied]')!.getBoundingClientRect()
   await wait(2400) // 先に、ファイルが整理前から整理後へ飛び込む
   if (id !== tour) return
+  if (phone()) {
+    const tap = async (key: Key, done: () => void) => {
+      tapping.value = key
+      await wait(700)
+      if (id !== tour) return false
+      tapping.value = null
+      done()
+      await wait(1700)
+      return id === tour
+    }
+    if (await tap('model', () => insert('model', order.value.length))) await tap('maker', () => remove('maker'))
+    return
+  }
   if (!(await carry('date', () => [applied().left + 34, applied().top + 24]))) return
   await carry('model', () => [applied().right - 24, applied().top + 24])
 }
@@ -307,8 +328,9 @@ onMounted(() => {
     if (!e.isIntersecting) return
     seen!.disconnect()
     runTour()
-  }, { threshold: 0.9 })
-  seen.observe(win.value!)
+  }, { threshold: phone() ? 0.3 : 0.9 })
+  // スマホでは、結果のツリーが見えてから始める
+  seen.observe(phone() ? flow.value! : win.value!)
 })
 onBeforeUnmount(() => { stopTour(); pour?.disconnect() })
 </script>
@@ -335,23 +357,26 @@ onBeforeUnmount(() => { stopTour(); pour?.disconnect() })
               <span class="win-title">Imagefold</span>
               <svg class="win-caps" viewBox="0 0 90 10"><path d="M0 5h10M40 .500h9v9h-9zM80 0l10 10M90 0l-10 10" /></svg>
             </div>
-            <p class="box-title">{{ T.applied }}</p>
+            <p class="box-title"><span class="pc">{{ T.applied }}</span><span class="sp">{{ T.appliedSp }}</span></p>
             <TransitionGroup tag="ul" name="chip" class="box" data-zone="applied" :class="{ over: drag.key && drag.zone === 'applied' }">
               <li
-                v-for="(k, i) in order" :key="k" class="chip on" :data-key="k" :class="{ held: drag.key === k }"
-                @pointerdown="down($event, k)"
+                v-for="(k, i) in order" :key="k" class="chip on" :data-key="k" :class="{ held: drag.key === k, tapping: tapping === k }"
+                @pointerdown="down($event, k)" @click="phone() && act(k)"
               >
                 <FieldChip :icon="k" :name="name(k)" :position="i + 1" :action="`${T.remove(name(k))}. ${T.keys}`" @act="act(k, $event)" @step="step(k, $event)" />
               </li>
-              <li v-if="!touched" key="hint" class="hint" aria-hidden="true">
+              <li v-if="!touched" key="hint" class="hint pc" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M9 12V4.500a1.500 1.500 0 0 1 3 0V10l5.500 1.200a2 2 0 0 1 1.500 2.200L18 18a3 3 0 0 1-3 2.500h-3.500a3 3 0 0 1-2.300-1.100L5 14.500a1.500 1.500 0 0 1 2.200-2z" /></svg>{{ T.hint }}
               </li>
               <li v-if="!order.length" key="empty" class="empty">{{ T.empty }}</li>
             </TransitionGroup>
-            <p class="box-title">{{ T.pool }}</p>
+            <p class="box-title">
+              <span class="pc">{{ T.pool }}</span><span class="sp">{{ T.poolSp }}</span>
+              <span v-if="!touched" class="hint tap sp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 12V4.500a1.500 1.500 0 0 1 3 0V10l5.500 1.200a2 2 0 0 1 1.500 2.200L18 18a3 3 0 0 1-3 2.500h-3.500a3 3 0 0 1-2.300-1.100L5 14.500a1.500 1.500 0 0 1 2.200-2z" /></svg>{{ T.tap }}</span>
+            </p>
             <TransitionGroup tag="ul" name="chip" class="box" data-zone="pool" :class="{ over: drag.key && drag.zone === 'pool' && order.includes(drag.key) }">
               <li
-                v-for="k in pool" :key="k" class="chip" :data-key="k" :class="{ held: drag.key === k }"
+                v-for="k in pool" :key="k" class="chip" :data-key="k" :class="{ held: drag.key === k, tapping: tapping === k }"
                 @pointerdown="down($event, k)" @click="act(k)"
               >
                 <FieldChip :icon="k" :name="name(k)" :action="T.add(name(k))" @act="act(k, $event)" />

@@ -30,7 +30,7 @@ struct BeforeAfterView: View {
 
     // 実行前後で展開ポリシーはそのまま維持する
     @State private var sourceExpansion = TreeExpansionModel(policy: .all)
-    @State private var destExpansion = TreeExpansionModel(policy: .exceptLeaves)
+    @State private var destExpansion = TreeExpansionModel(policy: .foldersOnly)
     // 「入力を追加」ボックスへのドラッグ中ハイライト
     @Environment(\.fileDropLocation) private var dropLocation
     /// 追加エリアの位置（FileDropTarget の座標系）。ドラッグ位置と比べて強調表示する。
@@ -448,9 +448,12 @@ struct BeforeAfterView: View {
 
     private func expandButtons(_ model: TreeExpansionModel) -> some View {
         HStack(spacing: 6) {
-            Button(String(localized: "すべて閉じる")) { model.apply(.none) }
-            Button(String(localized: "すべて開く（最下層以外）")) { model.apply(.exceptLeaves) }
-            Button(String(localized: "すべて開く")) { model.apply(.all) }
+            Button(String(localized: "折りたたむ")) { model.apply(.none) }
+                .help(String(localized: "表示だけが変わります。写真やフォルダは動きません"))
+            Button(String(localized: "フォルダだけ表示")) { model.apply(.foldersOnly) }
+                .help(String(localized: "表示だけが変わります。写真やフォルダは動きません"))
+            Button(String(localized: "ファイルまで表示")) { model.apply(.all) }
+                .help(String(localized: "表示だけが変わります。写真やフォルダは動きません"))
             Spacer()
         }
         .buttonStyle(.bordered)

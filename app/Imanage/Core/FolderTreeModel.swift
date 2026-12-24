@@ -54,7 +54,9 @@ struct TreeRow: Identifiable, Sendable {
 
 extension FolderTree {
     /// いま見えるべき行を上から順に並べる（フォルダ → その中のサブフォルダ → ファイル）
-    func visibleRows(isExpanded: (FolderNode) -> Bool) -> [TreeRow] {
+    /// showsFiles が false のフォルダは、開いていてもサブフォルダだけを見せる
+    func visibleRows(isExpanded: (FolderNode) -> Bool,
+                     showsFiles: (FolderNode) -> Bool = { _ in true }) -> [TreeRow] {
         var rows: [TreeRow] = []
         func visit(_ node: FolderNode, depth: Int) {
             let expanded = isExpanded(node)
@@ -62,6 +64,7 @@ extension FolderTree {
                                 content: .folder(node, isExpanded: expanded)))
             guard expanded else { return }
             for sub in node.subfolders { visit(sub, depth: depth + 1) }
+            guard showsFiles(node) else { return }
             for leaf in node.files {
                 rows.append(TreeRow(id: leaf.id, depth: depth + 1, content: .file(leaf)))
             }

@@ -3,9 +3,9 @@ import SwiftUI
 // MARK: - 展開ポリシーと状態モデル
 
 enum ExpandPolicy {
-    case all          // すべて展開
-    case exceptLeaves // 最下層（ファイルを含むフォルダ）以外を展開
-    case none         // すべて閉じる
+    case all         // ファイルまで表示
+    case foldersOnly // フォルダだけ表示（ファイルは隠す）
+    case none        // 折りたたむ
 }
 
 /// ツリーの展開状態を一元管理する。個別の開閉は overrides に記録し、
@@ -21,10 +21,15 @@ final class TreeExpansionModel {
     func isExpanded(_ node: FolderNode) -> Bool {
         if let v = overrides[node.id] { return v }
         switch policy {
-        case .all:          return true
-        case .exceptLeaves: return !node.containsFiles
-        case .none:         return false
+        case .all:         return true
+        case .foldersOnly: return !node.subfolders.isEmpty
+        case .none:        return false
         }
+    }
+
+    /// 個別に開いたフォルダは、「フォルダだけ表示」でもファイルを見せる
+    func showsFiles(_ node: FolderNode) -> Bool {
+        policy != .foldersOnly || overrides[node.id] == true
     }
 
     func toggle(_ node: FolderNode) {
@@ -51,7 +56,7 @@ struct FolderTreeView: View {
     var body: some View {
         // 縦のガイド線を連続させるため行間は 0
         LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(tree.visibleRows(isExpanded: expansion.isExpanded)) { row in
+            ForEach(tree.visibleRows(isExpanded: expansion.isExpanded, showsFiles: expansion.showsFiles)) { row in
                 TreeRowView(row: row, expansion: expansion)
             }
         }

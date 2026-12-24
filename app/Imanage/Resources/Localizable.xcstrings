@@ -899,50 +899,50 @@
         }
       }
     },
-    "すべて閉じる" : {
+    "折りたたむ" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Collapse all"
+            "value" : "Collapse"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すべて閉じる"
+            "value" : "折りたたむ"
           }
         }
       }
     },
-    "すべて開く" : {
+    "ファイルまで表示" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Expand all"
+            "value" : "Show files"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すべて開く"
+            "value" : "ファイルまで表示"
           }
         }
       }
     },
-    "すべて開く（最下層以外）" : {
+    "フォルダだけ表示" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Expand all (except leaves)"
+            "value" : "Folders only"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すべて開く（最下層以外）"
+            "value" : "フォルダだけ表示"
           }
         }
       }
@@ -3533,6 +3533,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ディスク「%@」が外れたため、取り消しを途中で止めました。つないでから、もう一度お試しください"
+          }
+        }
+      }
+    },
+    "表示だけが変わります。写真やフォルダは動きません" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes only what is shown. No photos or folders are moved."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示だけが変わります。写真やフォルダは動きません"
           }
         }
       }

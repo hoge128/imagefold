@@ -157,6 +157,12 @@ import Testing
         #expect(tree.visibleRows { _ in false }.map(\.id) == ["/r"])
         #expect(tree.visibleRows { $0.id != "/r/a" }.map(\.id) == ["/r", "/r/a", "/r/b", "/r/b/2.jpg", "/r/z.jpg"])
     }
+
+    /// /r は写真とサブフォルダの両方を持つ。サブフォルダは見せ、写真だけを隠す
+    @Test func 写真を隠してもサブフォルダは見せる() {
+        let rows = tree.visibleRows(isExpanded: { !$0.subfolders.isEmpty }, showsFiles: { _ in false })
+        #expect(rows.map(\.id) == ["/r", "/r/a", "/r/b"])
+    }
 }
 
 /// 開けないファイルを「EXIF なし」と呼ばず、Unknown フォルダへも入れない

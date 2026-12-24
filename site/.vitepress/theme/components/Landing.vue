@@ -23,9 +23,9 @@ const TEXT = {
     winSoon: '近日配信予定です。',
     winAlt: 'Windows 版のメイン画面',
     steps: [
-      { h: 'フォルダの分け方を決める', p: 'メーカー、機種、撮影日、レンズ、F値、評価など 24 種類の項目から、使うものを選んでドラッグで並べます。よく使う組み合わせはプリセットに保存できます。', img: 'step-order', alt: '候補の項目をすべて表示した画面' },
-      { h: '移動先を確認する', p: '写真をドロップすると、移動先のフォルダとファイルが一覧で表示されます。この時点ではまだ何も移動していません。問題がなければ実行ボタンを押します。JPG と同じ名前の RAW や XMP も一緒に移動します。', img: 'step-preview', alt: '振り分け先のフォルダのプレビュー' },
-      { h: '元に戻す', p: '直前の振り分けは、⌘Z（Windows は Ctrl+Z）で取り消せます。ファイルは元の場所に戻ります。', img: 'step-undo', alt: '振り分けを取り消した画面' },
+      { h: '整理方法は自由自在', p: 'メーカー、機種、撮影日、レンズ、F値、評価など 24 種類の項目から、自由に選んで並べられます。よく使う組み合わせはプリセットに登録。あなたのワークフローを高速化します。', img: 'step-order', alt: '候補の項目をすべて表示した画面' },
+      { h: '移動する前に、結果がわかる', p: '写真をドロップすると、どのフォルダにどのファイルが入るかを一覧で表示します。実行ボタンを押すまで、写真は動きません。思ったとおりか確かめてから実行できるので、整理のやり直しが減ります。JPG と同じ名前の RAW や XMP も一緒に移動します。', img: 'step-preview', alt: '振り分け先のフォルダのプレビュー' },
+      { h: '間違えても、すぐ元どおり', p: '直前の振り分けは、⌘Z（Windows は Ctrl+Z）で取り消せます。何百枚動かした後でも、手作業で戻す必要はありません。新しい分け方も気軽に試せます。', img: 'step-undo', alt: '振り分けを取り消した画面' },
     ],
     care: '大切にしていること',
     points: [
@@ -45,9 +45,9 @@ const TEXT = {
     winSoon: 'Coming soon.',
     winAlt: 'The main window on Windows',
     steps: [
-      { h: 'Set the order', p: 'Drag 24 fields, including maker, model, date, lens, F-number and rating, into any order. Save the ones you use often as presets.', img: 'step-order', alt: 'The window with every available field shown' },
-      { h: 'See it before it moves', p: 'Drop your photos in and the resulting folders appear first. Not a single photo moves until you say so. RAW files and XMP sidecars with the same name travel with the JPG.', img: 'step-preview', alt: 'A preview of the resulting folders' },
-      { h: 'Put it all back', p: 'Undo your last run with ⌘Z, or Ctrl+Z on Windows. The files go back to where they were.', img: 'step-undo', alt: 'The window after an undo' },
+      { h: 'Organize it your way', p: 'Choose freely from 24 fields, including maker, model, date, lens, F-number and rating, and put them in any order. Save the combinations you use often as presets and speed up your workflow.', img: 'step-order', alt: 'The window with every available field shown' },
+      { h: 'Know the result before you move', p: 'Drop your photos in to see which file goes into which folder. Nothing moves until you press the button, so you can check first and avoid sorting twice. RAW files and XMP sidecars with the same name travel with the JPG.', img: 'step-preview', alt: 'A preview of the resulting folders' },
+      { h: 'Made a mistake? Undo it', p: 'Undo your last run with ⌘Z, or Ctrl+Z on Windows. Even after moving hundreds of photos, there is nothing to put back by hand, so you can try a new folder structure freely.', img: 'step-undo', alt: 'The window after an undo' },
     ],
     care: 'What we care about',
     points: [

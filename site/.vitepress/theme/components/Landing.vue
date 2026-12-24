@@ -5,7 +5,7 @@ import { useData } from 'vitepress'
 import FoldDemo from './FoldDemo.vue'
 import Shot from './Shot.vue'
 import StoreBadges from './StoreBadges.vue'
-import { MS_STORE_LIVE } from '../../constants'
+import { CONTACT_EMAIL, MS_STORE_LIVE } from '../../constants'
 
 const { lang } = useData()
 const l = computed(() => (lang.value.startsWith('en') ? 'en' : 'ja') as 'ja' | 'en')
@@ -32,6 +32,8 @@ const TEXT = {
       { h: '写真を外に送らない', p: '写真はプライバシーそのものです。クラウドにも開発者にも送りません。アプリはネットワークに接続しません。', link: 'プライバシーポリシー', href: '/privacy' },
     ],
     end: 'ダウンロード（無料）',
+    contact: 'お問い合わせ',
+    contactText: '使い方の質問、不具合の報告、ご要望はメールでお送りください。',
   },
   en: {
     lead: 'Imagefold sorts camera photos by their EXIF: capture date, camera, lens, rating and more. A free app for Mac and Windows.',
@@ -54,6 +56,8 @@ const TEXT = {
       { h: 'Your photos stay with you', p: 'Photos are private. They are never sent to a cloud service or to us, and the app never connects to the network.', link: 'Privacy policy', href: '/en/privacy' },
     ],
     end: 'Imagefold is free',
+    contact: 'Contact',
+    contactText: 'Questions, bug reports and requests are welcome by email.',
   },
 } as const
 const t = computed(() => TEXT[l.value])
@@ -98,6 +102,11 @@ const t = computed(() => TEXT[l.value])
 
     <section class="end">
       <div class="in"><h2>{{ t.end }}</h2><StoreBadges :lang="l" /></div>
+    </section>
+
+    <section id="contact" class="in part care contact">
+      <h2>{{ t.contact }}</h2>
+      <p>{{ t.contactText }}<br /><a :href="`mailto:${CONTACT_EMAIL}`">{{ CONTACT_EMAIL }}</a></p>
     </section>
   </div>
 </template>

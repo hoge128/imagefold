@@ -1,13 +1,13 @@
 ---
-title: Privacy Policy — Imanage
-description: The Imanage privacy policy. Imanage collects and transmits no personal information, and everything it does happens on your computer.
+title: Privacy Policy — Imagefold
+description: The privacy policy for Imagefold (formerly Imanage). Imagefold collects and transmits no personal information, and everything it does happens on your computer.
 ---
 
 # Privacy Policy
 
 Last updated: December 24, 2026
 
-This policy describes how the “Imanage” application for macOS and Windows (the “App”) handles personal information.
+This policy describes how the “Imagefold” application for macOS and Windows, formerly named “Imanage” (the “App”), handles personal information.
 
 ## 1. Information We Collect
 

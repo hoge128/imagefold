@@ -36,10 +36,13 @@ export default defineConfig({
   },
 
   head: [
+    // 最上部のデモを、見ている人の OS の版の見た目にする。描画より前に決めて、切り替わりを見せない。
+    // Apple の端末は Mac 版、それ以外は Windows 版
+    ['script', {}, "document.documentElement.dataset.os=/Mac|iPhone|iPad|iPod/.test(navigator.userAgent)?'mac':'win'"],
     // アプリアイコン（AppIcon.icon）と同じレターマークを使う
     ['link', { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }],
     ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
-    ['meta', { name: 'theme-color', content: '#1c46e8' }],
+    ['meta', { name: 'theme-color', content: '#ffc91f' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'Imagefold' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
@@ -92,7 +95,7 @@ export default defineConfig({
   },
 
   themeConfig: {
-    // 角丸の黒背景はダークテーマで沈むため、ナビにはレターマークのみを使う
+    // 黒い四角はダークテーマで沈むため、ダークでは黄色の四角にする
     logo: { light: '/logo-light.svg', dark: '/logo-dark.svg', alt: 'Imagefold' },
     siteTitle: 'Imagefold',
     // 1 ページずつの LP なのでサイドバーと検索は持たない

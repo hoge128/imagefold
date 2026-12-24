@@ -62,10 +62,10 @@
             <Flyout x:Name="Menu" Placement="BottomEdgeAlignedLeft" Opening="Menu_Opening">
                 <StackPanel Width="380" Spacing="2">
                     <TextBlock x:Uid="DestinationTitle" Margin="8,0,0,2" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <Button Click="Same_Click" Style="{StaticResource MenuRow}" AutomationProperties.AutomationId="DestinationSame">
+                    <Button Click="Same_Click" Style="{StaticResource MenuRow}" AutomationProperties.AutomationId="DestinationSame" AutomationProperties.LabeledBy="{x:Bind SameLabel}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon x:Name="SameIcon" Width="16" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                            <TextBlock x:Uid="SameLocation" />
+                            <TextBlock x:Name="SameLabel" x:Uid="SameLocation" />
                         </StackPanel>
                     </Button>
                     <StackPanel x:Name="FavoriteSection" Spacing="2">
@@ -74,16 +74,16 @@
                         <ItemsControl x:Name="Favorites" ItemTemplate="{StaticResource FavoriteTemplate}" IsTabStop="False" />
                     </StackPanel>
                     <Border Height="1" Margin="0,4" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-                    <Button Click="Choose_Click" Style="{StaticResource MenuRow}" AutomationProperties.AutomationId="DestinationChoose">
+                    <Button Click="Choose_Click" Style="{StaticResource MenuRow}" AutomationProperties.AutomationId="DestinationChoose" AutomationProperties.LabeledBy="{x:Bind ChooseLabel}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon Glyph="&#xE8F4;" Width="16" FontSize="14" />
-                            <TextBlock x:Uid="ChooseFolder" />
+                            <TextBlock x:Name="ChooseLabel" x:Uid="ChooseFolder" />
                         </StackPanel>
                     </Button>
-                    <Button x:Name="SaveCurrent" Click="Save_Click" Style="{StaticResource MenuRow}" AutomationProperties.AutomationId="DestinationSave">
+                    <Button x:Name="SaveCurrent" Click="Save_Click" Style="{StaticResource MenuRow}" AutomationProperties.AutomationId="DestinationSave" AutomationProperties.LabeledBy="{x:Bind SaveLabel}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon Glyph="&#xE734;" Width="16" FontSize="14" />
-                            <TextBlock x:Uid="DestinationSaveText" />
+                            <TextBlock x:Name="SaveLabel" x:Uid="DestinationSaveText" />
                         </StackPanel>
                     </Button>
                 </StackPanel>

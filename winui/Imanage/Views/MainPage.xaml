@@ -86,16 +86,16 @@
                 <TextBlock x:Uid="DropTitle" Style="{ThemeResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" />
                 <TextBlock x:Uid="DropDetail" TextWrapping="Wrap" TextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,8,0,0">
-                    <Button Click="ChooseFolder_Click" AutomationProperties.AutomationId="ChooseFolder" IsEnabled="{x:Bind views:MainPage.CanAdd(Store.IsExecuting), Mode=OneWay}">
+                    <Button Click="ChooseFolder_Click" AutomationProperties.AutomationId="ChooseFolder" AutomationProperties.LabeledBy="{x:Bind ChooseFolderLabel}" IsEnabled="{x:Bind views:MainPage.CanAdd(Store.IsExecuting), Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon Glyph="&#xE8B7;" FontSize="16" />
-                            <TextBlock x:Uid="ChooseFolder" />
+                            <TextBlock x:Name="ChooseFolderLabel" x:Uid="ChooseFolder" />
                         </StackPanel>
                     </Button>
-                    <Button Click="ChooseFiles_Click" AutomationProperties.AutomationId="ChooseFiles" IsEnabled="{x:Bind views:MainPage.CanAdd(Store.IsExecuting), Mode=OneWay}">
+                    <Button Click="ChooseFiles_Click" AutomationProperties.AutomationId="ChooseFiles" AutomationProperties.LabeledBy="{x:Bind ChooseFilesLabel}" IsEnabled="{x:Bind views:MainPage.CanAdd(Store.IsExecuting), Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon Glyph="&#xE91B;" FontSize="16" />
-                            <TextBlock x:Uid="ChooseFiles" />
+                            <TextBlock x:Name="ChooseFilesLabel" x:Uid="ChooseFiles" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -232,11 +232,11 @@
                              Value="{x:Bind Store.ProgressDone, Mode=OneWay}" IsIndeterminate="{x:Bind views:MainPage.IsZero(Store.ProgressTotal), Mode=OneWay}" />
                 <TextBlock Text="{x:Bind views:MainPage.ProgressText(Store.ProgressDone, Store.ProgressTotal, Store.IsOrganizing), Mode=OneWay}" VerticalAlignment="Center"
                            Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <Button x:Uid="StopButton" Click="Stop_Click" AutomationProperties.AutomationId="Stop"
+                <Button x:Uid="StopButton" Click="Stop_Click" AutomationProperties.AutomationId="Stop" AutomationProperties.LabeledBy="{x:Bind StopLabel}"
                         IsEnabled="{x:Bind Store.CanStop, Mode=OneWay}" Visibility="{x:Bind Store.IsOrganizing, Mode=OneWay}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE71A;" FontSize="12" />
-                        <TextBlock Text="{x:Bind views:MainPage.StopText(Store.IsStopping), Mode=OneWay}" />
+                        <TextBlock x:Name="StopLabel" Text="{x:Bind views:MainPage.StopText(Store.IsStopping), Mode=OneWay}" />
                     </StackPanel>
                 </Button>
             </StackPanel>
@@ -269,22 +269,22 @@
             </Grid>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <Button Click="Clear_Click" AutomationProperties.AutomationId="New" Visibility="{x:Bind Store.DidExecute, Mode=OneWay}"
+                <Button Click="Clear_Click" AutomationProperties.AutomationId="New" AutomationProperties.LabeledBy="{x:Bind NewLabel}" Visibility="{x:Bind Store.DidExecute, Mode=OneWay}"
                         IsEnabled="{x:Bind views:MainPage.Not(Store.IsExecuting), Mode=OneWay}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE710;" FontSize="14" />
-                        <TextBlock x:Uid="NewText" />
+                        <TextBlock x:Name="NewLabel" x:Uid="NewText" />
                     </StackPanel>
                 </Button>
-                <Button x:Name="UndoButton" Click="Undo_Click" AutomationProperties.AutomationId="Undo" IsEnabled="{x:Bind Store.CanUndo, Mode=OneWay}">
+                <Button x:Name="UndoButton" Click="Undo_Click" AutomationProperties.AutomationId="Undo" AutomationProperties.LabeledBy="{x:Bind UndoLabel}" IsEnabled="{x:Bind Store.CanUndo, Mode=OneWay}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE7A7;" FontSize="14" />
-                        <TextBlock x:Uid="UndoText" />
+                        <TextBlock x:Name="UndoLabel" x:Uid="UndoText" />
                     </StackPanel>
                 </Button>
                 <Button x:Uid="ClearButton" Click="Clear_Click" AutomationProperties.AutomationId="Clear" IsEnabled="{x:Bind views:MainPage.Not(Store.IsExecuting), Mode=OneWay}"
                         Visibility="{x:Bind views:MainPage.BeforeVisibility(Store.HasPlan, Store.DidExecute), Mode=OneWay}" />
-                <SplitButton x:Uid="ExecuteButton" Click="Execute_Click" IsEnabledChanged="Execute_IsEnabledChanged" AutomationProperties.AutomationId="Execute" IsEnabled="{x:Bind Store.CanExecute, Mode=OneWay}"
+                <SplitButton x:Uid="ExecuteButton" Click="Execute_Click" IsEnabledChanged="Execute_IsEnabledChanged" AutomationProperties.AutomationId="Execute" AutomationProperties.LabeledBy="{x:Bind ExecuteLabel}" IsEnabled="{x:Bind Store.CanExecute, Mode=OneWay}"
                              Visibility="{x:Bind views:MainPage.BeforeVisibility(Store.HasPlan, Store.DidExecute), Mode=OneWay}">
                     <SplitButton.Resources>
                         <ResourceDictionary>
@@ -318,7 +318,7 @@
                     </SplitButton.Resources>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="{x:Bind views:MainPage.ExecuteGlyph(Store.Mode), Mode=OneWay}" FontSize="14" />
-                        <TextBlock Text="{x:Bind views:MainPage.ExecuteText(Store.Mode), Mode=OneWay}" />
+                        <TextBlock x:Name="ExecuteLabel" Text="{x:Bind views:MainPage.ExecuteText(Store.Mode), Mode=OneWay}" />
                     </StackPanel>
                     <SplitButton.Flyout>
                         <!-- 選ぶだけでは実行しない。ボタンの名前が変わる -->

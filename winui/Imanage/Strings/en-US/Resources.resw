@@ -131,4 +131,60 @@ If you will not connect it again, skip this operation to undo the ones before it
   <data name="Field_imanage_pair" xml:space="preserve"><value>imanage pairing (jpg/raw)</value></data>
   <data name="PresetBuiltin" xml:space="preserve"><value>Default</value></data>
   <data name="PresetNew" xml:space="preserve"><value>New Preset</value></data>
+  <data name="FieldHelp_maker" xml:space="preserve"><value>The camera manufacturer. Groups photos from the same maker.</value></data>
+  <data name="FieldHelp_model" xml:space="preserve"><value>The camera model name. Separates photos by camera body.</value></data>
+  <data name="FieldHelp_date" xml:space="preserve"><value>The date the photo was taken. Creates one folder per day.</value></data>
+  <data name="FieldHelp_date_a" xml:space="preserve"><value>Alternate date format (2023-08-07).</value></data>
+  <data name="FieldHelp_date_b" xml:space="preserve"><value>Alternate date format. Expands into a three-level Year/Month/Day folder structure.</value></data>
+  <data name="FieldHelp_date_year" xml:space="preserve"><value>The year the photo was taken (4 digits).</value></data>
+  <data name="FieldHelp_date_month" xml:space="preserve"><value>The month the photo was taken (01–12).</value></data>
+  <data name="FieldHelp_date_day" xml:space="preserve"><value>The day the photo was taken (01–31).</value></data>
+  <data name="FieldHelp_date_ym" xml:space="preserve"><value>Year and month taken (202607 format). Groups by month.</value></data>
+  <data name="FieldHelp_date_ym_a" xml:space="preserve"><value>Alternate year-month format (2026-07).</value></data>
+  <data name="FieldHelp_date_ym_b" xml:space="preserve"><value>Alternate year-month format. Expands into a two-level Year/Month folder structure.</value></data>
+  <data name="FieldHelp_date_md" xml:space="preserve"><value>Month and day taken (0701 format). Groups the same month and day across years.</value></data>
+  <data name="FieldHelp_date_md_a" xml:space="preserve"><value>Alternate month-day format (07-01).</value></data>
+  <data name="FieldHelp_date_md_b" xml:space="preserve"><value>Alternate month-day format. Expands into a two-level Month/Day folder structure.</value></data>
+  <data name="FieldHelp_creator" xml:space="preserve"><value>The creator or author name.</value></data>
+  <data name="FieldHelp_lens" xml:space="preserve"><value>The name of the lens used.</value></data>
+  <data name="FieldHelp_focal_length" xml:space="preserve"><value>The focal length used.</value></data>
+  <data name="FieldHelp_focal_length_35mm" xml:space="preserve"><value>35mm-equivalent focal length. Only available when recorded in EXIF.</value></data>
+  <data name="FieldHelp_shutter_speed" xml:space="preserve"><value>Shutter speed (exposure time).</value></data>
+  <data name="FieldHelp_f_number" xml:space="preserve"><value>The aperture value used.</value></data>
+  <data name="FieldHelp_iso" xml:space="preserve"><value>The ISO sensitivity used.</value></data>
+  <data name="FieldHelp_rating" xml:space="preserve"><value>Star rating (0–5). Read from an XMP sidecar or from XMP embedded in the image.</value></data>
+  <data name="FieldHelp_rating_a" xml:space="preserve"><value>Alternate rating format (★ style). Uses the same XMP star rating data source as “Rating”.</value></data>
+  <data name="FieldHelp_imanage_pair" xml:space="preserve"><value>Splits files into subfolders by file type, such as jpg / raw / retouch (decided by extension, not EXIF).</value></data>
+  <data name="FieldSource" xml:space="preserve"><value>Source</value></data>
+  <data name="FieldSourceType" xml:space="preserve"><value>File type</value></data>
+  <data name="FieldValues" xml:space="preserve"><value>Possible values</value></data>
+  <data name="FieldExample" xml:space="preserve"><value>Folder example</value></data>
+  <data name="AppliedTitle.Text" xml:space="preserve"><value>Applied hierarchy</value></data>
+  <data name="AppliedEmpty.Text" xml:space="preserve"><value>Drop a field here</value></data>
+  <data name="CandidatesTitle.Text" xml:space="preserve"><value>Candidate fields</value></data>
+  <data name="HelpToggle.Content" xml:space="preserve"><value>Help</value></data>
+  <data name="AllUsed.Text" xml:space="preserve"><value>All in use</value></data>
+  <data name="ShowAllFields" xml:space="preserve"><value>Show All Fields</value></data>
+  <data name="ShowOneRow" xml:space="preserve"><value>Show One Row</value></data>
+  <data name="AddName" xml:space="preserve"><value>Add {0}</value></data>
+  <data name="ChipForward" xml:space="preserve"><value>Move Earlier (Ctrl+←)</value></data>
+  <data name="ChipBack" xml:space="preserve"><value>Move Later (Ctrl+→)</value></data>
+  <data name="ChipRemove" xml:space="preserve"><value>Remove (Delete)</value></data>
+  <data name="PresetsText.Text" xml:space="preserve"><value>Presets</value></data>
+  <data name="PresetsTitle.Text" xml:space="preserve"><value>Apply Preset</value></data>
+  <data name="PresetSaveText.Text" xml:space="preserve"><value>Save Current Order as Preset…</value></data>
+  <data name="PresetNameBox.PlaceholderText" xml:space="preserve"><value>Preset Name</value></data>
+  <data name="PresetNameBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Preset Name</value></data>
+  <data name="PresetRename.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Rename</value></data>
+  <data name="PresetDelete.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Delete Preset</value></data>
+  <data name="PresetDefaultOn" xml:space="preserve"><value>Make Default Preset</value></data>
+  <data name="PresetNoFields" xml:space="preserve"><value>(No hierarchy)</value></data>
+  <data name="DefaultTag.Text" xml:space="preserve"><value>Default</value></data>
+  <data name="DefaultOff" xml:space="preserve"><value>Remove Default</value></data>
+  <data name="DefaultOnName" xml:space="preserve"><value>Make {0} the Default</value></data>
+  <data name="DefaultOffName" xml:space="preserve"><value>Remove {0} as the Default</value></data>
+  <data name="RenameName" xml:space="preserve"><value>Rename {0}</value></data>
+  <data name="DeleteName" xml:space="preserve"><value>Delete {0}</value></data>
+  <data name="SaveButton.Content" xml:space="preserve"><value>Save</value></data>
+  <data name="CancelButton.Content" xml:space="preserve"><value>Cancel</value></data>
 </root>

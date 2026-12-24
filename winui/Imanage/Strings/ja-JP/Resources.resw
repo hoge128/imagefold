@@ -131,4 +131,60 @@
   <data name="Field_imanage_pair" xml:space="preserve"><value>imanage ペアリング</value></data>
   <data name="PresetBuiltin" xml:space="preserve"><value>既定</value></data>
   <data name="PresetNew" xml:space="preserve"><value>新しいプリセット</value></data>
+  <data name="FieldHelp_maker" xml:space="preserve"><value>カメラの製造元。同じメーカーの写真をまとめます。</value></data>
+  <data name="FieldHelp_model" xml:space="preserve"><value>カメラの機種名。ボディごとに分けられます。</value></data>
+  <data name="FieldHelp_date" xml:space="preserve"><value>撮影した日付。日単位でフォルダに分けます。</value></data>
+  <data name="FieldHelp_date_a" xml:space="preserve"><value>撮影日の表記違い（2023-08-07 形式）。</value></data>
+  <data name="FieldHelp_date_b" xml:space="preserve"><value>撮影日の表記違い。年/月/日 の3階層のフォルダに展開します。</value></data>
+  <data name="FieldHelp_date_year" xml:space="preserve"><value>撮影した年（4桁の数字）。</value></data>
+  <data name="FieldHelp_date_month" xml:space="preserve"><value>撮影した月（01〜12 の数字）。</value></data>
+  <data name="FieldHelp_date_day" xml:space="preserve"><value>撮影した日（01〜31 の数字）。</value></data>
+  <data name="FieldHelp_date_ym" xml:space="preserve"><value>撮影した年月（202607 形式）。月単位でまとめます。</value></data>
+  <data name="FieldHelp_date_ym_a" xml:space="preserve"><value>撮影年月の表記違い（2026-07 形式）。</value></data>
+  <data name="FieldHelp_date_ym_b" xml:space="preserve"><value>撮影年月の表記違い。年/月 の2階層のフォルダに展開します。</value></data>
+  <data name="FieldHelp_date_md" xml:space="preserve"><value>撮影した月日（0701 形式）。年をまたいで同じ月日をまとめます。</value></data>
+  <data name="FieldHelp_date_md_a" xml:space="preserve"><value>撮影月日の表記違い（07-01 形式）。</value></data>
+  <data name="FieldHelp_date_md_b" xml:space="preserve"><value>撮影月日の表記違い。月/日 の2階層のフォルダに展開します。</value></data>
+  <data name="FieldHelp_creator" xml:space="preserve"><value>作成者・著作者名。</value></data>
+  <data name="FieldHelp_lens" xml:space="preserve"><value>撮影に使用したレンズ名。</value></data>
+  <data name="FieldHelp_focal_length" xml:space="preserve"><value>撮影時の焦点距離。</value></data>
+  <data name="FieldHelp_focal_length_35mm" xml:space="preserve"><value>35mm判換算の焦点距離。EXIF に記録がある場合のみ。</value></data>
+  <data name="FieldHelp_shutter_speed" xml:space="preserve"><value>シャッター速度（露光時間）。</value></data>
+  <data name="FieldHelp_f_number" xml:space="preserve"><value>撮影時の絞り値。</value></data>
+  <data name="FieldHelp_iso" xml:space="preserve"><value>撮影時の ISO 感度。</value></data>
+  <data name="FieldHelp_rating" xml:space="preserve"><value>星評価（0〜5）。XMP サイドカーまたは画像埋め込みの XMP から読み取ります。</value></data>
+  <data name="FieldHelp_rating_a" xml:space="preserve"><value>評価の表記違い（★ 形式）。データソースは「評価」と同じ XMP の星評価です。</value></data>
+  <data name="FieldHelp_imanage_pair" xml:space="preserve"><value>jpg / raw / retouch などファイル種別ごとにサブフォルダへ分けます（EXIF ではなく拡張子で判定）。</value></data>
+  <data name="FieldSource" xml:space="preserve"><value>由来</value></data>
+  <data name="FieldSourceType" xml:space="preserve"><value>ファイル種別</value></data>
+  <data name="FieldValues" xml:space="preserve"><value>値の候補</value></data>
+  <data name="FieldExample" xml:space="preserve"><value>フォルダ例</value></data>
+  <data name="AppliedTitle.Text" xml:space="preserve"><value>適用する階層</value></data>
+  <data name="AppliedEmpty.Text" xml:space="preserve"><value>ここにフィールドをドロップ</value></data>
+  <data name="CandidatesTitle.Text" xml:space="preserve"><value>候補フィールド</value></data>
+  <data name="HelpToggle.Content" xml:space="preserve"><value>ヘルプ</value></data>
+  <data name="AllUsed.Text" xml:space="preserve"><value>すべて使用中</value></data>
+  <data name="ShowAllFields" xml:space="preserve"><value>候補をすべて見る</value></data>
+  <data name="ShowOneRow" xml:space="preserve"><value>1 行に戻す</value></data>
+  <data name="AddName" xml:space="preserve"><value>{0}を追加</value></data>
+  <data name="ChipForward" xml:space="preserve"><value>前へ動かす (Ctrl+←)</value></data>
+  <data name="ChipBack" xml:space="preserve"><value>後ろへ動かす (Ctrl+→)</value></data>
+  <data name="ChipRemove" xml:space="preserve"><value>外す (Delete)</value></data>
+  <data name="PresetsText.Text" xml:space="preserve"><value>プリセット</value></data>
+  <data name="PresetsTitle.Text" xml:space="preserve"><value>プリセットを適用</value></data>
+  <data name="PresetSaveText.Text" xml:space="preserve"><value>現在の並びをプリセットに保存…</value></data>
+  <data name="PresetNameBox.PlaceholderText" xml:space="preserve"><value>プリセット名</value></data>
+  <data name="PresetNameBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>プリセット名</value></data>
+  <data name="PresetRename.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>名前を変える</value></data>
+  <data name="PresetDelete.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>プリセットを削除</value></data>
+  <data name="PresetDefaultOn" xml:space="preserve"><value>既定のプリセットにする</value></data>
+  <data name="PresetNoFields" xml:space="preserve"><value>（階層なし）</value></data>
+  <data name="DefaultTag.Text" xml:space="preserve"><value>既定</value></data>
+  <data name="DefaultOff" xml:space="preserve"><value>既定を解除</value></data>
+  <data name="DefaultOnName" xml:space="preserve"><value>{0}を既定にする</value></data>
+  <data name="DefaultOffName" xml:space="preserve"><value>{0}の既定を解除</value></data>
+  <data name="RenameName" xml:space="preserve"><value>{0}の名前を変える</value></data>
+  <data name="DeleteName" xml:space="preserve"><value>{0}を削除</value></data>
+  <data name="SaveButton.Content" xml:space="preserve"><value>保存</value></data>
+  <data name="CancelButton.Content" xml:space="preserve"><value>取消</value></data>
 </root>

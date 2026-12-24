@@ -15,7 +15,7 @@ public sealed partial class MainWindow : Window
     private readonly nint _handle;
     private bool _closeWhenIdle;
 
-    public MainWindow(OrganizeStore store)
+    public MainWindow(OrganizeStore store, SettingsStore settings)
     {
         _store = store;
         InitializeComponent();
@@ -28,14 +28,14 @@ public sealed partial class MainWindow : Window
         _handle = Win32Interop.GetWindowFromWindowId(AppWindow.Id);
         var scale = GetDpiForWindow(_handle) / 96.0;
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
-        AppWindow.Resize(new SizeInt32(Math.Min((int)(1120 * scale), area.Width), Math.Min((int)(760 * scale), area.Height)));
+        AppWindow.Resize(new SizeInt32(Math.Min((int)(1120 * scale), area.Width), Math.Min((int)(840 * scale), area.Height)));
         if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
             presenter.PreferredMinimumWidth = (int)(760 * scale);
-            presenter.PreferredMinimumHeight = (int)(520 * scale);
+            presenter.PreferredMinimumHeight = (int)(640 * scale);
         }
 
-        var page = new MainPage(store, AppWindow.Id);
+        var page = new MainPage(store, settings, AppWindow.Id);
         Grid.SetRow(page, 1);
         Root.Children.Add(page);
 

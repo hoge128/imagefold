@@ -23,7 +23,7 @@ public partial class App : Application
 
         var settings = new SettingsStore(Texts, Path.Combine(folder, "settings.json"));
         var store = new OrganizeStore(Texts, new JournalFile(Path.Combine(folder, "operations.jsonl")), settings);
-        s_window = new MainWindow(store);
+        s_window = new MainWindow(store, settings);
         s_window.Activate();
     }
 

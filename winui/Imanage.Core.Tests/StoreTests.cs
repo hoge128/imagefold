@@ -267,7 +267,7 @@ public class StoreTests : TempFolderTest
         // 名前に "." の無い文は、コードのどこかに文字列として現れる（使われない文を残さない）
         var literals = files.SelectMany(f => Regex.Matches(f, "\"(\\w+)\"")).Select(m => m.Groups[1].Value).ToHashSet();
         string[] composed = ["DestMovePartial", "DestMoveDone", "DestCopyPartial", "DestCopyDone",
-            .. HierarchyField.All.Select(f => "Field_" + f.Key)];
+            .. HierarchyField.All.SelectMany(f => new[] { "Field_" + f.Key, "FieldHelp_" + f.Key })];
         Assert.Empty(composed.Except(_ja.Keys));
         Assert.Empty(_ja.Keys.Where(k => !k.Contains('.')).Except(literals).Except(composed));
         var asked = files.SelectMany(f => Regex.Matches(f, "(?:T|t|texts)(?:\\[|\\.Format\\()\"(\\w+)\"")).Select(m => m.Groups[1].Value);

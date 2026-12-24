@@ -41,11 +41,12 @@ public sealed partial class MainPage : Page
 
     public OrganizeStore Store { get; }
 
-    public MainPage(OrganizeStore store, WindowId window)
+    public MainPage(OrganizeStore store, SettingsStore settings, WindowId window)
     {
         Store = store;
         _window = window;
         InitializeComponent();
+        Hierarchy.Attach(settings);
         Source.ListName = T["SourceListName"];
         Dest.ListName = T["DestListName"];
         Store.PropertyChanged += (_, e) =>

@@ -57,12 +57,16 @@
     <!-- ドロップはウィンドウ全体で受ける。背景が無いと受け取れない -->
     <Grid Background="Transparent" AllowDrop="True" DragOver="Page_DragOver" Drop="Page_Drop">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
+        <views:HierarchyBar x:Name="Hierarchy" IsEnabled="{x:Bind views:MainPage.Not(Store.IsExecuting), Mode=OneWay}" />
+        <Border VerticalAlignment="Bottom" Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
         <!-- 最初の画面 -->
-        <Grid Margin="16,8,16,0" Visibility="{x:Bind views:MainPage.StartVisibility(Store.HasPlan), Mode=OneWay}">
+        <Grid Grid.Row="1" Margin="16,8,16,0" Visibility="{x:Bind views:MainPage.StartVisibility(Store.HasPlan), Mode=OneWay}">
             <Rectangle RadiusX="12" RadiusY="12" StrokeThickness="2" StrokeDashArray="4,4" Stroke="{ThemeResource ControlStrongStrokeColorDefaultBrush}" />
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" Padding="24">
                 <FontIcon Glyph="&#xE896;" FontSize="48" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -86,7 +90,7 @@
         </Grid>
 
         <!-- 移動元 → 移動先 -->
-        <Grid Margin="16,8,16,0" ColumnSpacing="12" RowSpacing="8" Visibility="{x:Bind views:MainPage.PreviewVisibility(Store.HasPlan), Mode=OneWay}">
+        <Grid Grid.Row="1" Margin="16,8,16,0" ColumnSpacing="12" RowSpacing="8" Visibility="{x:Bind views:MainPage.PreviewVisibility(Store.HasPlan), Mode=OneWay}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -193,7 +197,7 @@
         </Grid>
 
         <!-- 解析中 -->
-        <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" Padding="24,16" CornerRadius="8" BorderThickness="1"
+        <Border Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" Padding="24,16" CornerRadius="8" BorderThickness="1"
                 Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}"
                 Visibility="{x:Bind Store.IsScanning, Mode=OneWay}">
             <StackPanel Spacing="10" Width="240">
@@ -206,7 +210,7 @@
         </Border>
 
         <!-- 操作バー -->
-        <Grid Grid.Row="1" Padding="16,12" ColumnSpacing="12" MinHeight="56">
+        <Grid Grid.Row="2" Padding="16,12" ColumnSpacing="12" MinHeight="56">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />

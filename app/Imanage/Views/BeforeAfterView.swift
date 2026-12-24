@@ -173,7 +173,7 @@ struct BeforeAfterView: View {
                         .font(.system(size: 8, weight: .semibold))
                 }
                 .buttonStyle(.plain)
-                .help(String(localized: "この入力を削除"))
+                .help(String(localized: "この入力を外す"))
                 .accessibilityLabel(String(format: String(localized: "%@を外す"), unit.rootURL.lastPathComponent))
             }
         }
@@ -218,7 +218,7 @@ struct BeforeAfterView: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help(String(localized: "この入力を削除"))
+                .help(String(localized: "この入力を外す"))
                 .accessibilityLabel(String(format: String(localized: "%@を外す"), unit.rootURL.lastPathComponent))
             }
         }

@@ -81,7 +81,7 @@ struct SettingsView: View {
             Button(String(localized: "今すぐ再起動")) { Self.relaunchApp() }
             Button(String(localized: "あとで"), role: .cancel) {}
         } message: {
-            Text("言語の変更を適用するには imanage を再起動する必要があります。自動で再起動しない場合は、手動で終了して開き直してください。")
+            Text("言語の変更を適用するには Imagefold を再起動する必要があります。自動で再起動しない場合は、手動で終了して開き直してください。")
         }
     }
 

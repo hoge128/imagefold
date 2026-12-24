@@ -1,12 +1,12 @@
 import SwiftUI
 import AppKit
 
-/// アプリケーションメニューの「Imanage について」で開く情報ウィンドウ。
+/// アプリケーションメニューの「Imagefold について」で開く情報ウィンドウ。
 /// 標準の About パネルではアイコン・バージョン・著作権しか出せないため、
 /// 説明文とリンクを含めた独自ウィンドウに差し替えている。
 struct AboutView: View {
     private static let gitHubURL = URL(string: "https://github.com/hoge128/imagefold")!
-    private static let privacyURL = URL(string: "https://imanage.itotsum.com/privacy")!
+    private static let privacyURL = URL(string: "https://imagefold.itotsum.com/privacy")!
 
     var body: some View {
         VStack(spacing: 0) {
@@ -71,7 +71,7 @@ struct AboutView: View {
     private static var appName: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
             ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String
-            ?? "imanage"
+            ?? "Imagefold"
     }
 
     private static var versionText: String {

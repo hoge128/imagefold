@@ -1,4 +1,4 @@
-# Imanage.app — macOS GUI 版
+# Imagefold.app（旧称 imanage）— macOS GUI 版
 
 Mac App Store で配信中（無料 / macOS 26 以降）:
 [日本](https://apps.apple.com/jp/app/imanage/id6792631506?mt=12) ·

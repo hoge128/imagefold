@@ -54,7 +54,7 @@ struct ImanageApp: App {
         }
 
         // 標準の About パネルを AboutView に差し替えるための単独ウィンドウ
-        Window(String(localized: "imanage について"), id: ImanageApp.aboutWindowID) {
+        Window(String(localized: "Imagefold について"), id: ImanageApp.aboutWindowID) {
             AboutView()
         }
         .windowResizability(.contentSize)
@@ -71,7 +71,7 @@ private struct AboutMenuButton: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Button(String(localized: "imanage について")) {
+        Button(String(localized: "Imagefold について")) {
             NSApp.activate(ignoringOtherApps: true)
             openWindow(id: ImanageApp.aboutWindowID)
         }

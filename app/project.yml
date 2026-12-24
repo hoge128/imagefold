@@ -57,9 +57,9 @@ targets:
         SWIFT_VERSION: 6.0
         MACOSX_DEPLOYMENT_TARGET: "26.0"
         PRODUCT_BUNDLE_IDENTIFIER: com.itotsum.imanage
-        # ブランド表記は小文字 imanage。App Store 検証は .app 名と CFBundleName の
+        # アプリ名は Imagefold（旧称 imanage）。バンドル ID は変えられないので旧称のまま。App Store 検証は .app 名と CFBundleName の
         # 一致を求めるため、PRODUCT_NAME / CFBundleName / CFBundleDisplayName を揃える。
-        PRODUCT_NAME: imanage
+        PRODUCT_NAME: Imagefold
         SWIFT_EMIT_LOC_STRINGS: YES
         ENABLE_HARDENED_RUNTIME: YES
         DEVELOPMENT_TEAM: KTQ8JQW28L
@@ -69,8 +69,8 @@ targets:
     info:
       path: Imanage/Resources/Info.plist
       properties:
-        CFBundleName: imanage
-        CFBundleDisplayName: imanage
+        CFBundleName: Imagefold
+        CFBundleDisplayName: Imagefold
         CFBundleDevelopmentRegion: ja
         CFBundleLocalizations:
           - ja

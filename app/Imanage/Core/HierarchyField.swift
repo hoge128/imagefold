@@ -41,7 +41,7 @@ enum HierarchyField: String, CaseIterable, Identifiable, Sendable {
     case rating
     /// 評価の表記違い（★ 形式）。データソースは rating と同じ XMP 評価。
     case ratingA = "rating_a"
-    /// imanage ペアリング: jpg / raw / retouch に分けるフォルダ。
+    /// Imagefold ペアリング: jpg / raw / retouch に分けるフォルダ。
     /// 値は EXIF ではなくファイル種別（ScannedFile.dirName）から決まる特殊フィールド。
     case pairing = "imanage_pair"
 
@@ -76,7 +76,7 @@ enum HierarchyField: String, CaseIterable, Identifiable, Sendable {
         case .iso:             String(localized: "ISO")
         case .rating:          String(localized: "評価")
         case .ratingA:         String(localized: "評価_A")
-        case .pairing:         String(localized: "imanage ペアリング")
+        case .pairing:         String(localized: "Imagefold ペアリング")
         }
     }
 

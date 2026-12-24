@@ -109,7 +109,7 @@ struct Options {
         let fields = HierarchyField.allCases.map(\.key).joined(separator: ", ")
         return L("""
         imanage — カメラで撮った写真（JPG / HEIC / RAW / XMP）を、撮影情報をもとにフォルダへ振り分けます。
-        Mac アプリの imanage と同じ処理です。写真の中身は書き換えません。
+        Mac アプリの Imagefold と同じ処理です。写真の中身は書き換えません。
 
         使い方:
           imanage [オプション] [フォルダや写真 ...]   省略すると、今いるフォルダ
@@ -145,7 +145,7 @@ struct Options {
           imanage -y --json -O ~/Pictures/Photo /Volumes/SD/DCIM
         """, """
         imanage — Organizes camera photos (JPG / HEIC / RAW / XMP) into folders using their EXIF data.
-        Same behavior as the imanage Mac app. Photo contents are never modified.
+        Same behavior as the Imagefold Mac app. Photo contents are never modified.
 
         Usage:
           imanage [options] [folder or photo ...]     defaults to the current folder

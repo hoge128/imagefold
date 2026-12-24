@@ -2,7 +2,7 @@
 // 公開先を変える場合はこのファイルだけを書き換えれば済むようにしておく。
 
 /** 公開サイトのオリジン（末尾スラッシュなし） */
-export const SITE_ORIGIN = 'https://imanage.itotsum.com'
+export const SITE_ORIGIN = 'https://imagefold.itotsum.com'
 
 /** ソースリポジトリ */
 export const REPO_URL = 'https://github.com/hoge128/imanage'

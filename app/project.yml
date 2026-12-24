@@ -76,8 +76,8 @@ targets:
           - ja
           - en
         CFBundleIdentifier: com.itotsum.imanage
-        CFBundleVersion: "5"
-        CFBundleShortVersionString: "0.2.0"
+        CFBundleVersion: "6"
+        CFBundleShortVersionString: "0.2.1"
         NSHumanReadableDescription: "EXIF-based photo file organizer"
         NSHumanReadableCopyright: "Copyright © 2026 hoge128 (Tsuyoshi Ito). All rights reserved."
         LSApplicationCategoryType: "public.app-category.photography"

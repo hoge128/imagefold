@@ -244,10 +244,10 @@ public sealed partial class MainPage : Page
     // MARK: 一覧
 
     private void SourceCollapse_Click(object sender, RoutedEventArgs e) => Source.Apply(ExpandPolicy.None);
-    private void SourceFolders_Click(object sender, RoutedEventArgs e) => Source.Apply(ExpandPolicy.ExceptLeaves);
+    private void SourceFolders_Click(object sender, RoutedEventArgs e) => Source.Apply(ExpandPolicy.FoldersOnly);
     private void SourceExpand_Click(object sender, RoutedEventArgs e) => Source.Apply(ExpandPolicy.All);
     private void DestCollapse_Click(object sender, RoutedEventArgs e) => Dest.Apply(ExpandPolicy.None);
-    private void DestFolders_Click(object sender, RoutedEventArgs e) => Dest.Apply(ExpandPolicy.ExceptLeaves);
+    private void DestFolders_Click(object sender, RoutedEventArgs e) => Dest.Apply(ExpandPolicy.FoldersOnly);
     private void DestExpand_Click(object sender, RoutedEventArgs e) => Dest.Apply(ExpandPolicy.All);
 
     private void Skipped_Opening(object sender, object e) => SkippedList.ItemsSource = Store.Units.SelectMany(u => u.Scan.Skipped)

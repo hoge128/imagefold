@@ -12,8 +12,8 @@ namespace Imanage.Views;
 public enum ExpandPolicy
 {
     All,
-    /// <summary>ファイルの入ったフォルダだけ閉じる</summary>
-    ExceptLeaves,
+    /// <summary>ファイルを隠し、フォルダだけを見せる</summary>
+    FoldersOnly,
     None,
 }
 
@@ -61,13 +61,16 @@ public sealed partial class TreePanel : UserControl
     private bool IsExpanded(FolderNode node) => _overrides.TryGetValue(node.Id, out var value) ? value : Policy switch
     {
         ExpandPolicy.All => true,
-        ExpandPolicy.ExceptLeaves => node.Files.Count == 0,
+        ExpandPolicy.FoldersOnly => node.Subfolders.Count > 0,
         _ => false,
     };
 
+    /// <summary>個別に開いたフォルダは、「フォルダだけ表示」でもファイルを見せる</summary>
+    private bool ShowsFiles(FolderNode node) => Policy != ExpandPolicy.FoldersOnly || _overrides.GetValueOrDefault(node.Id);
+
     private void Refresh() => Rows.ReplaceAll(_sections.SelectMany(section =>
     {
-        var rows = section.Tree.VisibleRows(IsExpanded).Select(Row).ToList();
+        var rows = section.Tree.VisibleRows(IsExpanded, ShowsFiles).Select(Row).ToList();
         if (section.Unit is not null) RowItem.Frame(rows);
         return section.HasHeader ? rows.Prepend(HeaderRow(section)) : rows;
     }));

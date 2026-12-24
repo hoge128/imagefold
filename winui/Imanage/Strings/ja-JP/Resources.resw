@@ -10,9 +10,12 @@
   <data name="ChooseFolder.Text" xml:space="preserve"><value>フォルダを選択…</value></data>
   <data name="AddTitle.Text" xml:space="preserve"><value>ファイル / フォルダを追加</value></data>
   <data name="AddDetail.Text" xml:space="preserve"><value>ここにドロップするか、選んで追加します（複数可）</value></data>
-  <data name="CollapseAll.Content" xml:space="preserve"><value>すべて閉じる</value></data>
-  <data name="ExpandFolders.Content" xml:space="preserve"><value>すべて開く（最下層以外）</value></data>
-  <data name="ExpandAll.Content" xml:space="preserve"><value>すべて開く</value></data>
+  <data name="CollapseAll.Content" xml:space="preserve"><value>折りたたむ</value></data>
+  <data name="CollapseAll.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>表示だけが変わります。写真やフォルダは動きません</value></data>
+  <data name="ExpandFolders.Content" xml:space="preserve"><value>フォルダだけ表示</value></data>
+  <data name="ExpandFolders.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>表示だけが変わります。写真やフォルダは動きません</value></data>
+  <data name="ExpandAll.Content" xml:space="preserve"><value>ファイルまで表示</value></data>
+  <data name="ExpandAll.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>表示だけが変わります。写真やフォルダは動きません</value></data>
   <data name="UndoText.Text" xml:space="preserve"><value>元に戻す</value></data>
   <data name="ClearButton.Content" xml:space="preserve"><value>クリア</value></data>
   <data name="NewText.Text" xml:space="preserve"><value>新規</value></data>

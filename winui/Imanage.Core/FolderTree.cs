@@ -16,7 +16,8 @@ public sealed record TreeRow(string Id, int Depth, FolderNode? Folder, bool IsEx
 public sealed record FolderTree(string Root, IReadOnlyList<FolderNode> Nodes)
 {
     /// <summary>開いているところだけを上から順に並べる（2 万件でも、画面側は見える行だけ作ればよい）</summary>
-    public List<TreeRow> VisibleRows(Func<FolderNode, bool> isExpanded)
+    /// <param name="showsFiles">false を返すフォルダは、開いていてもサブフォルダだけを見せる。null ならいつも見せる</param>
+    public List<TreeRow> VisibleRows(Func<FolderNode, bool> isExpanded, Func<FolderNode, bool>? showsFiles = null)
     {
         var rows = new List<TreeRow>();
         void Visit(FolderNode node, int depth)
@@ -25,6 +26,7 @@ public sealed record FolderTree(string Root, IReadOnlyList<FolderNode> Nodes)
             rows.Add(new(node.Id, depth, node, expanded, null));
             if (!expanded) return;
             foreach (var sub in node.Subfolders) Visit(sub, depth + 1);
+            if (showsFiles?.Invoke(node) == false) return;
             foreach (var file in node.Files) rows.Add(new(file.Id, depth + 1, null, false, file));
         }
         foreach (var node in Nodes) Visit(node, 0);

@@ -10,9 +10,12 @@
   <data name="ChooseFolder.Text" xml:space="preserve"><value>Choose Folder…</value></data>
   <data name="AddTitle.Text" xml:space="preserve"><value>Add Files / Folders</value></data>
   <data name="AddDetail.Text" xml:space="preserve"><value>Drop here, or choose items to add (multiple allowed)</value></data>
-  <data name="CollapseAll.Content" xml:space="preserve"><value>Collapse all</value></data>
-  <data name="ExpandFolders.Content" xml:space="preserve"><value>Expand all (except leaves)</value></data>
-  <data name="ExpandAll.Content" xml:space="preserve"><value>Expand all</value></data>
+  <data name="CollapseAll.Content" xml:space="preserve"><value>Collapse</value></data>
+  <data name="CollapseAll.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Changes only what is shown. No photos or folders are moved.</value></data>
+  <data name="ExpandFolders.Content" xml:space="preserve"><value>Folders only</value></data>
+  <data name="ExpandFolders.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Changes only what is shown. No photos or folders are moved.</value></data>
+  <data name="ExpandAll.Content" xml:space="preserve"><value>Show files</value></data>
+  <data name="ExpandAll.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Changes only what is shown. No photos or folders are moved.</value></data>
   <data name="UndoText.Text" xml:space="preserve"><value>Undo</value></data>
   <data name="ClearButton.Content" xml:space="preserve"><value>Clear</value></data>
   <data name="NewText.Text" xml:space="preserve"><value>New</value></data>

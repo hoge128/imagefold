@@ -70,6 +70,8 @@ public class PlanTests : TempFolderTest
         Assert.Equal([@"C:\r", @"C:\r\a", @"C:\r\a\1.jpg", @"C:\r\a\x.jpg", @"C:\r\b", @"C:\r\b\2.jpg", @"C:\r\z.jpg"], rows.Select(r => r.Id));
         Assert.Equal([0, 1, 2, 2, 1, 2, 1], rows.Select(r => r.Depth));
         Assert.Equal([@"C:\r"], tree.VisibleRows(_ => false).Select(r => r.Id));
+        // 写真とサブフォルダの両方を持つフォルダでは、写真だけを隠せる
+        Assert.Equal([@"C:\r", @"C:\r\a", @"C:\r\b"], tree.VisibleRows(n => n.Subfolders.Count > 0, _ => false).Select(r => r.Id));
     }
 
     [Fact]

@@ -204,7 +204,7 @@
                            Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </Grid>
             <Border x:Name="DestBorder" Grid.Row="3" Grid.Column="2" Style="{StaticResource PanelPreview}">
-                <views:TreePanel x:Name="Dest" ListId="DestTree" Policy="ExceptLeaves" />
+                <views:TreePanel x:Name="Dest" ListId="DestTree" Policy="FoldersOnly" />
             </Border>
         </Grid>
 

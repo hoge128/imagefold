@@ -81,7 +81,7 @@ public sealed class PathCalculator(ImanageConfig config)
                 }
                 // ペアの EXIF を引けない XMP は、ペアと離れて Unknown へ行くので対象外にする
                 else if (!fields.HasCameraExif) skipped.Add(new(path, ReasonForMissingExif(path)));
-                else scanned.Add(new(path, fields, FileCategory.Xmp, config.XmpPairIsJpg ? config.JpgDirName : config.RawDirName));
+                else scanned.Add(new(path, fields, FileCategory.Xmp, XmpDirName));
             }
             progress?.Invoke(++done, files.Count);
         }
@@ -108,7 +108,7 @@ public sealed class PathCalculator(ImanageConfig config)
             {
                 if (!seen.Add(file.Source)) continue;
                 var raw = string.Join('/', config.Hierarchy.Select(f =>
-                    f == HierarchyField.Pairing ? file.DirName : file.Exif.Value(f)));
+                    f == HierarchyField.Pairing ? PairDirName(file) : file.Exif.Value(f)));
                 if (!dirs.TryGetValue(raw, out var dest)) dirs[raw] = dest = Resolve(root, raw);
                 moves.Add(new(file.Source, Path.Combine(dest.Dir, Path.GetFileName(file.Source)), file.Category, dest.Rel));
             }
@@ -116,6 +116,10 @@ public sealed class PathCalculator(ImanageConfig config)
         return new(sections.Where(s => s.Moves.Count > 0).Select(s => new PlanSection(s.Root, s.Moves)).ToList(),
                    inputs.SelectMany(i => i.Scan.Skipped.Select(s => s.Path)).ToList());
     }
+
+    /// <summary>XMP の行き先は、読み取った後に設定を変えても反映する</summary>
+    private string PairDirName(ScannedFile file) => file.Category == FileCategory.Xmp ? XmpDirName : file.DirName;
+    private string XmpDirName => config.XmpPairIsJpg ? config.JpgDirName : config.RawDirName;
 
     /// <summary>"/" で区切った要素を 1 つずつ安全な名前にしてつなぐ。
     /// 値は読み取り時にも無害化しているが、設定のフォルダ名なども通るここで必ず行う（2 回通しても変わらない）。</summary>

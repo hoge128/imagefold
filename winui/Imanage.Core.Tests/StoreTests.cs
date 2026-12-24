@@ -11,8 +11,10 @@ public class StoreTests : TempFolderTest
 {
     private readonly Dictionary<string, string> _ja = Strings("ja-JP");
 
-    private OrganizeStore Store(IVolumeProbe? volumes = null) => new(
-        new Texts(key => _ja[key]), new JournalFile(At("app/operations.jsonl")), FakeTrash, volumes);
+    private SettingsStore Settings() => new(new Texts(key => _ja[key]), At("settings/settings.json"));
+
+    private OrganizeStore Store(IVolumeProbe? volumes = null, SettingsStore? settings = null) => new(
+        new Texts(key => _ja[key]), new JournalFile(At("app/operations.jsonl")), settings ?? Settings(), FakeTrash, volumes);
 
     private string Photo(string rel, string maker = "SONY") => Jpeg(rel, maker: maker, model: "ILCE-7M4", taken: "2026:07:11 10:00:00");
 
@@ -264,9 +266,11 @@ public class StoreTests : TempFolderTest
         Assert.Equal(prefixes.Order(), uids.Order());
         // 名前に "." の無い文は、コードのどこかに文字列として現れる（使われない文を残さない）
         var literals = files.SelectMany(f => Regex.Matches(f, "\"(\\w+)\"")).Select(m => m.Groups[1].Value).ToHashSet();
-        string[] composed = ["DestMovePartial", "DestMoveDone", "DestCopyPartial", "DestCopyDone"];
+        string[] composed = ["DestMovePartial", "DestMoveDone", "DestCopyPartial", "DestCopyDone",
+            .. HierarchyField.All.Select(f => "Field_" + f.Key)];
+        Assert.Empty(composed.Except(_ja.Keys));
         Assert.Empty(_ja.Keys.Where(k => !k.Contains('.')).Except(literals).Except(composed));
         var asked = files.SelectMany(f => Regex.Matches(f, "(?:T|t|texts)(?:\\[|\\.Format\\()\"(\\w+)\"")).Select(m => m.Groups[1].Value);
-        Assert.Empty(asked.Except(_ja.Keys));
+        Assert.Empty(asked.Where(k => !k.EndsWith('_')).Except(_ja.Keys));
     }
 }

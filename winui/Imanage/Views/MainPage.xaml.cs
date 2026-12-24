@@ -267,17 +267,11 @@ public sealed partial class MainPage : Page
     // MARK: 実行と取り消し
 
     private async void Execute_Click(SplitButton sender, SplitButtonClickEventArgs args) => await Store.ExecuteAsync();
-    private void ModeMove_Click(object sender, RoutedEventArgs e) => SetMode(TransferMode.Move);
-    private void ModeCopy_Click(object sender, RoutedEventArgs e) => SetMode(TransferMode.Copy);
+    private void ModeMove_Click(object sender, RoutedEventArgs e) => Store.Mode = TransferMode.Move;
+    private void ModeCopy_Click(object sender, RoutedEventArgs e) => Store.Mode = TransferMode.Copy;
     private void Stop_Click(object sender, RoutedEventArgs e) => Store.Stop();
     private void Clear_Click(object sender, RoutedEventArgs e) => Store.Reset();
     private async void Undo_Click(object sender, RoutedEventArgs e) => await UndoAsync();
-
-    private void SetMode(TransferMode mode)
-    {
-        Store.Mode = mode;
-        Settings.Mode = Store.Mode;
-    }
 
     private void Stop_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {

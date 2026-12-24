@@ -105,4 +105,30 @@ If you will not connect it again, skip this operation to undo the ones before it
   <data name="Close" xml:space="preserve"><value>Close</value></data>
   <data name="SkipDone" xml:space="preserve"><value>Skipped one operation. No photos were moved</value></data>
   <data name="SkipFailed" xml:space="preserve"><value>Could not skip because the operation log could not be written</value></data>
+  <data name="Field_maker" xml:space="preserve"><value>Maker</value></data>
+  <data name="Field_model" xml:space="preserve"><value>Model</value></data>
+  <data name="Field_date" xml:space="preserve"><value>Date</value></data>
+  <data name="Field_date_a" xml:space="preserve"><value>Date_A</value></data>
+  <data name="Field_date_b" xml:space="preserve"><value>Date_B</value></data>
+  <data name="Field_date_year" xml:space="preserve"><value>Year (Y)</value></data>
+  <data name="Field_date_month" xml:space="preserve"><value>Month (M)</value></data>
+  <data name="Field_date_day" xml:space="preserve"><value>Day (D)</value></data>
+  <data name="Field_date_ym" xml:space="preserve"><value>Year-Month (YM)</value></data>
+  <data name="Field_date_ym_a" xml:space="preserve"><value>Year-Month (YM)_A</value></data>
+  <data name="Field_date_ym_b" xml:space="preserve"><value>Year-Month (YM)_B</value></data>
+  <data name="Field_date_md" xml:space="preserve"><value>Month-Day (MD)</value></data>
+  <data name="Field_date_md_a" xml:space="preserve"><value>Month-Day (MD)_A</value></data>
+  <data name="Field_date_md_b" xml:space="preserve"><value>Month-Day (MD)_B</value></data>
+  <data name="Field_creator" xml:space="preserve"><value>Creator</value></data>
+  <data name="Field_lens" xml:space="preserve"><value>Lens</value></data>
+  <data name="Field_focal_length" xml:space="preserve"><value>Focal length</value></data>
+  <data name="Field_focal_length_35mm" xml:space="preserve"><value>35mm Equiv. Focal Length</value></data>
+  <data name="Field_shutter_speed" xml:space="preserve"><value>Shutter speed</value></data>
+  <data name="Field_f_number" xml:space="preserve"><value>F-Number</value></data>
+  <data name="Field_iso" xml:space="preserve"><value>ISO</value></data>
+  <data name="Field_rating" xml:space="preserve"><value>Rating</value></data>
+  <data name="Field_rating_a" xml:space="preserve"><value>Rating_A</value></data>
+  <data name="Field_imanage_pair" xml:space="preserve"><value>imanage pairing (jpg/raw)</value></data>
+  <data name="PresetBuiltin" xml:space="preserve"><value>Default</value></data>
+  <data name="PresetNew" xml:space="preserve"><value>New Preset</value></data>
 </root>

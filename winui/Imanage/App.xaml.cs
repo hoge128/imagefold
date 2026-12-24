@@ -21,28 +21,14 @@ public partial class App : Application
         SafeFile.Warn = log.Write;
         UnhandledException += (_, e) => log.Write($"予期しないエラー: {e.Exception}");
 
-        var store = new OrganizeStore(Texts, new JournalFile(Path.Combine(folder, "operations.jsonl")))
-        {
-            Mode = Settings.Mode,
-        };
+        var settings = new SettingsStore(Texts, Path.Combine(folder, "settings.json"));
+        var store = new OrganizeStore(Texts, new JournalFile(Path.Combine(folder, "operations.jsonl")), settings);
         s_window = new MainWindow(store);
         s_window.Activate();
     }
 
     /// <summary>2 つ目を起動したときに、動いているウィンドウを前に出す（別のスレッドから呼ばれる）</summary>
     public static void BringToFront() => s_window?.DispatcherQueue.TryEnqueue(() => s_window.BringToFront());
-}
-
-/// <summary>アプリの設定。保存先はパッケージのデータ領域</summary>
-internal static class Settings
-{
-    private static IDictionary<string, object> Values => ApplicationData.Current.LocalSettings.Values;
-
-    public static TransferMode Mode
-    {
-        get => Values.TryGetValue("transferMode", out var v) && v is "copy" ? TransferMode.Copy : TransferMode.Move;
-        set => Values["transferMode"] = value == TransferMode.Copy ? "copy" : "move";
-    }
 }
 
 /// <summary>警告の記録。写真のパスを含むので、この PC の外へは送らない</summary>

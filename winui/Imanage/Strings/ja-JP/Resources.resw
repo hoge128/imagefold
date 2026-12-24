@@ -105,4 +105,30 @@
   <data name="Close" xml:space="preserve"><value>閉じる</value></data>
   <data name="SkipDone" xml:space="preserve"><value>操作を 1 つとばしました。写真は動かしていません</value></data>
   <data name="SkipFailed" xml:space="preserve"><value>操作の記録を書けないため、とばせませんでした</value></data>
+  <data name="Field_maker" xml:space="preserve"><value>メーカー</value></data>
+  <data name="Field_model" xml:space="preserve"><value>機種</value></data>
+  <data name="Field_date" xml:space="preserve"><value>撮影日</value></data>
+  <data name="Field_date_a" xml:space="preserve"><value>撮影日_A</value></data>
+  <data name="Field_date_b" xml:space="preserve"><value>撮影日_B</value></data>
+  <data name="Field_date_year" xml:space="preserve"><value>撮影年(Y)</value></data>
+  <data name="Field_date_month" xml:space="preserve"><value>撮影月(M)</value></data>
+  <data name="Field_date_day" xml:space="preserve"><value>撮影日(D)</value></data>
+  <data name="Field_date_ym" xml:space="preserve"><value>撮影年月(YM)</value></data>
+  <data name="Field_date_ym_a" xml:space="preserve"><value>撮影年月(YM)_A</value></data>
+  <data name="Field_date_ym_b" xml:space="preserve"><value>撮影年月(YM)_B</value></data>
+  <data name="Field_date_md" xml:space="preserve"><value>撮影月日(MD)</value></data>
+  <data name="Field_date_md_a" xml:space="preserve"><value>撮影月日(MD)_A</value></data>
+  <data name="Field_date_md_b" xml:space="preserve"><value>撮影月日(MD)_B</value></data>
+  <data name="Field_creator" xml:space="preserve"><value>作成者</value></data>
+  <data name="Field_lens" xml:space="preserve"><value>レンズ</value></data>
+  <data name="Field_focal_length" xml:space="preserve"><value>焦点距離</value></data>
+  <data name="Field_focal_length_35mm" xml:space="preserve"><value>35mm換算焦点距離</value></data>
+  <data name="Field_shutter_speed" xml:space="preserve"><value>シャッター速度</value></data>
+  <data name="Field_f_number" xml:space="preserve"><value>F値</value></data>
+  <data name="Field_iso" xml:space="preserve"><value>ISO</value></data>
+  <data name="Field_rating" xml:space="preserve"><value>評価</value></data>
+  <data name="Field_rating_a" xml:space="preserve"><value>評価_A</value></data>
+  <data name="Field_imanage_pair" xml:space="preserve"><value>imanage ペアリング</value></data>
+  <data name="PresetBuiltin" xml:space="preserve"><value>既定</value></data>
+  <data name="PresetNew" xml:space="preserve"><value>新しいプリセット</value></data>
 </root>

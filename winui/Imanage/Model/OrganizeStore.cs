@@ -21,23 +21,35 @@ public sealed record BlockedUndo(string OperationId, string Volume);
 /// 状態の移り変わりは formal/Imanage/AppFlow.lean のモデルに合わせる。
 /// 画面のスレッドから使い、ディスクを読み書きする処理だけを別のスレッドで行う。WinUI には依存しない。
 /// </summary>
-public sealed class OrganizeStore(Texts texts, JournalFile journalFile, Action<string>? trash = null, IVolumeProbe? volumes = null)
-    : ObservableObject
+public sealed class OrganizeStore : ObservableObject
 {
+    private readonly Texts texts;
+    private readonly JournalFile journalFile;
+    private readonly SettingsStore settings;
+    private readonly Action<string>? trash;
+    private readonly IVolumeProbe? volumes;
     private readonly ScanBoard _scans = new();
     private CancellationTokenSource? _stop;
     private bool _hasLiveOperation;
-    private TransferMode _mode;
 
-    public ImanageConfig Config { get; } = new();
+    public OrganizeStore(Texts texts, JournalFile journalFile, SettingsStore settings, Action<string>? trash = null, IVolumeProbe? volumes = null)
+    {
+        (this.texts, this.journalFile, this.settings, this.trash, this.volumes) = (texts, journalFile, settings, trash, volumes);
+        // 階層や出力先が変わったら、写真を読み直さずに計画だけを作り直す
+        settings.PlanChanged += () =>
+        {
+            RebuildPlan();
+            Notify();
+        };
+    }
 
     public TransferMode Mode
     {
-        get => _mode;
+        get => settings.TransferMode;
         set
         {
-            if (IsExecuting || _mode == value) return;
-            _mode = value;
+            if (IsExecuting || Mode == value) return;
+            settings.TransferMode = value;
             Notify();
         }
     }
@@ -86,7 +98,9 @@ public sealed class OrganizeStore(Texts texts, JournalFile journalFile, Action<s
     {
         if (IsExecuting || paths.Count == 0) return;
         if (DidExecute) Reset();
+        if (Units.Count == 0 && !IsScanning) settings.UseDefaultDestination();
 
+        var config = settings.Config;
         var token = _scans.Begin();
         Status = null;
         Notify();
@@ -116,7 +130,7 @@ public sealed class OrganizeStore(Texts texts, JournalFile journalFile, Action<s
                 offset += files.Count;
                 var unit = await Task.Run(() =>
                 {
-                    var scan = new PathCalculator(Config).ScanFiles(files, (done, count) =>
+                    var scan = new PathCalculator(config).ScanFiles(files, (done, count) =>
                     {
                         if (done % step == 0 || done == count) ((IProgress<int>)progress).Report(start + done);
                     });
@@ -163,7 +177,7 @@ public sealed class OrganizeStore(Texts texts, JournalFile journalFile, Action<s
     {
         if (DidExecute || IsExecuting) return;
         Plan = Units.Count == 0 ? null
-            : new PathCalculator(Config).BuildPlan(Units.Select(u => (u.Scan, u.Folder)).ToList());
+            : new PathCalculator(settings.Config).BuildPlan(Units.Select(u => (u.Scan, settings.ResolveDestination(u.Folder))).ToList());
         DestTrees = Plan is null ? [] : FolderTree.Destination(Plan);
     }
 
@@ -259,6 +273,8 @@ public sealed class OrganizeStore(Texts texts, JournalFile journalFile, Action<s
             await ReadUndoStateAsync();
             _stop = null;
             IsExecuting = false;
+            // 実行しなかったときは、その間に変わった設定を反映する
+            RebuildPlan();
             Notify();
         }
     }

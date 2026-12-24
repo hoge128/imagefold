@@ -73,7 +73,7 @@ const path = computed(() =>
 const width = computed(() =>
   [...path.value.join('/') + '/'].reduce((n, c) => n + (c === '/' ? 0.42 : c < '\u0080' ? 0.6 : 1), 0))
 
-// 整理後のツリー。一番上のフォルダごとに 1 枚のカードにし、中は深さ付きの行で持つ
+// 整理後のツリー。一番上のフォルダごとにまとめ、中は深さ付きの行で持つ
 type Row = { id: string; depth: number; dir?: string; file?: Photo }
 function rows(files: Photo[], depth: number, parent: string): Row[] {
   if (depth === order.value.length) return files.map((f) => ({ id: f.id, depth, file: f }))

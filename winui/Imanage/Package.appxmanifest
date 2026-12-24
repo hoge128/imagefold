@@ -6,7 +6,7 @@
   IgnorableNamespaces="uap rescap">
 
   <!-- Name と Publisher は仮。Partner Center で名前を予約したら、払い出された値に替える -->
-  <Identity Name="imanage.dev" Publisher="CN=imanage-dev" Version="1.0.0.0" ProcessorArchitecture="x64" />
+  <Identity Name="imanage.dev" Publisher="CN=imanage-dev" Version="0.2.0.0" ProcessorArchitecture="x64" />
 
   <Properties>
     <DisplayName>imanage</DisplayName>

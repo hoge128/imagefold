@@ -126,6 +126,9 @@ Mac は ImageIO、Windows は MetadataExtractor で EXIF を読むため、メ�
 - 同梱するライブラリのライセンス（MetadataExtractor は Apache-2.0）を、アプリの中か掲載ページで示す
 - プライバシーポリシー（`site/privacy.md`）は、設定画面からも開ける。「お使いの Mac」と書いているので、Windows も含む文に直す
 - リリースのタグは `win/vX.Y.Z`（Mac 版は `mas/vX.Y.Z`）
+- 番号は Mac 版に合わせる（いまは 0.2.0）。ただし Store は、パッケージの番号の先頭が 0 だと受け付けない[^version]。提出までに、両方を 1.0.0 以上にするか、パッケージの番号だけを変えて画面の表示と分けるかを決める
+
+[^version]: [App package requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements) の「Version numbering」
 
 ## 9. まだ確かめていないこと
 

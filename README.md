@@ -1,4 +1,8 @@
-# imanage
+# Imagefold（旧称 imanage）
+
+> [!NOTE]
+> 2026 年 12 月にアプリの名前を imanage から **Imagefold** に改めました。それより前に書いた資料・調査結果・リリースの記録には
+> imanage の名前が残っていますが、同じアプリのことです。Mac App Store での表示名、`imanage` コマンド、フォルダやコードの中の名前は、まだ imanage のままです。
 
 GUI 版（macOS アプリ）は Mac App Store で配信中です — 無料 / macOS 26 以降:
 [日本](https://apps.apple.com/jp/app/imanage/id6792631506?mt=12) ·

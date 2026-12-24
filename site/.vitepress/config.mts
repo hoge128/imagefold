@@ -27,7 +27,7 @@ export default defineConfig({
   base: '/',
   cleanUrls: true,
   lastUpdated: true,
-  // 各ページの title をそのまま使う（"... | Imanage" の重複を避ける）
+  // 各ページの title をそのまま使う（"... | Imagefold" の重複を避ける）
   titleTemplate: false,
 
   // sitemap.xml を自動生成する（robots.txt から参照している）
@@ -41,7 +41,7 @@ export default defineConfig({
     ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
     ['meta', { name: 'theme-color', content: '#000000' }],
     ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { property: 'og:site_name', content: 'Imanage' }],
+    ['meta', { property: 'og:site_name', content: 'Imagefold' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
   ],
 
@@ -49,9 +49,9 @@ export default defineConfig({
     root: {
       label: '日本語',
       lang: 'ja',
-      title: 'Imanage',
+      title: 'Imagefold',
       description:
-        'Imanage は撮影日・機種・レンズ・評価などの EXIF / XMP 情報をもとに、カメラの静止画をフォルダへ自動で振り分ける macOS アプリです。すべての処理は Mac の中だけで完結します。',
+        'Imagefold は撮影日・機種・レンズ・評価などの EXIF / XMP 情報をもとに、カメラの静止画をフォルダへ自動で振り分ける macOS アプリです。すべての処理は Mac の中だけで完結します。',
       themeConfig: {
         nav: [
           { text: '特徴', link: '/#features' },
@@ -74,9 +74,9 @@ export default defineConfig({
       label: 'English',
       lang: 'en',
       link: '/en/',
-      title: 'Imanage',
+      title: 'Imagefold',
       description:
-        'Imanage is a macOS app that files your camera stills into folders using their EXIF and XMP data — capture date, camera model, lens, rating and more. Everything happens on your Mac.',
+        'Imagefold is a macOS app that files your camera stills into folders using their EXIF and XMP data — capture date, camera model, lens, rating and more. Everything happens on your Mac.',
       themeConfig: {
         nav: [
           { text: 'Features', link: '/en/#features' },
@@ -93,8 +93,8 @@ export default defineConfig({
 
   themeConfig: {
     // 角丸の黒背景はダークテーマで沈むため、ナビにはレターマークのみを使う
-    logo: { light: '/logo-light.svg', dark: '/logo-dark.svg', alt: 'Imanage' },
-    siteTitle: 'Imanage',
+    logo: { light: '/logo-light.svg', dark: '/logo-dark.svg', alt: 'Imagefold' },
+    siteTitle: 'Imagefold',
     // 1 ページずつの LP なのでサイドバーと検索は持たない
     sidebar: false,
     aside: false,

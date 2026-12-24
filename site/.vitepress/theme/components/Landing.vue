@@ -5,9 +5,7 @@ import { useData } from 'vitepress'
 import FoldDemo from './FoldDemo.vue'
 import Shot from './Shot.vue'
 import StoreBadges from './StoreBadges.vue'
-import { MS_STORE_LIVE, REPO_URL } from '../../constants'
-
-const PROOF_URL = `${REPO_URL}/tree/main/formal`
+import { MS_STORE_LIVE } from '../../constants'
 
 const { lang } = useData()
 const l = computed(() => (lang.value.startsWith('en') ? 'en' : 'ja') as 'ja' | 'en')
@@ -30,7 +28,7 @@ const TEXT = {
     care: '大切にしていること',
     points: [
       { h: 'タイムスタンプを変えない', p: '作成日時は、いつ撮った写真かを知る手がかりです。移動してもコピーしても、元の日時のまま残します。' },
-      { h: '写真を失わない', p: 'ファイルを上書きせず、消すときは必ずゴミ箱に入れます。移動・コピー・取り消しの手順で写真が失われないことは、Lean 4 で形式証明しています。', link: '証明を見る（GitHub）', href: PROOF_URL },
+      { h: '写真を失わない', p: 'ファイルを上書きせず、消すときは必ずゴミ箱に入れます。' },
       { h: '写真を外に送らない', p: '写真はプライバシーそのものです。クラウドにも開発者にも送りません。アプリはネットワークに接続しません。', link: 'プライバシーポリシー', href: '/privacy' },
     ],
     end: 'ダウンロード（無料）',
@@ -52,7 +50,7 @@ const TEXT = {
     care: 'What we care about',
     points: [
       { h: 'Timestamps stay the same', p: 'The creation date helps tell you when a photo was taken. Moved or copied, every file keeps its original date.' },
-      { h: 'No photo gets lost', p: 'Files are never overwritten, and anything deleted goes to the Trash or Recycle Bin. We formally proved in Lean 4 that the move, copy and undo procedures never lose a photo.', link: 'See the proofs on GitHub', href: PROOF_URL },
+      { h: 'No photo gets lost', p: 'Files are never overwritten, and anything deleted goes to the Trash or Recycle Bin.' },
       { h: 'Your photos stay with you', p: 'Photos are private. They are never sent to a cloud service or to us, and the app never connects to the network.', link: 'Privacy policy', href: '/en/privacy' },
     ],
     end: 'Imagefold is free',

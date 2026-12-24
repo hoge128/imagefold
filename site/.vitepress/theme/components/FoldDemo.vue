@@ -24,12 +24,12 @@ const FIELDS: { key: Key; ja: string; en: string; pathJa: string; pathEn: string
 ]
 const T = computed(() => props.en
   ? {
-      try: 'Try it here.', how: 'Drag the chips to change the order.', applied: 'Applied hierarchy', pool: 'Candidate fields',
+      try: 'Try it yourself', hint: 'Grab and drag', applied: 'Applied hierarchy', pool: 'Candidate fields',
       empty: 'Drop fields here', before: 'Before', beforeNote: '8 files mixed together in one folder', after: 'After', afterNote: (n: number) => (n === 1 ? '1 folder' : `${n} folders`), add: (n: string) => `Add ${n}`,
       remove: (n: string) => `Remove ${n}`, keys: 'Use the left and right arrow keys to reorder.',
     }
   : {
-      try: 'ここで試せます。', how: 'チップをドラッグして、順番を変えてみてください。', applied: '適用する階層', pool: '候補フィールド',
+      try: '動かして試せます', hint: 'つかんで動かす', applied: '適用する階層', pool: '候補フィールド',
       empty: 'ここにフィールドをドロップ', before: '整理前', beforeNote: '1 つのフォルダに 8 件が混ざった状態', after: '整理後', afterNote: (n: number) => `${n} 個のフォルダに整理`, add: (n: string) => `${n}を追加`,
       remove: (n: string) => `${n}を外す`, keys: '左右の矢印キーで並べ替えられます。',
     })
@@ -129,6 +129,7 @@ function insert(key: Key, at: number) {
 const remove = (key: Key) => { order.value = order.value.filter((k) => k !== key) }
 
 function act(key: Key, e?: MouseEvent) {
+  touched.value = true
   stopTour()
   if (order.value.includes(key)) remove(key)
   else insert(key, order.value.length)
@@ -138,6 +139,7 @@ function act(key: Key, e?: MouseEvent) {
 function step(key: Key, by: -1 | 1) {
   const i = order.value.indexOf(key)
   if (i < 0) return
+  touched.value = true
   stopTour()
   insert(key, Math.min(order.value.length - 1, Math.max(0, i + by)))
   refocus(key)
@@ -158,6 +160,7 @@ const caption = computed(() => {
 let press: { key: Key; id: number; x: number; y: number } | null = null
 let over: string | null = null
 let suppressClick = false
+const touched = ref(false) // 触ったら、つかんで動かす案内を消す
 
 const boxAt = (x: number, y: number) => {
   for (const zone of ['applied', 'pool'] as const) {
@@ -221,6 +224,7 @@ function move(e: PointerEvent) {
   if (!press || e.pointerId !== press.id) return
   if (!drag.key) {
     if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < 5) return
+    touched.value = true
     // チップは箱を移ると作り直されるので、消えない親で受け続ける
     win.value!.setPointerCapture(e.pointerId)
     lift(press.key, press.x, press.y)
@@ -316,7 +320,7 @@ onBeforeUnmount(() => { stopTour(); pour?.disconnect() })
       <div class="hero-row">
         <div class="lead"><slot /></div>
         <div class="demo">
-          <p class="try" id="try"><strong>{{ T.try }}</strong> {{ T.how }}</p>
+          <p class="try" id="try">{{ T.try }}</p>
           <div
             ref="win" class="win" role="group" aria-labelledby="try" :class="{ dragging: drag.key }"
             @pointermove="move" @pointerup="up" @pointercancel="up" @click.capture="clickCapture"
@@ -334,6 +338,9 @@ onBeforeUnmount(() => { stopTour(); pour?.disconnect() })
                 @pointerdown="down($event, k)"
               >
                 <FieldChip :icon="k" :name="name(k)" :position="i + 1" :action="`${T.remove(name(k))}. ${T.keys}`" @act="act(k, $event)" @step="step(k, $event)" />
+              </li>
+              <li v-if="!touched" key="hint" class="hint" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M9 12V4.500a1.500 1.500 0 0 1 3 0V10l5.500 1.200a2 2 0 0 1 1.500 2.200L18 18a3 3 0 0 1-3 2.500h-3.500a3 3 0 0 1-2.300-1.100L5 14.500a1.500 1.500 0 0 1 2.200-2z" /></svg>{{ T.hint }}
               </li>
               <li v-if="!order.length" key="empty" class="empty">{{ T.empty }}</li>
             </TransitionGroup>

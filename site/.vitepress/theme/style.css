@@ -59,8 +59,7 @@ html:lang(en) { --display: Inter, sans-serif; }
 .stores { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
 .stores img { display: block; height: 48px; width: auto; }
 
-.demo .try { font-size: 17px; line-height: 1.5; }
-.try strong { font-weight: 700; }
+.demo .try { font-size: 24px; font-weight: 700; line-height: 1.4; }
 /* --- 触れるデモ。html[data-os] で、アプリの Mac 版・Windows 版の見た目と動きに切り替える --- */
 .win, .win-vars {
   --chip-ease: cubic-bezier(0.1, 0.9, 0.2, 1); --chip-time: 0.3s; --chip-h: 30px;
@@ -104,6 +103,14 @@ html[data-os="mac"] .win-bar { height: 42px; font-size: 13px; font-weight: 700; 
 }
 html[data-os="mac"] .box { border-color: transparent; border-radius: 12px; }
 html[data-os="mac"] .box.over { background: color-mix(in srgb, var(--accent) 12%, var(--box)); }
+/* 触るまで、チップの隣に出しておく案内。アプリの部品と見分けがつくよう、白黒を反転させる */
+.hint {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; height: var(--chip-h); margin-left: 12px; padding: 0 12px 0 8px;
+  font-size: 14px; font-weight: 700; white-space: nowrap; background: var(--ink); color: var(--bg); border-radius: 4px; pointer-events: none;
+}
+.hint::before { content: ""; position: absolute; right: 100%; top: calc(50% - 7px); border: 7px solid transparent; border-left: 0; border-right: 9px solid var(--ink); }
+.hint svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.800; stroke-linejoin: round; animation: hint-sway 1.2s ease-in-out 6s 4; }
+@keyframes hint-sway { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .empty { font-size: 13px; line-height: 30px; padding-left: 6px; color: var(--ink2); }
 .chip {
   display: inline-flex; align-items: center; gap: 6px; height: var(--chip-h); padding: 0 3px 0 10px;
@@ -235,6 +242,7 @@ html[data-os="win"] .stores a:last-child { order: -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .chip-move, .chip-enter-active { transition: none; }
+  .hint svg { animation: none; }
 }
 
 /* --- スクリーンショット枠 -------------------------------------------- */

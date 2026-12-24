@@ -95,8 +95,8 @@ export default defineConfig({
   },
 
   themeConfig: {
-    // 黒い四角はダークテーマで沈むため、ダークでは黄色の四角にする
-    logo: { light: '/logo-light.svg', dark: '/logo-dark.svg', alt: 'Imagefold' },
+    // アプリアイコンをそのまま使う。ダークテーマでも色や形を変えない（背景のほうを明るくする。style.css）
+    logo: { src: '/favicon.svg', alt: 'Imagefold' },
     siteTitle: 'Imagefold',
     // 1 ページずつの LP なのでサイドバーと検索は持たない
     sidebar: false,

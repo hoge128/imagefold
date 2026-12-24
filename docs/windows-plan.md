@@ -128,6 +128,10 @@ Mac は ImageIO、Windows は MetadataExtractor で EXIF を読むため、メ�
 - アプリ名は `Imagefold`。`imanage` は Partner Center で使えず、米国に iManage LLC の登録商標（第 9 類）もあるので改めた。2026-12-24 に予約し、払い出された ID をマニフェストに入れた
 - サイトは `imagefold.itotsum.com` に移し、`imanage.itotsum.com` からは転送する。設定画面のプライバシーポリシーは新しい方を指すので、提出の前に公開しておく
 - 価格は無料
+- WACK（2026-12-24、パッケージ 1.2.0.0）: 全体は WARNING で、必須項目の失敗はない
+  - 警告: DPIAwarenessValidation。マニフェストには PerMonitorV2 を書いてある
+  - 任意項目の失敗 3 件: WinUI の winmd の GUID の重複、別のプログラムを起動する API（エクスプローラーで表示など）、「プラットフォームに適したファイル」（原因は未確定）
+- Partner Center では「データを OneDrive に自動バックアップ」を外す。プライバシーポリシーに、データは PC の中にだけ保存すると書いているため
 - Store で配信が始まったら、サイトに Windows 版の説明とダウンロードのリンクを足す
 - 同梱するライブラリのライセンスは、設定画面の「ライセンス」から開ける（`ThirdPartyNotices.txt`）。同梱するものを増やしたら書き足す
 - プライバシーポリシー（`site/privacy.md`）は Windows も含む文に直した。提出の前に、サイトを公開し直す

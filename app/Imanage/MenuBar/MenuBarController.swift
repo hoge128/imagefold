@@ -19,7 +19,7 @@ final class MenuBarController {
     init(store: WatcherStore) {
         self.store = store
         self.idleImage = NSImage(systemSymbolName: "photo.stack",
-                                 accessibilityDescription: "imanage")
+                                 accessibilityDescription: "Imagefold")
         self.animationFrames = Self.makeRotationFrames()
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -106,7 +106,7 @@ final class MenuBarController {
         menu.addItem(status)
         menu.addItem(.separator())
 
-        let open = NSMenuItem(title: String(localized: "imanage を開く"),
+        let open = NSMenuItem(title: String(localized: "Imagefold を開く"),
                               action: #selector(openMainWindow), keyEquivalent: "")
         open.target = self
         menu.addItem(open)

@@ -319,66 +319,66 @@
         }
       }
     },
-    "imanage について" : {
+    "Imagefold について" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "About imanage"
+            "value" : "About Imagefold"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "imanage について"
+            "value" : "Imagefold について"
           }
         }
       }
     },
-    "imanage は、これらの写真を動かしていません。" : {
+    "Imagefold は、これらの写真を動かしていません。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "imanage did not move these photos."
+            "value" : "Imagefold did not move these photos."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "imanage は、これらの写真を動かしていません。"
+            "value" : "Imagefold は、これらの写真を動かしていません。"
           }
         }
       }
     },
-    "imanage ペアリング" : {
+    "Imagefold ペアリング" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "imanage pairing (jpg/raw)"
+            "value" : "Imagefold pairing (jpg/raw)"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "imanage ペアリング"
+            "value" : "Imagefold ペアリング"
           }
         }
       }
     },
-    "imanage を開く" : {
+    "Imagefold を開く" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open imanage"
+            "value" : "Open Imagefold"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "imanage を開く"
+            "value" : "Imagefold を開く"
           }
         }
       }
@@ -630,7 +630,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grant access to this folder so Imanage can file your photos into it."
+            "value" : "Grant access to this folder so Imagefold can file your photos into it."
           }
         },
         "ja" : {
@@ -641,7 +641,7 @@
         }
       }
     },
-    "この入力を削除" : {
+    "この入力を外す" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -652,7 +652,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この入力を削除"
+            "value" : "この入力を外す"
           }
         }
       }
@@ -1134,7 +1134,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grant access so imanage can read the folder “%@”."
+            "value" : "Grant access so Imagefold can read the folder “%@”."
           }
         },
         "ja" : {
@@ -1552,7 +1552,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grant access to this folder so imanage can check that the originals are still there."
+            "value" : "Grant access to this folder so Imagefold can check that the originals are still there."
           }
         },
         "ja" : {
@@ -1648,7 +1648,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grant access to this folder so Imanage can move your photos back."
+            "value" : "Grant access to this folder so Imagefold can move your photos back."
           }
         },
         "ja" : {
@@ -3019,18 +3019,18 @@
         }
       }
     },
-    "言語の変更を適用するには imanage を再起動する必要があります。自動で再起動しない場合は、手動で終了して開き直してください。" : {
+    "言語の変更を適用するには Imagefold を再起動する必要があります。自動で再起動しない場合は、手動で終了して開き直してください。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restart imanage to apply the language change. If it does not relaunch automatically, quit and reopen it manually."
+            "value" : "Restart Imagefold to apply the language change. If it does not relaunch automatically, quit and reopen it manually."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "言語の変更を適用するには imanage を再起動する必要があります。自動で再起動しない場合は、手動で終了して開き直してください。"
+            "value" : "言語の変更を適用するには Imagefold を再起動する必要があります。自動で再起動しない場合は、手動で終了して開き直してください。"
           }
         }
       }
@@ -3172,7 +3172,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You selected many photos, so imanage needs one-time access to the folder “%@”. Click Grant Access to continue."
+            "value" : "You selected many photos, so Imagefold needs one-time access to the folder “%@”. Click Grant Access to continue."
           }
         },
         "ja" : {

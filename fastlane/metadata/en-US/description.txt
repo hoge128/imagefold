@@ -1,6 +1,6 @@
-imanage is a macOS app for people who shoot photos with a camera. It does one thing: file your photos into folders.
+Imagefold is a macOS app for people who shoot photos with a camera. It does one thing: file your photos into folders.
 
-After a shoot, sorting hundreds of images off the card into folders by date and camera is quiet, repetitive work. imanage replaces it with a single drop.
+After a shoot, sorting hundreds of images off the card into folders by date and camera is quiet, repetitive work. Imagefold replaces it with a single drop.
 
 ■ What it does
 
@@ -22,7 +22,7 @@ After a shoot, sorting hundreds of images off the card into folders by date and 
 
 • Japanese / English — The interface follows your system language, or you can pin it in Settings.
 
-imanage does not develop, edit or export. It never touches the contents of your photos — only where they live.
+Imagefold does not develop, edit or export. It never touches the contents of your photos — only where they live.
 
 ■ Made for you if
 
@@ -32,4 +32,4 @@ imanage does not develop, edit or export. It never touches the contents of your 
 
 ■ Privacy
 
-imanage collects and transmits no personal information. Reading your photos and filing them into folders happens entirely on your Mac. There is no network communication and no analytics of any kind.
+Imagefold collects and transmits no personal information. Reading your photos and filing them into folders happens entirely on your Mac. There is no network communication and no analytics of any kind.

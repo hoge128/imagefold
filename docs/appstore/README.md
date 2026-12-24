@@ -1,6 +1,6 @@
 # App Store 提出情報の管理
 
-imanage（Mac App Store）の提出に関わる情報の置き場と、その同期方法。
+Imagefold（旧称 imanage、Mac App Store）の提出に関わる情報の置き場と、その同期方法。
 
 ## どこで何を管理するか
 
@@ -23,7 +23,7 @@ imanage（Mac App Store）の提出に関わる情報の置き場と、その同
 | 公開 URL（日本） | https://apps.apple.com/jp/app/imanage/id6792631506?mt=12 |
 | 公開 URL（米国） | https://apps.apple.com/us/app/imanage-photo-organize/id6792631506?mt=12 |
 | 公開 URL（国指定なし・閲覧者の国へ転送） | https://apps.apple.com/app/id6792631506?mt=12 |
-| アプリ名 | `imanage`（小文字。iManage 社の商標と区別しづらいと審査指摘があれば要変更） |
+| アプリ名 | `Imagefold`（旧称 `imanage`。次のバージョンの提出から変える） |
 | バンドル ID | `com.itotsum.imanage`（explicit・作成後は変更不可） |
 | SKU | `imanage-mac`（作成後は変更不可） |
 | プライマリ言語 | 日本語 |
@@ -47,8 +47,8 @@ deliver で送れないため、以下の内容をそのまま ASC に入力す�
 
 ### App のプライバシー
 
-- データ収集: **「データを収集しない」**（imanage はネットワーク通信自体を行わない）
-- プライバシーポリシー URL: `https://imanage.itotsum.com/privacy`（日本語）/ `https://imanage.itotsum.com/en/privacy`（英語）
+- データ収集: **「データを収集しない」**（Imagefold はネットワーク通信自体を行わない）
+- プライバシーポリシー URL: `https://imagefold.itotsum.com/privacy`（日本語）/ `https://imagefold.itotsum.com/en/privacy`（英語）
 - 根拠: `app/Imanage/Resources/PrivacyInfo.xcprivacy`（NSPrivacyCollectedDataTypes は空）
 
 ### 審査連絡先の電話番号・メールアドレス

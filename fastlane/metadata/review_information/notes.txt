@@ -1,4 +1,4 @@
-imanage is a fully offline photo file organizer. No account or login is required.
+Imagefold is a fully offline photo file organizer. No account or login is required.
 
 How to test:
 1. Launch the app.

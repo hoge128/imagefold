@@ -174,7 +174,7 @@ private struct ErrorListView: View {
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
-            Text("imanage は、これらの写真を動かしていません。")
+            Text("Imagefold は、これらの写真を動かしていません。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 

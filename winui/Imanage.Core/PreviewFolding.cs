@@ -14,6 +14,8 @@ public static class PreviewFolding
     {
         var chosen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var existing = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+        // 出力先に既にあるフォルダ。親が無ければ子も無いので、ディスクを見に行かない（NAS では 1 回ごとに待たされる）
+        var real = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "" };
         var done = new Dictionary<string, string[]>();
         return relativeDirs.Select(rel =>
         {
@@ -25,9 +27,18 @@ public static class PreviewFolding
                 var key = parent + "/" + part;
                 if (!chosen.TryGetValue(key, out var name))
                 {
-                    if (!existing.TryGetValue(parent, out var names))
-                        existing[parent] = names = Names(Path.Combine([destRoot, .. shown]));
-                    chosen[key] = name = names.GetValueOrDefault(part, part);
+                    name = part;
+                    if (real.Contains(parent))
+                    {
+                        if (!existing.TryGetValue(parent, out var names))
+                            existing[parent] = names = Names(Path.Combine([destRoot, .. shown]));
+                        if (names.TryGetValue(part, out var found))
+                        {
+                            name = found;
+                            real.Add(key);
+                        }
+                    }
+                    chosen[key] = name;
                 }
                 shown.Add(name);
                 parent += "/" + name;

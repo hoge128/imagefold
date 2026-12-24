@@ -1,8 +1,8 @@
 ---
 layout: page
 pageClass: lp
-title: Imanage — EXIF で写真を自動整理する macOS アプリ
-description: Imanage は撮影日・機種・レンズ・評価などの EXIF / XMP 情報をもとに、カメラの静止画をフォルダへ自動で振り分ける macOS アプリです。すべての処理は Mac の中だけで完結します。
+title: Imagefold — EXIF で写真を自動整理する macOS アプリ
+description: Imagefold は撮影日・機種・レンズ・評価などの EXIF / XMP 情報をもとに、カメラの静止画をフォルダへ自動で振り分ける macOS アプリです。すべての処理は Mac の中だけで完結します。
 ---
 
 <script setup>
@@ -13,7 +13,7 @@ import { APP_STORE_URL } from './.vitepress/constants'
 
 <div class="lp-hero">
 
-# Imanage
+# Imagefold
 
 <p class="tagline">EXIF で写真を、思いどおりのフォルダ構成へ。</p>
 
@@ -23,7 +23,7 @@ import { APP_STORE_URL } from './.vitepress/constants'
   <a class="store-badge" :href="APP_STORE_URL.ja" target="_blank" rel="noopener">
     <img src="/badges/mac-app-store-ja.svg" alt="Mac App Store からダウンロード" width="140" height="40" />
   </a>
-  <p class="store-note">無料</p>
+  <p class="store-note">無料・Mac App Store では旧称「imanage」で配信中</p>
 </div>
 
 <div class="badges">
@@ -32,7 +32,7 @@ import { APP_STORE_URL } from './.vitepress/constants'
   <span class="badge">macOS 26+</span>
 </div>
 
-<Shot class="hero-shot" src="/shots/hero-ja.webp" alt="Imanage のメイン画面" />
+<Shot class="hero-shot" src="/shots/hero-ja.webp" alt="Imagefold のメイン画面" />
 
 </div>
 
@@ -74,7 +74,7 @@ import { APP_STORE_URL } from './.vitepress/constants'
 
 <div class="note">
 
-Imanage はいかなる個人情報も収集・送信しません。写真の読み取りとフォルダの振り分けは、すべてお使いの Mac の中だけで完結します。ネットワーク通信も、解析ツールの組み込みもありません。
+Imagefold はいかなる個人情報も収集・送信しません。写真の読み取りとフォルダの振り分けは、すべてお使いの Mac の中だけで完結します。ネットワーク通信も、解析ツールの組み込みもありません。
 
 [プライバシーポリシーを読む →](/privacy)
 

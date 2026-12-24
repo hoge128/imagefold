@@ -1,8 +1,8 @@
 ---
 layout: page
 pageClass: lp
-title: Imanage — Organize your photos by EXIF on macOS
-description: Imanage is a macOS app that files your camera stills into folders using their EXIF and XMP data — capture date, camera model, lens, rating and more. Everything happens on your Mac.
+title: Imagefold — Organize your photos by EXIF on macOS
+description: Imagefold is a macOS app that files your camera stills into folders using their EXIF and XMP data — capture date, camera model, lens, rating and more. Everything happens on your Mac.
 ---
 
 <script setup>
@@ -13,7 +13,7 @@ import { APP_STORE_URL } from '../.vitepress/constants'
 
 <div class="lp-hero">
 
-# Imanage
+# Imagefold
 
 <p class="tagline">Your photos, filed exactly the way you want — straight from their EXIF.</p>
 
@@ -23,7 +23,7 @@ import { APP_STORE_URL } from '../.vitepress/constants'
   <a class="store-badge" :href="APP_STORE_URL.en" target="_blank" rel="noopener">
     <img src="/badges/mac-app-store-en.svg" alt="Download on the Mac App Store" width="156" height="40" />
   </a>
-  <p class="store-note">Free</p>
+  <p class="store-note">Free · Listed on the Mac App Store under its former name, “imanage”</p>
 </div>
 
 <div class="badges">
@@ -32,7 +32,7 @@ import { APP_STORE_URL } from '../.vitepress/constants'
   <span class="badge">macOS 26+</span>
 </div>
 
-<Shot class="hero-shot" src="/shots/hero-en.webp" alt="The Imanage main window" />
+<Shot class="hero-shot" src="/shots/hero-en.webp" alt="The Imagefold main window" />
 
 </div>
 
@@ -74,7 +74,7 @@ import { APP_STORE_URL } from '../.vitepress/constants'
 
 <div class="note">
 
-Imanage collects and transmits no personal information. Reading your photos and filing them into folders happens entirely on your Mac. There is no network communication and no analytics of any kind.
+Imagefold collects and transmits no personal information. Reading your photos and filing them into folders happens entirely on your Mac. There is no network communication and no analytics of any kind.
 
 [Read the privacy policy →](/en/privacy)
 

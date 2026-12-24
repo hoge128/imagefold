@@ -5,7 +5,7 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "imanage",
   "compatibility_date": "2026-07-20",
-  // 公開先は imanage.itotsum.com のみ。
+  // 公開先は imagefold.itotsum.com。imanage.itotsum.com からは Cloudflare のルールで転送する。
   // *.workers.dev とプレビュー URL は同じ内容を別 URL で配信してしまうため無効化する。
   "workers_dev": false,
   "preview_urls": false,

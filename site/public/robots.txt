@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://imanage.itotsum.com/sitemap.xml
+Sitemap: https://imagefold.itotsum.com/sitemap.xml

@@ -8,10 +8,12 @@ $folder = Split-Path $project
 $identity = ([xml](Get-Content (Join-Path $folder 'Package.appxmanifest') -Raw)).Package.Identity
 $version = ([xml](Get-Content $project -Raw)).Project.PropertyGroup.Version | Where-Object { $_ }
 
-if ($identity.Version -ne "$version.0") { throw "番号が揃っていません: Package.appxmanifest は $($identity.Version)、Imanage.csproj は $version" }
+# Store は先頭が 0 の番号を受け付けないので、パッケージの番号は先頭に 1 を足す（0.2.0 → 1.2.0.0）
+$v = [version]$version
+$expected = "$($v.Major + 1).$($v.Minor).$($v.Build).0"
+if ($identity.Version -ne $expected) { throw "番号が揃っていません: Imanage.csproj が $version なら、Package.appxmanifest は $expected（いまは $($identity.Version)）" }
 $problems = @()
 if ($identity.Name -eq 'imanage.dev' -or $identity.Publisher -eq 'CN=imanage-dev') { $problems += 'ID が仮のままです。Partner Center の値を Package.appxmanifest に写してください' }
-if ($identity.Version.StartsWith('0.')) { $problems += "Store は、先頭が 0 の番号を受け付けません: $($identity.Version)" }
 if ($problems) {
     if (-not $Trial) { throw ($problems -join "`n") }
     $problems | ForEach-Object { Write-Warning $_ }

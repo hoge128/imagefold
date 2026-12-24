@@ -7,7 +7,7 @@
 1. <https://storedeveloper.microsoft.com> から個人の開発者として登録する（本人確認に身分証と顔写真が要る）[^new]
 2. Partner Center の「New product」→「MSIX or PWA app」で名前を予約する。3 か月使わないと取り消される[^name]
 3. 製品 ID の画面にある `Package/Identity/Name`・`Package/Identity/Publisher`・`PublisherDisplayName` を、`winui/Imanage/Package.appxmanifest` に写す
-4. 番号の先頭を 1 以上にする（`Package.appxmanifest` と `Imanage.csproj`）。0 で始まる番号は受け付けられない[^version]
+4. 番号を Mac 版に揃える（`Imanage.csproj`）。Store は 0 で始まる番号を受け付けないので[^version]、`Package.appxmanifest` には先頭に 1 を足した番号を書く（0.2.0 → 1.2.0.0）
 5. `pwsh winui/tools/store-package.ps1` で `.msixupload` を作る。署名は Store がする
 6. 作った `.msix` を Windows App Certification Kit で調べる（管理者として実行する）
 7. 提出の画面を埋めて「Submit for certification」。審査は 3 営業日まで[^cert]

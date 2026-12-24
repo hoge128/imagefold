@@ -121,12 +121,14 @@ Mac は ImageIO、Windows は MetadataExtractor で EXIF を読むため、メ�
 
 ## 8. Store の準備（手作業が要るもの）
 
+提出の手順、掲載文、`runFullTrust` の理由は [`winui/store`](../winui/store/README.md) にある。
+
 - Partner Center でアプリ名 `imanage` を予約する。取れるかは未確認。取れなければ名前から決め直す
 - 予約後に払い出される ID をマニフェストに入れる
-- 同梱するライブラリのライセンス（MetadataExtractor は Apache-2.0）を、アプリの中か掲載ページで示す
-- プライバシーポリシー（`site/privacy.md`）は、設定画面からも開ける。「お使いの Mac」と書いているので、Windows も含む文に直す
+- 同梱するライブラリのライセンスは、設定画面の「ライセンス」から開ける（`ThirdPartyNotices.txt`）。同梱するものを増やしたら書き足す
+- プライバシーポリシー（`site/privacy.md`）は Windows も含む文に直した。提出の前に、サイトを公開し直す
 - リリースのタグは `win/vX.Y.Z`（Mac 版は `mas/vX.Y.Z`）
-- 番号は Mac 版に合わせる（いまは 0.2.0）。ただし Store は、パッケージの番号の先頭が 0 だと受け付けない[^version]。提出までに、両方を 1.0.0 以上にするか、パッケージの番号だけを変えて画面の表示と分けるかを決める
+- 番号は Mac 版に合わせる（いまは 0.2.0）。Store は、パッケージの番号の先頭が 0 だと受け付けない[^version]ので、パッケージの番号だけ先頭に 1 を足す（1.2.0.0）。画面には Mac 版と同じ番号を出す
 
 [^version]: [App package requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements) の「Version numbering」
 

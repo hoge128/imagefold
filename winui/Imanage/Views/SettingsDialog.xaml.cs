@@ -1,7 +1,6 @@
 using Imanage.Model;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Windows.ApplicationModel;
 using Windows.Storage;
 using Windows.System;
 
@@ -21,7 +20,8 @@ public sealed partial class SettingsDialog : ContentDialog
         InitializeComponent();
         LanguageChoice.SelectedIndex = (int)settings.Language;
         XmpPair.SelectedIndex = settings.XmpPairIsJpg ? 1 : 0;
-        var v = Package.Current.Id.Version;
+        // パッケージの番号は Store の決まりで先頭を変えてあるので、アプリの番号を出す
+        var v = typeof(App).Assembly.GetName().Version!;
         Version.Text = App.Texts.Format("Version", $"{v.Major}.{v.Minor}.{v.Build}");
     }
 

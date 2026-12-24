@@ -65,10 +65,10 @@ export default defineConfig({
       lang: 'ja',
       title: 'Imagefold',
       description:
-        'Imagefold は撮影日・機種・レンズ・評価などの EXIF / XMP 情報をもとに、カメラの写真をフォルダへ自動で振り分ける、macOS と Windows のアプリです。すべての処理は手元のコンピューターの中だけで完結します。',
+        'カメラで撮った写真を、撮影日・機種・レンズ・評価などの EXIF / XMP 情報でフォルダ分けする、macOS と Windows のアプリです。写真や個人情報を外部に送信することはありません。',
       themeConfig: {
         nav: [
-          { text: '特徴', link: '/#features' },
+          { text: '使い方', link: '/#features' },
           { text: 'プライバシー', link: '/privacy' },
         ],
         editLink: undefined,

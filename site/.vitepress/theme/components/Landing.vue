@@ -11,37 +11,35 @@ const l = computed(() => (lang.value.startsWith('en') ? 'en' : 'ja') as 'ja' | '
 
 const TEXT = {
   ja: {
-    lead: '撮影日・機種・レンズ・評価などの EXIF をもとに、カメラの写真を自動で振り分けます。Mac と Windows で使える、無料のアプリです。',
-    both: 'Mac と Windows で同じように',
-    bothText: '見た目はそれぞれの OS になじませ、できることはそろえました。',
+    lead: 'カメラで撮った写真を、EXIF の撮影日や機種ごとにフォルダ分けするアプリです。Mac と Windows で、無料で使えます。',
+    both: 'Mac と Windows に対応',
     mac: 'macOS 26 以降',
-    macNote: 'Mac App Store では、旧称「imanage」で配信しています。',
+    macNote: 'Mac App Store では、まだ旧名の「imanage」で公開しています。',
     macAlt: 'Mac 版のメイン画面',
     win: 'Windows 10（1809 以降）/ 11、x64',
-    winNote: '必要なものはすべて同梱。ほかに入れるものはありません。',
+    winNote: 'ランタイムなどを別に入れる必要はありません。',
     winAlt: 'Windows 版のメイン画面',
     steps: [
-      { h: '並べて決める', p: 'メーカー・機種・撮影日・レンズ・F値・評価など、24 種類の項目をドラッグで好きな順に並べます。よく使う並びはプリセットに保存できます。', img: 'step-order', alt: '候補の項目をすべて表示した画面' },
-      { h: '見てから動かす', p: '写真を放り込むと、振り分けたあとのフォルダが先に見えます。実行するまで、写真は 1 枚も動きません。', img: 'step-preview', alt: '振り分け先のフォルダのプレビュー' },
-      { h: 'いつでも戻せる', p: '振り分けの記録が残るので、⌘Z か Ctrl+Z で元の場所へ戻せます。', img: 'step-undo', alt: '振り分けを取り消した画面' },
+      { h: 'フォルダの分け方を決める', p: 'メーカー、機種、撮影日、レンズ、F値、評価など 24 種類の項目から、使うものを選んでドラッグで並べます。よく使う組み合わせはプリセットに保存できます。', img: 'step-order', alt: '候補の項目をすべて表示した画面' },
+      { h: '移動先を確認する', p: '写真をドロップすると、移動先のフォルダとファイルが一覧で表示されます。この時点ではまだ何も移動していません。問題がなければ実行ボタンを押します。', img: 'step-preview', alt: '振り分け先のフォルダのプレビュー' },
+      { h: '元に戻す', p: '直前の振り分けは、⌘Z（Windows は Ctrl+Z）で取り消せます。ファイルは元の場所に戻ります。', img: 'step-undo', alt: '振り分けを取り消した画面' },
     ],
-    care: '写真には手を加えません',
+    care: 'ファイルの扱いについて',
     points: [
-      ['作成日時を変えない', 'ファイルの作成日時は、振り分けたあとも元のままです。'],
-      ['RAW を取り残さない', '同じ名前の RAW と XMP サイドカーを、JPG と一緒に動かします。'],
-      ['星評価を読む', 'XMP のサイドカーと埋め込みの、どちらの評価にも対応します。'],
-      ['消さない', '完全な削除はしません。削除は必ずゴミ箱を通ります。'],
+      ['作成日時', '移動しても、ファイルの作成日時は変わりません。'],
+      ['RAW と XMP', 'JPG と同じ名前の RAW ファイルや XMP ファイルも、一緒に移動します。'],
+      ['星評価', 'XMP ファイルの評価と、画像に埋め込まれた評価の両方を読み込みます。'],
+      ['削除', 'コピーを取り消したときなど、ファイルを消す場合はゴミ箱に入れます。'],
     ],
-    privacy: '外へ送らない',
-    privacyText: '個人情報の収集も、ネットワーク通信も、解析ツールの組み込みもありません。',
-    end: 'Imagefold は無料です',
-    privacyLink: 'プライバシーポリシーを読む',
+    privacy: 'プライバシー',
+    privacyText: '写真や個人情報を外部に送信することはありません。アプリはネットワークに接続しません。',
+    end: 'ダウンロード（無料）',
+    privacyLink: 'プライバシーポリシー',
     privacyHref: '/privacy',
   },
   en: {
     lead: 'Imagefold sorts camera photos by their EXIF: capture date, camera, lens, rating and more. A free app for Mac and Windows.',
     both: 'The same on Mac and Windows',
-    bothText: 'Each version looks at home on its system, and both do the same job.',
     mac: 'macOS 26 or later',
     macNote: 'Listed on the Mac App Store under its former name, “imanage”.',
     macAlt: 'The main window on macOS',
@@ -51,7 +49,7 @@ const TEXT = {
     steps: [
       { h: 'Set the order', p: 'Drag 24 fields, including maker, model, date, lens, F-number and rating, into any order. Save the ones you use often as presets.', img: 'step-order', alt: 'The window with every available field shown' },
       { h: 'See it before it moves', p: 'Drop your photos in and the resulting folders appear first. Not a single photo moves until you say so.', img: 'step-preview', alt: 'A preview of the resulting folders' },
-      { h: 'Put it all back', p: 'Every run is recorded, so ⌘Z or Ctrl+Z returns each photo to where it was.', img: 'step-undo', alt: 'The window after an undo' },
+      { h: 'Put it all back', p: 'Undo your last run with ⌘Z, or Ctrl+Z on Windows. The files go back to where they were.', img: 'step-undo', alt: 'The window after an undo' },
     ],
     care: 'Your photos stay as they are',
     points: [
@@ -79,7 +77,6 @@ const t = computed(() => TEXT[l.value])
 
     <section class="in part">
       <h2>{{ t.both }}</h2>
-      <p class="sub">{{ t.bothText }}</p>
       <div class="two">
         <div>
           <Shot :src="`/shots/win-1-${l}.webp`" :alt="t.winAlt" />

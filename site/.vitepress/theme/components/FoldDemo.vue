@@ -29,8 +29,8 @@ const T = computed(() => props.en
       remove: (n: string) => `Remove ${n}`, keys: 'Use the left and right arrow keys to reorder.',
     }
   : {
-      try: '動かして試せます', hint: 'つかんで動かす', applied: '適用する階層', pool: '候補フィールド',
-      empty: 'ここにフィールドをドロップ', before: '整理前', beforeNote: '1 つのフォルダに 8 件が混ざった状態', after: '整理後', none: 'フォルダ分けなし', add: (n: string) => `${n}を追加`,
+      try: '試してみる', hint: 'ドラッグで並べ替え', applied: '適用する階層', pool: '候補フィールド',
+      empty: 'ここにフィールドをドロップ', before: '整理前', beforeNote: 'DCIM フォルダに 8 ファイル', after: '整理後', none: 'フォルダ分けなし', add: (n: string) => `${n}を追加`,
       remove: (n: string) => `${n}を外す`, keys: '左右の矢印キーで並べ替えられます。',
     })
 
@@ -327,7 +327,7 @@ onBeforeUnmount(() => { stopTour(); pour?.disconnect() })
       <h1>
         {{ props.en ? 'File your photos under' : '写真を' }}
         <span class="path"><span :style="{ '--w': width }"><template v-for="p in path" :key="p">{{ p }}<i>/</i></template></span></span>
-        <template v-if="!props.en">へ振り分ける。</template>
+        <template v-if="!props.en">に振り分ける</template>
       </h1>
       <div class="hero-row">
         <div class="lead"><slot /></div>

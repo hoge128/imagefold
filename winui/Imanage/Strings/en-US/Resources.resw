@@ -216,4 +216,5 @@ If you will not connect it again, skip this operation to undo the ones before it
   <data name="AboutText.Text" xml:space="preserve"><value>Automatically sorts photos into folders based on their EXIF capture date. RAW+JPG pairs and XMP sidecars move together, and you can preview the result before organizing.</value></data>
   <data name="AboutPrivacy.Text" xml:space="preserve"><value>This app never sends your photos anywhere. All processing happens on this PC.</value></data>
   <data name="PrivacyLink.Content" xml:space="preserve"><value>Privacy Policy</value></data>
+  <data name="LicensesLink.Content" xml:space="preserve"><value>Licenses</value></data>
 </root>

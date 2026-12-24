@@ -216,4 +216,5 @@
   <data name="AboutText.Text" xml:space="preserve"><value>撮影日時（EXIF）をもとに写真を自動でフォルダ分けします。RAW+JPG ペアと XMP サイドカーをまとめて移動し、振り分け前に結果をプレビューできます。</value></data>
   <data name="AboutPrivacy.Text" xml:space="preserve"><value>このアプリは写真データを外部に送信しません。すべての処理はこの PC の中で完結します。</value></data>
   <data name="PrivacyLink.Content" xml:space="preserve"><value>プライバシーポリシー</value></data>
+  <data name="LicensesLink.Content" xml:space="preserve"><value>ライセンス</value></data>
 </root>

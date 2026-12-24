@@ -176,16 +176,16 @@ html[data-os="win"] .stores a:last-child { order: -1; }
 
 .flow-arrow { align-self: center; width: 44px; fill: currentColor; }
 
-.folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 26px 12px; padding-top: 24px !important; }
-.folders li {
-  position: relative; min-height: 118px; padding: 8px 12px 12px; background: var(--folder); color: var(--folder-ink);
-  display: flex; flex-direction: column; font-size: 15px; line-height: 1.35;
-}
+.folders { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); align-items: start; gap: 26px 12px; padding-top: 24px !important; }
+.folders li { position: relative; max-width: 420px; padding: 8px 12px 12px 14px; background: var(--folder); color: var(--folder-ink); }
 /* タブの右の辺は、ロゴのスラッシュと同じ傾き */
-.folders li::before { content: ""; position: absolute; left: 0; bottom: calc(100% - 1px); width: 50%; height: 15px; background: var(--folder); clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 100%, 0 100%); }
-.dir { font-family: var(--display); font-weight: 800; overflow-wrap: anywhere; }
-.file { position: relative; z-index: 2; display: flex; align-items: center; gap: 7px; margin-top: 6px; font-size: 13px; white-space: nowrap; }
-.dir + .file { margin-top: 10px; }
+.folders li::before { content: ""; position: absolute; left: 0; bottom: calc(100% - 1px); width: 45%; height: 15px; background: var(--folder); clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 100%, 0 100%); }
+.row { display: flex; align-items: center; height: 29px; font-size: 13px; white-space: nowrap; }
+.row.dir { font-size: 15px; font-weight: 700; }
+.dir-icon { flex: none; width: 20px; height: 16px; margin-right: 8px; fill: none; stroke: currentColor; stroke-width: 1.800; stroke-linejoin: round; }
+/* 親フォルダのアイコンの真下から線を下ろし、中身であることを示す */
+.guide { flex: none; align-self: stretch; width: 19px; margin-left: 9px; margin-right: -9px; border-left: 1.500px solid color-mix(in srgb, currentColor 45%, transparent); }
+.file { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; }
 .waiting .file { opacity: 0; }
 
 /* --- 本文 ------------------------------------------------------------ */
@@ -234,8 +234,8 @@ html[data-os="win"] .stores a:last-child { order: -1; }
   .before li { grid-template-columns: 34px minmax(0, 1fr); gap: 0 12px; height: 46px; align-content: center; }
   .before .print { grid-row: 1 / 3; }
   .exif { display: flex; gap: 10px; font-size: 11.500px; }
-  .folders { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 10px; }
-  .folders li { padding-inline: 10px; }
+  .folders { grid-template-columns: minmax(0, 1fr); }
+  .folders li { max-width: none; }
   .two { grid-template-columns: minmax(0, 1fr); }
   .step p, .sub { font-size: 16px; }
   .end .stores { margin-top: 4px; }

@@ -25,12 +25,12 @@ const FIELDS: { key: Key; ja: string; en: string; pathJa: string; pathEn: string
 const T = computed(() => props.en
   ? {
       try: 'Try it yourself', hint: 'Grab and drag', applied: 'Applied hierarchy', pool: 'Candidate fields',
-      empty: 'Drop fields here', before: 'Before', beforeNote: '8 files mixed together in one folder', after: 'After', afterNote: (n: number) => (n === 1 ? '1 folder' : `${n} folders`), add: (n: string) => `Add ${n}`,
+      empty: 'Drop fields here', before: 'Before', beforeNote: '8 files mixed together in one folder', after: 'After', none: 'No folders', add: (n: string) => `Add ${n}`,
       remove: (n: string) => `Remove ${n}`, keys: 'Use the left and right arrow keys to reorder.',
     }
   : {
       try: '動かして試せます', hint: 'つかんで動かす', applied: '適用する階層', pool: '候補フィールド',
-      empty: 'ここにフィールドをドロップ', before: '整理前', beforeNote: '1 つのフォルダに 8 件が混ざった状態', after: '整理後', afterNote: (n: number) => `${n} 個のフォルダに整理`, add: (n: string) => `${n}を追加`,
+      empty: 'ここにフィールドをドロップ', before: '整理前', beforeNote: '1 つのフォルダに 8 件が混ざった状態', after: '整理後', none: 'フォルダ分けなし', add: (n: string) => `${n}を追加`,
       remove: (n: string) => `${n}を外す`, keys: '左右の矢印キーで並べ替えられます。',
     })
 
@@ -73,13 +73,25 @@ const path = computed(() =>
 const width = computed(() =>
   [...path.value.join('/') + '/'].reduce((n, c) => n + (c === '/' ? 0.42 : c < '\u0080' ? 0.6 : 1), 0))
 
-const folders = computed(() => {
+// 整理後のツリー。一番上のフォルダごとに 1 枚のカードにし、中は深さ付きの行で持つ
+type Row = { id: string; depth: number; dir?: string; file?: Photo }
+function rows(files: Photo[], depth: number, parent: string): Row[] {
+  if (depth === order.value.length) return files.map((f) => ({ id: f.id, depth, file: f }))
   const map = new Map<string, Photo[]>()
-  for (const f of FILES) {
-    const key = order.value.map((k) => folderName(f, k)).join('/') || 'DCIM'
-    map.set(key, [...(map.get(key) ?? []), f])
+  for (const f of files) {
+    const name = folderName(f, order.value[depth])
+    map.set(name, [...(map.get(name) ?? []), f])
   }
-  return [...map].map(([key, files]) => ({ key, parts: key.split('/'), files }))
+  return [...map].flatMap(([dir, inside]) => {
+    const id = `${parent}/${dir}`
+    return [{ id, depth, dir }, ...rows(inside, depth + 1, id)]
+  })
+}
+const cards = computed(() => {
+  if (!order.value.length) return [[{ id: 'DCIM', depth: 0, dir: 'DCIM' }, ...FILES.map((f) => ({ id: f.id, depth: 1, file: f }))] as Row[]]
+  const out: Row[][] = []
+  for (const r of rows(FILES, 0, '')) r.depth ? out.at(-1)!.push(r) : out.push([r])
+  return out
 })
 const used = (k: Key) => order.value.includes(k)
 
@@ -376,11 +388,14 @@ onBeforeUnmount(() => { stopTour(); pour?.disconnect() })
       </div>
       <svg class="flow-arrow" viewBox="0 0 48 48" aria-hidden="true"><path d="M2 18h24V6l20 18-20 18V30H2z" /></svg>
       <div class="after">
-        <p class="flow-title" role="status"><strong>{{ T.after }}</strong> {{ T.afterNote(folders.length) }}</p>
+        <p class="flow-title" role="status"><strong>{{ T.after }}</strong> {{ order.map(name).join(' ＞ ') || T.none }}</p>
         <ul class="folders">
-          <li v-for="f in folders" :key="f.key">
-            <span v-for="(part, i) in f.parts" :key="i" class="dir" :style="{ paddingInlineStart: `${i * 0.7}em` }"><template v-for="(w, j) in part.split('_')" :key="j"><template v-if="j">_<wbr /></template>{{ w }}</template>/</span>
-            <span v-for="p in f.files" :key="p.id" class="file" :data-file="p.id"><Print :scene="p.scene" />{{ p.id }}</span>
+          <li v-for="card in cards" :key="card[0].id">
+            <div v-for="r in card" :key="r.id" class="row" :class="{ dir: r.dir }">
+              <i v-for="n in r.depth" :key="n" class="guide" />
+              <template v-if="r.dir"><svg class="dir-icon" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 14.500V1.500h6.500l2 2.500H19v10.500z" /></svg>{{ r.dir }}</template>
+              <span v-else class="file" :data-file="r.id"><Print :scene="r.file!.scene" />{{ r.id }}</span>
+            </div>
           </li>
         </ul>
       </div>

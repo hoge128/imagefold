@@ -1,4 +1,6 @@
-# imanage Windows 版（WinUI 3）
+# Imagefold（imanage の Windows 版、WinUI 3）
+
+`imanage` は Microsoft Store で使えなかったので、Windows 版は `Imagefold` として出す。フォルダとコードの中の名前は `Imanage` のまま。
 
 開発中。Mac 版の機能は、フォルダ監視と `imanage` コマンドを除いて揃っている。Store への提出はまだ。全体の計画は [`docs/windows-plan.md`](../docs/windows-plan.md)。
 

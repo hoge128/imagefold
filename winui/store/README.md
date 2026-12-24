@@ -5,8 +5,8 @@
 ## 手順
 
 1. <https://storedeveloper.microsoft.com> から個人の開発者として登録する（本人確認に身分証と顔写真が要る）[^new]
-2. Partner Center の「New product」→「MSIX or PWA app」で名前を予約する。3 か月使わないと取り消される[^name]
-3. 製品 ID の画面にある `Package/Identity/Name`・`Package/Identity/Publisher`・`PublisherDisplayName` を、`winui/Imanage/Package.appxmanifest` に写す
+2. Partner Center で名前を予約する。`Imagefold` を 2026-12-24 に予約した（[9N9NPGXFV29C](https://apps.microsoft.com/detail/9N9NPGXFV29C)）。3 か月以内に提出しないと取り消される[^name]
+3. 製品 ID の画面にある `Package/Identity/Name`・`Package/Identity/Publisher`・`PublisherDisplayName` を、`winui/Imanage/Package.appxmanifest` に写す（済み）
 4. 番号を Mac 版に揃える（`Imanage.csproj`）。Store は 0 で始まる番号を受け付けないので[^version]、`Package.appxmanifest` には先頭に 1 を足した番号を書く（0.2.0 → 1.2.0.0）
 5. `pwsh winui/tools/store-package.ps1` で `.msixupload` を作る。署名は Store がする
 6. 作った `.msix` を Windows App Certification Kit で調べる（管理者として実行する）
@@ -17,9 +17,9 @@
 | 項目 | 内容 |
 |---|---|
 | カテゴリ | 写真とビデオ |
-| プライバシーポリシー | <https://imanage.itotsum.com/privacy>（英語は `/en/privacy`）。先に、直した文を公開しておく |
+| プライバシーポリシー | <https://imagefold.itotsum.com/privacy>（英語は `/en/privacy`）。先に、直した文を公開しておく |
 | サポート | <https://github.com/hoge128/imanage> |
-| `runFullTrust` の理由（英語で書く） | imanage is a packaged WinUI 3 desktop app. It needs full trust to move and copy the photos that the user chose, on any drive, to preserve their file times, and to send files to the Recycle Bin. It does not run elevated and makes no network connections. |
+| `runFullTrust` の理由（英語で書く） | Imagefold is a packaged WinUI 3 desktop app. It needs full trust to move and copy the photos that the user chose, on any drive, to preserve their file times, and to send files to the Recycle Bin. It does not run elevated and makes no network connections. |
 | スクリーンショット | 1366×768 以上の PNG。1 枚は必須で、4 枚以上を勧められている[^shots] |
 
 [^new]: [What's new for individual developers](https://learn.microsoft.com/en-us/windows/apps/publish/whats-new-individual-developer)

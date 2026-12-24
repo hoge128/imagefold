@@ -123,8 +123,8 @@ Mac は ImageIO、Windows は MetadataExtractor で EXIF を読むため、メ�
 
 提出の手順、掲載文、`runFullTrust` の理由は [`winui/store`](../winui/store/README.md) にある。
 
-- Partner Center でアプリ名 `imanage` を予約する。取れるかは未確認。取れなければ名前から決め直す
-- 予約後に払い出される ID をマニフェストに入れる
+- アプリ名は `Imagefold`。`imanage` は Partner Center で使えず、米国に iManage LLC の登録商標（第 9 類）もあるので改めた。2026-12-24 に予約し、払い出された ID をマニフェストに入れた
+- サイトは `imagefold.itotsum.com` に移し、`imanage.itotsum.com` からは転送する。設定画面のプライバシーポリシーは新しい方を指すので、提出の前に公開しておく
 - 同梱するライブラリのライセンスは、設定画面の「ライセンス」から開ける（`ThirdPartyNotices.txt`）。同梱するものを増やしたら書き足す
 - プライバシーポリシー（`site/privacy.md`）は Windows も含む文に直した。提出の前に、サイトを公開し直す
 - リリースのタグは `win/vX.Y.Z`（Mac 版は `mas/vX.Y.Z`）

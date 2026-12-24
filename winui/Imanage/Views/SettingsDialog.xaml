@@ -13,7 +13,8 @@
     </ContentDialog.Resources>
     <!-- 右の余白は、スクロールバーと重ねないため -->
     <ScrollViewer Margin="0,0,-16,0" Padding="0,0,16,0">
-        <StackPanel Spacing="8" Width="440">
+        <!-- 左の余白は、左端の部品のフォーカスの枠が、ダイアログの端で切れないため -->
+        <StackPanel Spacing="8" Width="440" Margin="8,0,0,0">
             <TextBlock x:Uid="GeneralTitle" Style="{StaticResource Section}" Margin="0" />
             <ComboBox x:Name="LanguageChoice" x:Uid="LanguageBox" MinWidth="220" SelectionChanged="Language_SelectionChanged" AutomationProperties.AutomationId="Language">
                 <ComboBoxItem x:Uid="LanguageSystem" />

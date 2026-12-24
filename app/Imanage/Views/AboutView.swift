@@ -5,7 +5,7 @@ import AppKit
 /// 標準の About パネルではアイコン・バージョン・著作権しか出せないため、
 /// 説明文とリンクを含めた独自ウィンドウに差し替えている。
 struct AboutView: View {
-    private static let gitHubURL = URL(string: "https://github.com/hoge128/imanage")!
+    private static let gitHubURL = URL(string: "https://github.com/hoge128/imagefold")!
     private static let privacyURL = URL(string: "https://imanage.itotsum.com/privacy")!
 
     var body: some View {

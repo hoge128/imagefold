@@ -58,4 +58,4 @@ If this policy changes, we will update this page and revise the â€œLast updatedâ
 If you have any questions about this policy or the App, please get in touch:
 
 - Email: [itotsum128lab@gmail.com](mailto:itotsum128lab@gmail.com)
-- GitHub Issues: [github.com/hoge128/imanage/issues](https://github.com/hoge128/imanage/issues)
+- GitHub Issues: [github.com/hoge128/imagefold/issues](https://github.com/hoge128/imagefold/issues)

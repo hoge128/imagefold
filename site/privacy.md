@@ -58,4 +58,4 @@ description: Imagefold（旧 Imanage）のプライバシーポリシー。Image
 本ポリシーまたは本アプリについてのご質問は、以下までご連絡ください。
 
 - メール: [itotsum128lab@gmail.com](mailto:itotsum128lab@gmail.com)
-- GitHub Issues: [github.com/hoge128/imanage/issues](https://github.com/hoge128/imanage/issues)
+- GitHub Issues: [github.com/hoge128/imagefold/issues](https://github.com/hoge128/imagefold/issues)

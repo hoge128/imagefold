@@ -5,7 +5,7 @@
 export const SITE_ORIGIN = 'https://imagefold.itotsum.com'
 
 /** ソースリポジトリ */
-export const REPO_URL = 'https://github.com/hoge128/imanage'
+export const REPO_URL = 'https://github.com/hoge128/imagefold'
 
 /** 問い合わせ先 */
 export const CONTACT_EMAIL = 'itotsum128lab@gmail.com'

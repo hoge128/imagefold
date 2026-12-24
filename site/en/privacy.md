@@ -1,13 +1,13 @@
 ---
-title: Privacy Policy — Imanage
-description: The Imanage privacy policy. Imanage collects and transmits no personal information, and everything it does happens on your Mac.
+title: Privacy Policy — Imagefold
+description: The privacy policy for Imagefold (formerly Imanage). Imagefold collects and transmits no personal information, and everything it does happens on your computer.
 ---
 
 # Privacy Policy
 
-Last updated: July 20, 2026
+Last updated: December 24, 2026
 
-This policy describes how the macOS application “Imanage” (the “App”) handles personal information.
+This policy describes how the “Imagefold” application for macOS and Windows, formerly named “Imanage” (the “App”), handles personal information.
 
 ## 1. Information We Collect
 
@@ -17,7 +17,7 @@ This policy describes how the macOS application “Imanage” (the “App”) ha
 
 To organize your photos, the App reads only the files and folders you explicitly choose or drag and drop into it. It reads the EXIF data recorded in your photos (capture date and time, camera maker and model, lens, focal length, aperture, ISO, and similar), XMP data (star rating, creator, and similar), and file names, extensions, and timestamps.
 
-**None of this information ever leaves your Mac.** Neither your photos nor the data read from them is transmitted to the developer or any third party.
+**None of this information ever leaves your computer.** Neither your photos nor the data read from them is transmitted to the developer or any third party.
 
 ## 3. Network Communication
 
@@ -29,15 +29,17 @@ The App performs no usage analytics, sends no crash reports, displays no adverti
 
 ## 5. Data Stored on Your Device
 
-The App stores the following data only on your Mac. None of it is transmitted anywhere, and it can be removed by deleting the App.
+The App stores the following data only on your computer. None of it is transmitted anywhere, and it can be removed by deleting the App.
 
 - App settings, such as your destination folder, folder hierarchy, presets, and display language
 - An operation journal used to undo your most recent organize run
-- Diagnostic logs, only when you explicitly enable them
+- Diagnostic logs
+  - macOS: only when you explicitly enable them
+  - Windows: when a warning or error occurs, its details are recorded, including the location (path) of the files or folders involved
 
 ## 6. How Files Are Deleted
 
-The App never erases files outright. Any operation involving deletion moves the item to the macOS Trash instead, so you can always restore it if something goes wrong.
+The App never erases files outright. Any operation involving deletion moves the item to the macOS Trash or the Windows Recycle Bin instead, so you can always restore it if something goes wrong.
 
 ## 7. Disclosure to Third Parties
 

@@ -74,12 +74,12 @@ const t = computed(() => TEXT[l.value])
       <h2>{{ t.both }}</h2>
       <div class="two">
         <div>
-          <Shot :src="`/shots/win-1-${l}.webp`" :alt="t.winAlt" />
+          <Shot :src="`/shots/win-1-${l}.webp`" :alt="t.winAlt" whole />
           <h3>Windows</h3>
           <p>{{ t.win }}<template v-if="!MS_STORE_LIVE"><br />{{ t.winSoon }}</template></p>
         </div>
         <div>
-          <Shot :src="`/shots/hero-${l}.webp`" :alt="t.macAlt" />
+          <Shot :src="`/shots/hero-${l}.webp`" :alt="t.macAlt" whole />
           <h3>Mac</h3>
           <p>{{ t.mac }}<br />{{ t.macNote }}</p>
         </div>

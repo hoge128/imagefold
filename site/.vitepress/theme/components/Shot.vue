@@ -3,8 +3,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { useData } from 'vitepress'
 
-// 画面が狭いときは、文字が読めるように要所だけを切り抜いた画像（shots/phone/）を出す。拡大表示は全体の画像
-const props = defineProps<{ src: string; alt: string }>()
+// 画面が狭いときは、文字が読めるように要所だけを切り抜いた画像（shots/phone/）を出す。拡大表示は全体の画像。
+// whole を付けると、狭いときも全体を出す
+const props = defineProps<{ src: string; alt: string; whole?: boolean }>()
 const phoneSrc = computed(() => props.src.replace('/shots/', '/shots/phone/'))
 
 const { lang } = useData()
@@ -43,7 +44,7 @@ function onBackdrop(ev: MouseEvent) {
     @keydown.space.prevent="open"
   >
     <picture>
-      <source media="(max-width: 600px)" :srcset="phoneSrc" />
+      <source v-if="!whole" media="(max-width: 600px)" :srcset="phoneSrc" />
       <img ref="thumb" :src="src" :alt="alt" @load="loaded = true" @error="loaded = false" />
     </picture>
     <div v-if="!loaded" class="ph" aria-hidden="true">

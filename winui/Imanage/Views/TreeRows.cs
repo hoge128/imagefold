@@ -13,7 +13,7 @@ namespace Imanage.Views;
 public sealed class RowItem
 {
     public const double IndentStep = 16;
-    public const double RowHeight = 28;
+    public const double RowHeight = 24;
 
     public string Name { get; set; } = "";
     public string Detail { get; set; } = "";
@@ -26,6 +26,20 @@ public sealed class RowItem
     /// <summary>見出しの行だけに入る</summary>
     public TreeSection? Section { get; set; }
     public bool CanRemove { get; set; }
+    /// <summary>入力ごとの囲み枠のうち、この行が受け持つ辺。枠の無いまとまりでは 0</summary>
+    public Thickness Edge { get; set; }
+    public CornerRadius Corner { get; set; }
+
+    /// <summary>ひとまとまりの行を枠で囲む。行は画面に出る分しか作られないので、1 行ずつ辺を持たせる</summary>
+    public static void Frame(IReadOnlyList<RowItem> rows)
+    {
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var (first, last) = (i == 0, i == rows.Count - 1);
+            rows[i].Edge = new(1, first ? 1 : 0, 1, last ? 1 : 0);
+            rows[i].Corner = new(first ? 6 : 0, first ? 6 : 0, last ? 6 : 0, last ? 6 : 0);
+        }
+    }
 
     public string Chevron => Folder is not { DirectCount: > 0 } ? "" : IsExpanded ? "\uE70D" : "\uE76C";
     public Visibility RemoveVisibility => CanRemove ? Visibility.Visible : Visibility.Collapsed;

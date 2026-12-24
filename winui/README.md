@@ -1,6 +1,6 @@
 # imanage Windows 版（WinUI 3）
 
-開発中。写真の追加、プレビュー、実行、取り消しまで動く。階層と出力先の設定はまだ無い。全体の計画は [`docs/windows-plan.md`](../docs/windows-plan.md)。
+開発中。Mac 版の機能は、フォルダ監視と `imanage` コマンドを除いて揃っている。Store への提出はまだ。全体の計画は [`docs/windows-plan.md`](../docs/windows-plan.md)。
 
 | 場所 | 内容 |
 |---|---|

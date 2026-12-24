@@ -106,6 +106,7 @@ public sealed partial class MainPage : Page
         DestIcon.Glyph = Store.WasStopped ? "\uE71A" : done ? "\uE73E" : "\uE8DE";
         DestTotal.Text = T.Format("Total", Store.Plan?.MoveCount ?? 0);
         DestPath.Text = Store.DestTrees is [var only] ? only.Root : T.Format("Destinations", Store.DestTrees.Count);
+        DestPath.FontFamily = (FontFamily)Application.Current.Resources[Store.DestTrees.Count == 1 ? "MonoFont" : "ContentControlThemeFontFamily"];
         ToolTipService.SetToolTip(DestPath, DestPath.Text);
         DestBorder.Style = PanelStyle(done ? "PanelActive" : "PanelPreview");
 

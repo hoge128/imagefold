@@ -7,15 +7,14 @@
     <UserControl.Resources>
         <!-- 縦の線がつながるよう、行間と上下の余白は 0 にする -->
         <Style x:Key="RowStyle" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
-            <Setter Property="MinHeight" Value="28" />
-            <Setter Property="Height" Value="28" />
-            <Setter Property="Padding" Value="10,0,12,0" />
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="Padding" Value="8,0" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="VerticalContentAlignment" Value="Stretch" />
         </Style>
 
         <DataTemplate x:Key="HeaderTemplate" x:DataType="views:RowItem">
-            <Grid ColumnSpacing="6" ToolTipService.ToolTip="{x:Bind Name}">
+            <Grid ColumnSpacing="6" Height="32" Padding="4,2,0,0" ToolTipService.ToolTip="{x:Bind Name}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -23,7 +22,7 @@
                 </Grid.ColumnDefinitions>
                 <FontIcon Glyph="&#xE8B7;" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <TextBlock Grid.Column="1" Text="{x:Bind Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                           Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                           FontFamily="{StaticResource MonoFont}" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <Button x:Uid="RemoveInput" Grid.Column="2" Visibility="{x:Bind RemoveVisibility}" Click="Remove_Click" Tag="{x:Bind Section}"
                         AutomationProperties.Name="{x:Bind RemoveName}" Style="{ThemeResource SubtleButtonStyle}" Padding="6,4">
                     <FontIcon Glyph="&#xE711;" FontSize="10" />
@@ -32,7 +31,8 @@
         </DataTemplate>
 
         <DataTemplate x:Key="FolderTemplate" x:DataType="views:RowItem">
-            <Grid>
+            <Grid Height="24" Padding="8,0" BorderThickness="{x:Bind Edge}" CornerRadius="{x:Bind Corner}"
+                  BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="16" />
@@ -52,11 +52,12 @@
         </DataTemplate>
 
         <DataTemplate x:Key="FileTemplate" x:DataType="views:RowItem">
-            <StackPanel Orientation="Horizontal">
+            <StackPanel Orientation="Horizontal" Height="24" Padding="8,0" BorderThickness="{x:Bind Edge}" CornerRadius="{x:Bind Corner}"
+                        BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}">
                 <Path Width="{x:Bind IndentWidth}" Data="{x:Bind views:RowItem.Rails(Depth)}" Stroke="{ThemeResource DividerStrokeColorDefaultBrush}" StrokeThickness="1" />
-                <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" Width="22" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <TextBlock Text="{x:Bind Name}" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <Border Visibility="{x:Bind BadgeVisibility}" Margin="8,0,0,0" Padding="6,1" CornerRadius="8" VerticalAlignment="Center"
+                <FontIcon Glyph="{x:Bind Glyph}" FontSize="13" Width="22" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Text="{x:Bind Name}" VerticalAlignment="Center" Margin="4,0,0,0" FontFamily="{StaticResource MonoFont}" FontSize="12.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Border Visibility="{x:Bind BadgeVisibility}" Margin="8,0,0,0" Padding="6,0" CornerRadius="8" VerticalAlignment="Center"
                         BorderThickness="1" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}">
                     <TextBlock Text="{x:Bind Badge}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </Border>

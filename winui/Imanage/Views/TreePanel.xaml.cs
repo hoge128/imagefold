@@ -64,8 +64,11 @@ public sealed partial class TreePanel : UserControl
     };
 
     private void Refresh() => Rows.ReplaceAll(_sections.SelectMany(section =>
-        Enumerable.Repeat(section, section.HasHeader ? 1 : 0).Select(HeaderRow)
-        .Concat(section.Tree.VisibleRows(IsExpanded).Select(Row))));
+    {
+        var rows = section.Tree.VisibleRows(IsExpanded).Select(Row).ToList();
+        if (section.Unit is not null) RowItem.Frame(rows);
+        return section.HasHeader ? rows.Prepend(HeaderRow(section)) : rows;
+    }));
 
     private RowItem HeaderRow(TreeSection section) => new()
     {

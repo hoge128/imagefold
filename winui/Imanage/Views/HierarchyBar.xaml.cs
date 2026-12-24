@@ -209,8 +209,8 @@ public sealed partial class HierarchyBar : UserControl
     private void RenderShowAll()
     {
         ShowAll.Content = T[_wrap ? "ShowOneRow" : "ShowAllFields"];
-        // 低いウィンドウでも一覧が残るよう、広げたときの高さには上限を付ける
-        PoolScroll.MaxHeight = _wrap ? 132 : double.PositiveInfinity;
+        // 低いウィンドウでも一覧が残るよう、広げたときの高さは 4 行まで。続きがあると分かるよう、5 行目を少し見せる
+        PoolScroll.MaxHeight = _wrap ? 150 : double.PositiveInfinity;
         PoolScroll.HorizontalScrollMode = _wrap ? ScrollMode.Disabled : ScrollMode.Auto;
         PoolScroll.HorizontalScrollBarVisibility = _wrap ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
         PoolScroll.VerticalScrollMode = _wrap ? ScrollMode.Auto : ScrollMode.Disabled;

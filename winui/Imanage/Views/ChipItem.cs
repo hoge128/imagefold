@@ -59,7 +59,7 @@ public sealed class ChipItem(HierarchyField source, int position, bool help)
         var row = new Grid { ColumnSpacing = 8 };
         row.ColumnDefinitions.Add(new() { Width = new(80) });
         row.ColumnDefinitions.Add(new());
-        var text = new TextBlock { Text = value, FontFamily = new FontFamily("Cascadia Mono, Consolas"), FontSize = 12, TextWrapping = TextWrapping.Wrap };
+        var text = new TextBlock { Text = value, FontFamily = (FontFamily)Application.Current.Resources["MonoFont"], FontSize = 12, TextWrapping = TextWrapping.Wrap };
         Grid.SetColumn(text, 1);
         row.Children.Add(new TextBlock { Text = label, FontSize = 12 });
         row.Children.Add(text);

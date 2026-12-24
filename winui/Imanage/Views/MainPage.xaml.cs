@@ -39,6 +39,7 @@ public sealed partial class MainPage : Page
     private bool _shownDone;
     private Status? _shownStatus;
     private bool _picking;
+    private bool _dialogOpen;
 
     public OrganizeStore Store { get; }
 
@@ -48,6 +49,10 @@ public sealed partial class MainPage : Page
         _window = window;
         _settings = settings;
         InitializeComponent();
+        // "," のキーには名前が無いので、番号（VK_OEM_COMMA）で足す
+        var comma = new KeyboardAccelerator { Key = (Windows.System.VirtualKey)0xBC, Modifiers = Windows.System.VirtualKeyModifiers.Control };
+        comma.Invoked += Settings_Invoked;
+        KeyboardAccelerators.Add(comma);
         Hierarchy.Attach(settings);
         Destination.Attach(settings);
         Source.ListName = T["SourceListName"];
@@ -314,7 +319,38 @@ public sealed partial class MainPage : Page
             CloseButtonText = T["Close"],
             DefaultButton = ContentDialogButton.Close,
         };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary) await Store.SkipBlockedUndoAsync();
+        if (await ShowDialogAsync(dialog) == ContentDialogResult.Primary) await Store.SkipBlockedUndoAsync();
         else Store.DismissBlockedUndo();
+    }
+
+    // MARK: 設定
+
+    /// <summary>処理中は開かない（言語を変えて再起動すると、写真の移動が途中で切れるため）</summary>
+    private async Task ShowSettingsAsync()
+    {
+        if (!Store.IsExecuting) await ShowDialogAsync(new SettingsDialog(_settings) { XamlRoot = XamlRoot });
+    }
+
+    /// <summary>ContentDialog は同時に 1 つしか開けない（2 つ目は例外になる）</summary>
+    private async Task<ContentDialogResult> ShowDialogAsync(ContentDialog dialog)
+    {
+        if (_dialogOpen) return ContentDialogResult.None;
+        _dialogOpen = true;
+        try
+        {
+            return await dialog.ShowAsync();
+        }
+        finally
+        {
+            _dialogOpen = false;
+        }
+    }
+
+    private async void Hierarchy_SettingsRequested() => await ShowSettingsAsync();
+
+    private async void Settings_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        await ShowSettingsAsync();
     }
 }

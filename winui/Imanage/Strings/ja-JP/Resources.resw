@@ -194,4 +194,23 @@
   <data name="DestinationSaveText.Text" xml:space="preserve"><value>現在の出力先を保存</value></data>
   <data name="DestinationDefaultOn" xml:space="preserve"><value>既定の出力先にする</value></data>
   <data name="FavoriteRemove.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>お気に入りから削除</value></data>
+  <data name="SettingsButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>設定 (Ctrl+,)</value></data>
+  <data name="SettingsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>設定</value></data>
+  <data name="SettingsDialog.Title" xml:space="preserve"><value>設定</value></data>
+  <data name="SettingsDialog.CloseButtonText" xml:space="preserve"><value>閉じる</value></data>
+  <data name="GeneralTitle.Text" xml:space="preserve"><value>一般</value></data>
+  <data name="LanguageBox.Header" xml:space="preserve"><value>言語</value></data>
+  <data name="LanguageSystem.Content" xml:space="preserve"><value>システムに従う</value></data>
+  <data name="RestartBar.Title" xml:space="preserve"><value>再起動が必要です</value></data>
+  <data name="RestartBar.Message" xml:space="preserve"><value>言語の変更は、imanage を再起動すると反映されます。</value></data>
+  <data name="RestartButton.Content" xml:space="preserve"><value>今すぐ再起動</value></data>
+  <data name="RestartFailed" xml:space="preserve"><value>再起動できませんでした。imanage を閉じて、開き直してください。</value></data>
+  <data name="OrganizeTitle.Text" xml:space="preserve"><value>振り分け</value></data>
+  <data name="XmpPair.Header" xml:space="preserve"><value>XMP サイドカーの振り分け先</value></data>
+  <data name="OrganizeNote.Text" xml:space="preserve"><value>出力先、移動とコピーの切り替え、フォルダ階層は、メイン画面で設定できます。</value></data>
+  <data name="AboutTitle.Text" xml:space="preserve"><value>バージョン情報</value></data>
+  <data name="Version" xml:space="preserve"><value>バージョン {0}</value></data>
+  <data name="AboutText.Text" xml:space="preserve"><value>撮影日時（EXIF）をもとに写真を自動でフォルダ分けします。RAW+JPG ペアと XMP サイドカーをまとめて移動し、振り分け前に結果をプレビューできます。</value></data>
+  <data name="AboutPrivacy.Text" xml:space="preserve"><value>このアプリは写真データを外部に送信しません。すべての処理はこの PC の中で完結します。</value></data>
+  <data name="PrivacyLink.Content" xml:space="preserve"><value>プライバシーポリシー</value></data>
 </root>

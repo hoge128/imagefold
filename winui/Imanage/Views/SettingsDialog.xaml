@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog
+    x:Class="Imanage.Views.SettingsDialog"
+    x:Uid="SettingsDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Style="{ThemeResource DefaultContentDialogStyle}">
+    <ContentDialog.Resources>
+        <Style x:Key="Section" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+            <Setter Property="Margin" Value="0,12,0,0" />
+            <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+        </Style>
+    </ContentDialog.Resources>
+    <!-- 右の余白は、スクロールバーと重ねないため -->
+    <ScrollViewer Margin="0,0,-16,0" Padding="0,0,16,0">
+        <StackPanel Spacing="8" Width="440">
+            <TextBlock x:Uid="GeneralTitle" Style="{StaticResource Section}" Margin="0" />
+            <ComboBox x:Name="LanguageChoice" x:Uid="LanguageBox" MinWidth="220" SelectionChanged="Language_SelectionChanged" AutomationProperties.AutomationId="Language">
+                <ComboBoxItem x:Uid="LanguageSystem" />
+                <ComboBoxItem Content="日本語" />
+                <ComboBoxItem Content="English" />
+            </ComboBox>
+            <InfoBar x:Name="RestartBar" x:Uid="RestartBar" Severity="Informational" IsClosable="False">
+                <InfoBar.ActionButton>
+                    <Button x:Uid="RestartButton" Click="Restart_Click" AutomationProperties.AutomationId="Restart" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+
+            <TextBlock x:Uid="OrganizeTitle" Style="{StaticResource Section}" />
+            <RadioButtons x:Name="XmpPair" x:Uid="XmpPair" MaxColumns="2" SelectionChanged="XmpPair_SelectionChanged" AutomationProperties.AutomationId="XmpPair">
+                <RadioButton Content="raw/" />
+                <RadioButton Content="jpg/" />
+            </RadioButtons>
+            <TextBlock x:Uid="OrganizeNote" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+            <TextBlock x:Uid="AboutTitle" Style="{StaticResource Section}" />
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Image Source="ms-appx:///Assets/Square44x44Logo.targetsize-256.png" Width="48" Height="48" AutomationProperties.AccessibilityView="Raw" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="imanage" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <TextBlock x:Name="Version" IsTextSelectionEnabled="True" Foreground="{ThemeResource TextFillColorSecondaryBrush}" AutomationProperties.AutomationId="Version" />
+                </StackPanel>
+            </Grid>
+            <TextBlock x:Uid="AboutText" TextWrapping="Wrap" />
+            <TextBlock x:Uid="AboutPrivacy" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="-12,0,0,0">
+                <HyperlinkButton Content="GitHub" NavigateUri="https://github.com/hoge128/imanage" />
+                <HyperlinkButton x:Uid="PrivacyLink" NavigateUri="https://imanage.itotsum.com/privacy" />
+            </StackPanel>
+            <TextBlock Text="Copyright © 2026 hoge128 (Tsuyoshi Ito). All rights reserved." TextWrapping="Wrap"
+                       Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+    </ScrollViewer>
+</ContentDialog>

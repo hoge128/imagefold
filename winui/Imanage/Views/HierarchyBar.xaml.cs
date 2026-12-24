@@ -27,6 +27,9 @@ public sealed partial class HierarchyBar : UserControl
 
     public ObservableCollection<ChipItem> AppliedItems { get; } = [];
 
+    /// <summary>設定の歯車が押された</summary>
+    public event Action? SettingsRequested;
+
     public HierarchyBar()
     {
         InitializeComponent();
@@ -67,6 +70,7 @@ public sealed partial class HierarchyBar : UserControl
 
     private void Add_Click(object sender, RoutedEventArgs e) => Settings.InsertField(Chip(sender).Key);
     private void Remove_Click(object sender, RoutedEventArgs e) => Settings.RemoveField(Chip(sender).Key);
+    private void Settings_Click(object sender, RoutedEventArgs e) => SettingsRequested?.Invoke();
     private void Help_Click(object sender, RoutedEventArgs e) => Settings.ChipHelp = HelpToggle.IsChecked == true;
 
     private void MoveChip(ChipItem chip, int by)

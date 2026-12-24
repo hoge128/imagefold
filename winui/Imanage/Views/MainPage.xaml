@@ -62,7 +62,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <views:HierarchyBar x:Name="Hierarchy" IsEnabled="{x:Bind views:MainPage.Not(Store.IsExecuting), Mode=OneWay}" />
+        <views:HierarchyBar x:Name="Hierarchy" SettingsRequested="Hierarchy_SettingsRequested" IsEnabled="{x:Bind views:MainPage.Not(Store.IsExecuting), Mode=OneWay}" />
         <Border VerticalAlignment="Bottom" Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
 
         <!-- 最初の画面 -->

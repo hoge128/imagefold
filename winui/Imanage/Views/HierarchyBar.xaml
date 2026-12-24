@@ -84,44 +84,50 @@
     </UserControl.Resources>
 
     <StackPanel Spacing="6" Padding="16,4,16,10">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-            <FontIcon Glyph="&#xE8B7;" FontSize="14" />
-            <TextBlock x:Uid="AppliedTitle" VerticalAlignment="Center" />
-            <DropDownButton Padding="10,3" FontSize="12" AutomationProperties.AutomationId="Presets">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon Glyph="&#xE734;" FontSize="12" />
-                    <TextBlock x:Uid="PresetsText" />
-                </StackPanel>
-                <DropDownButton.Flyout>
-                    <Flyout x:Name="PresetFlyout" Placement="BottomEdgeAlignedLeft" Opening="Presets_Opening">
-                        <StackPanel Width="400" Spacing="4">
-                            <TextBlock x:Uid="PresetsTitle" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            <ScrollViewer MaxHeight="300">
-                                <ItemsControl x:Name="PresetList" ItemTemplate="{StaticResource PresetTemplate}" IsTabStop="False" />
-                            </ScrollViewer>
-                            <Border Height="1" Margin="0,4" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-                            <Button x:Name="PresetSave" Click="PresetSave_Click" Style="{StaticResource SubtleButtonStyle}" Padding="8,6"
-                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" AutomationProperties.AutomationId="PresetSave">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon Glyph="&#xE74E;" FontSize="14" />
-                                    <TextBlock x:Uid="PresetSaveText" />
-                                </StackPanel>
-                            </Button>
-                            <Grid x:Name="PresetNameRow" ColumnSpacing="8" Visibility="Collapsed">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="PresetName" x:Uid="PresetNameBox" KeyDown="PresetName_KeyDown" AutomationProperties.AutomationId="PresetName" />
-                                <Button x:Uid="SaveButton" Grid.Column="1" Click="PresetCommit_Click" Style="{ThemeResource AccentButtonStyle}" AutomationProperties.AutomationId="PresetCommit" />
-                                <Button x:Uid="CancelButton" Grid.Column="2" Click="PresetCancel_Click" />
-                            </Grid>
-                        </StackPanel>
-                    </Flyout>
-                </DropDownButton.Flyout>
-            </DropDownButton>
-        </StackPanel>
+        <Grid>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon Glyph="&#xE8B7;" FontSize="14" />
+                <TextBlock x:Uid="AppliedTitle" VerticalAlignment="Center" />
+                <DropDownButton Padding="10,3" FontSize="12" AutomationProperties.AutomationId="Presets">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE734;" FontSize="12" />
+                        <TextBlock x:Uid="PresetsText" />
+                    </StackPanel>
+                    <DropDownButton.Flyout>
+                        <Flyout x:Name="PresetFlyout" Placement="BottomEdgeAlignedLeft" Opening="Presets_Opening">
+                            <StackPanel Width="400" Spacing="4">
+                                <TextBlock x:Uid="PresetsTitle" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ScrollViewer MaxHeight="300">
+                                    <ItemsControl x:Name="PresetList" ItemTemplate="{StaticResource PresetTemplate}" IsTabStop="False" />
+                                </ScrollViewer>
+                                <Border Height="1" Margin="0,4" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                                <Button x:Name="PresetSave" Click="PresetSave_Click" Style="{StaticResource SubtleButtonStyle}" Padding="8,6"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" AutomationProperties.AutomationId="PresetSave">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon Glyph="&#xE74E;" FontSize="14" />
+                                        <TextBlock x:Uid="PresetSaveText" />
+                                    </StackPanel>
+                                </Button>
+                                <Grid x:Name="PresetNameRow" ColumnSpacing="8" Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="PresetName" x:Uid="PresetNameBox" KeyDown="PresetName_KeyDown" AutomationProperties.AutomationId="PresetName" />
+                                    <Button x:Uid="SaveButton" Grid.Column="1" Click="PresetCommit_Click" Style="{ThemeResource AccentButtonStyle}" AutomationProperties.AutomationId="PresetCommit" />
+                                    <Button x:Uid="CancelButton" Grid.Column="2" Click="PresetCancel_Click" />
+                                </Grid>
+                            </StackPanel>
+                        </Flyout>
+                    </DropDownButton.Flyout>
+                </DropDownButton>
+            </StackPanel>
+            <Button x:Name="SettingsButton" x:Uid="SettingsButton" Click="Settings_Click" HorizontalAlignment="Right" Padding="8,5"
+                    Style="{StaticResource SubtleButtonStyle}" AutomationProperties.AutomationId="Settings">
+                <FontIcon Glyph="&#xE713;" FontSize="16" />
+            </Button>
+        </Grid>
 
         <Border Style="{StaticResource Box}">
             <Grid>

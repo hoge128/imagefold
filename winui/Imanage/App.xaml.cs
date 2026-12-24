@@ -12,6 +12,8 @@ public partial class App : Application
 
     public static Texts Texts { get; } = new(new ResourceLoader().GetString);
 
+    public static string SettingsPath => Path.Combine(ApplicationData.Current.LocalFolder.Path, "settings.json");
+
     public App() => InitializeComponent();
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
@@ -21,7 +23,7 @@ public partial class App : Application
         SafeFile.Warn = log.Write;
         UnhandledException += (_, e) => log.Write($"予期しないエラー: {e.Exception}");
 
-        var settings = new SettingsStore(Texts, Path.Combine(folder, "settings.json"));
+        var settings = new SettingsStore(Texts, SettingsPath);
         var store = new OrganizeStore(Texts, new JournalFile(Path.Combine(folder, "operations.jsonl")), settings);
         s_window = new MainWindow(store, settings);
         s_window.Activate();

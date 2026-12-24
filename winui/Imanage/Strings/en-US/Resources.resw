@@ -194,4 +194,23 @@ If you will not connect it again, skip this operation to undo the ones before it
   <data name="DestinationSaveText.Text" xml:space="preserve"><value>Save Current Destination</value></data>
   <data name="DestinationDefaultOn" xml:space="preserve"><value>Make Default Destination</value></data>
   <data name="FavoriteRemove.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Remove from favorites</value></data>
+  <data name="SettingsButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Settings (Ctrl+,)</value></data>
+  <data name="SettingsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Settings</value></data>
+  <data name="SettingsDialog.Title" xml:space="preserve"><value>Settings</value></data>
+  <data name="SettingsDialog.CloseButtonText" xml:space="preserve"><value>Close</value></data>
+  <data name="GeneralTitle.Text" xml:space="preserve"><value>General</value></data>
+  <data name="LanguageBox.Header" xml:space="preserve"><value>Language</value></data>
+  <data name="LanguageSystem.Content" xml:space="preserve"><value>Follow System</value></data>
+  <data name="RestartBar.Title" xml:space="preserve"><value>Restart Required</value></data>
+  <data name="RestartBar.Message" xml:space="preserve"><value>Restart imanage to apply the language change.</value></data>
+  <data name="RestartButton.Content" xml:space="preserve"><value>Restart Now</value></data>
+  <data name="RestartFailed" xml:space="preserve"><value>Could not restart. Close imanage and open it again.</value></data>
+  <data name="OrganizeTitle.Text" xml:space="preserve"><value>Organize</value></data>
+  <data name="XmpPair.Header" xml:space="preserve"><value>XMP Sidecar Destination</value></data>
+  <data name="OrganizeNote.Text" xml:space="preserve"><value>Set the destination, move or copy, and the folder hierarchy in the main window.</value></data>
+  <data name="AboutTitle.Text" xml:space="preserve"><value>About</value></data>
+  <data name="Version" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="AboutText.Text" xml:space="preserve"><value>Automatically sorts photos into folders based on their EXIF capture date. RAW+JPG pairs and XMP sidecars move together, and you can preview the result before organizing.</value></data>
+  <data name="AboutPrivacy.Text" xml:space="preserve"><value>This app never sends your photos anywhere. All processing happens on this PC.</value></data>
+  <data name="PrivacyLink.Content" xml:space="preserve"><value>Privacy Policy</value></data>
 </root>

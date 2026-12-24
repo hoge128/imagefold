@@ -187,4 +187,11 @@ If you will not connect it again, skip this operation to undo the ones before it
   <data name="DeleteName" xml:space="preserve"><value>Delete {0}</value></data>
   <data name="SaveButton.Content" xml:space="preserve"><value>Save</value></data>
   <data name="CancelButton.Content" xml:space="preserve"><value>Cancel</value></data>
+  <data name="DestinationTitle.Text" xml:space="preserve"><value>Choose Destination</value></data>
+  <data name="DestinationSameName" xml:space="preserve"><value>Same Location as Drop Source</value></data>
+  <data name="DestinationName" xml:space="preserve"><value>Destination: {0}</value></data>
+  <data name="FavoritesTitle.Text" xml:space="preserve"><value>Saved Destinations</value></data>
+  <data name="DestinationSaveText.Text" xml:space="preserve"><value>Save Current Destination</value></data>
+  <data name="DestinationDefaultOn" xml:space="preserve"><value>Make Default Destination</value></data>
+  <data name="FavoriteRemove.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Remove from favorites</value></data>
 </root>

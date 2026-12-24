@@ -183,12 +183,11 @@
             <Grid Grid.Row="2" Grid.Column="2" ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <FontIcon Glyph="&#xE8B7;" FontSize="13" />
-                <TextBlock x:Uid="SameLocation" Grid.Column="1" Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
-                <TextBlock x:Name="DestPath" Grid.Column="2" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                <views:DestinationMenu x:Name="Destination" ChooseRequested="Destination_ChooseRequested"
+                                       IsEnabled="{x:Bind views:MainPage.CanChooseDestination(Store.IsExecuting, Store.DidExecute), Mode=OneWay}" />
+                <TextBlock x:Name="DestPath" Grid.Column="1" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                            Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </Grid>
             <Border x:Name="DestBorder" Grid.Row="3" Grid.Column="2" Style="{StaticResource PanelPreview}">

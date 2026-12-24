@@ -187,4 +187,11 @@
   <data name="DeleteName" xml:space="preserve"><value>{0}を削除</value></data>
   <data name="SaveButton.Content" xml:space="preserve"><value>保存</value></data>
   <data name="CancelButton.Content" xml:space="preserve"><value>取消</value></data>
+  <data name="DestinationTitle.Text" xml:space="preserve"><value>出力先を選択</value></data>
+  <data name="DestinationSameName" xml:space="preserve"><value>ドロップ元と同じ場所</value></data>
+  <data name="DestinationName" xml:space="preserve"><value>出力先: {0}</value></data>
+  <data name="FavoritesTitle.Text" xml:space="preserve"><value>保存した出力先</value></data>
+  <data name="DestinationSaveText.Text" xml:space="preserve"><value>現在の出力先を保存</value></data>
+  <data name="DestinationDefaultOn" xml:space="preserve"><value>既定の出力先にする</value></data>
+  <data name="FavoriteRemove.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>お気に入りから削除</value></data>
 </root>

@@ -33,6 +33,7 @@ public sealed partial class MainPage : Page
 {
     private static Texts T => App.Texts;
     private readonly WindowId _window;
+    private readonly SettingsStore _settings;
     private IReadOnlyList<InputUnit>? _shownUnits;
     private IReadOnlyList<FolderTree>? _shownTrees;
     private bool _shownDone;
@@ -45,8 +46,10 @@ public sealed partial class MainPage : Page
     {
         Store = store;
         _window = window;
+        _settings = settings;
         InitializeComponent();
         Hierarchy.Attach(settings);
+        Destination.Attach(settings);
         Source.ListName = T["SourceListName"];
         Dest.ListName = T["DestListName"];
         Store.PropertyChanged += (_, e) =>
@@ -136,6 +139,7 @@ public sealed partial class MainPage : Page
     public static Visibility BeforeVisibility(bool hasPlan, bool done) => Visible(hasPlan && !done);
     public static bool Not(bool value) => !value;
     public static bool CanAdd(bool executing) => !executing;
+    public static bool CanChooseDestination(bool executing, bool done) => !executing && !done;
     public static bool IsZero(int value) => value == 0;
     public static double AtLeastOne(int value) => Math.Max(1, value);
     public static bool IsMove(TransferMode mode) => mode == TransferMode.Move;
@@ -188,7 +192,18 @@ public sealed partial class MainPage : Page
         return (await picker.PickMultipleFoldersAsync()).Select(f => f.Path).ToList();
     });
 
-    private async Task PickAsync(Func<Task<List<string>>> pick)
+    private async void Destination_ChooseRequested() => await PickAsync(async () =>
+    {
+        // 写真を選ぶ画面とは別に、前に開いた場所を覚える
+        var picker = new FolderPicker(_window) { SettingsIdentifier = "destination", SuggestedStartLocation = PickerLocationId.PicturesLibrary };
+        return await picker.PickSingleFolderAsync() is { } folder ? [folder.Path] : [];
+    }, paths =>
+    {
+        if (paths is [var path] && !Store.IsExecuting) _settings.UseDestination(path);
+        return Task.CompletedTask;
+    });
+
+    private async Task PickAsync(Func<Task<List<string>>> pick, Func<List<string>, Task>? use = null)
     {
         if (_picking || Store.IsExecuting) return;
         _picking = true;
@@ -206,7 +221,7 @@ public sealed partial class MainPage : Page
         {
             _picking = false;
         }
-        await Store.AddAsync(paths);
+        await (use ?? Store.AddAsync)(paths);
     }
 
     private async void ChooseFiles_Click(object sender, RoutedEventArgs e) => await ChooseFilesAsync();

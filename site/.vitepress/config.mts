@@ -23,6 +23,17 @@ function urlFor(lang: string, key: string): string {
 }
 
 export default defineConfig({
+  vite: {
+    plugins: [
+      {
+        // 最上部のデモの Mac / Windows 切り替えボタン。`vitepress dev` だけに出し、本番のビルドには含めない
+        name: 'demo-switch',
+        config: (_: unknown, { command }: { command: string }) => ({
+          define: { __DEMO_SWITCH__: JSON.stringify(command === 'serve') },
+        }),
+      },
+    ],
+  },
   // 独自ドメインのルートで配信するため base はルート
   base: '/',
   cleanUrls: true,

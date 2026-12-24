@@ -44,10 +44,11 @@ html:lang(en) { --display: Inter, sans-serif; }
 
 /* --- 最上部 ---------------------------------------------------------- */
 .hero { background: var(--yellow); color: #000; padding-top: clamp(24px, 2.4vw, 40px); overflow: hidden; }
-.hero h1 { container-type: inline-size; font-size: clamp(38px, 4.6vw, 72px); line-height: 1.18; letter-spacing: -0.01em; }
+.hero h1 { container-type: inline-size; font-size: clamp(38px, 4.2vw, 64px); line-height: 1.18; letter-spacing: -0.01em; }
 .path { display: block; height: 1.18em; white-space: nowrap; }
 .path > span { font-size: min(1em, calc(100cqw / var(--w))); }
 .path i { font-style: normal; margin-inline: 0.04em; }
+.hero .in { width: min(1400px, 100% - max(4vw, 40px)); }
 .hero-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px clamp(32px, 6vw, 96px); margin-top: clamp(20px, 2.4vw, 34px); }
 .hero-row p { margin: 0; text-wrap: pretty; word-break: auto-phrase; }
 
@@ -56,9 +57,6 @@ html:lang(en) { --display: Inter, sans-serif; }
 
 .demo .try { font-size: 17px; line-height: 1.5; }
 .try strong { font-weight: 700; }
-.under { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 12px; }
-.sample { font-size: 14px; }
-
 /* --- 触れるデモ。html[data-os] で、アプリの Mac 版・Windows 版の見た目と動きに切り替える --- */
 .win, .win-vars {
   --chip-ease: cubic-bezier(0.1, 0.9, 0.2, 1); --chip-time: 0.3s; --chip-h: 30px;
@@ -140,35 +138,44 @@ html[data-os="win"] .ghost .chip { opacity: 0.85; }
 }
 .ghost-cursor { position: absolute; width: 18px; height: 25px; fill: #000; stroke: #fff; stroke-width: 1.3; }
 
-.look { display: inline-flex; border: 2px solid #000; border-radius: 3px; }
-.look button { min-height: 36px; padding: 0 16px; font-size: 14px; font-weight: 700; color: #000; }
-.look button[aria-pressed="true"] { background: #000; color: #fff; }
-.look button:focus-visible { outline: 3px solid #1c46e8; outline-offset: 3px; }
 
 /* 見ている人の OS のストアを先に出す */
 html[data-os="win"] .stores a:last-child { order: -1; }
 
-.folders {
-  list-style: none; margin: clamp(20px, 2vw, 32px) 0 0; padding: 0 max(2vw, 20px);
-  display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: clamp(10px, 1.2vw, 20px);
+/* --- 整理前 → 整理後 --- */
+.flow {
+  display: grid; grid-template-columns: minmax(0, 494px) 44px minmax(0, 1fr); gap: 20px;
+  width: min(1400px, 100% - max(4vw, 40px)); margin: clamp(20px, 2vw, 30px) auto 0; padding-bottom: clamp(28px, 3vw, 44px);
 }
-.folders li { position: relative; display: flex; padding-top: clamp(52px, 4.6vw, 76px); max-width: 420px; width: 100%; justify-self: center; }
-.prints { position: absolute; inset: 0 0 auto; display: flex; justify-content: center; }
-.prints svg { width: min(46%, 150px); margin-inline: -5%; filter: drop-shadow(0 1px 2px #0006); }
-.prints svg:nth-child(1) { transform: translateY(10px) rotate(-7deg); }
-.prints svg:nth-child(2) { transform: rotate(2deg); }
-.prints svg:nth-child(3) { transform: translateY(12px) rotate(8deg); }
-.front {
-  position: relative; flex: 1; min-height: 172px; padding: 34px 14px 12px; background: #000; color: #fff;
-  display: flex; flex-direction: column; font: 700 17px/1.4 var(--display); overflow-wrap: anywhere;
-  /* タブの右の辺は、ロゴのスラッシュと同じ傾き */
-  clip-path: polygon(0 0, 46% 0, calc(46% + 6px) 20px, 100% 20px, 100% 100%, 0 100%);
-}
-.front small { margin-top: auto; padding-top: 8px; font: 400 14px/1.4 var(--vp-font-family-base); color: #ddd; }
+.flow p, .flow ul { margin: 0; padding: 0; list-style: none; }
+.flow-title { font-size: 14px; line-height: 1.5; }
+.flow-title strong { margin-right: 6px; font-size: 19px; }
+.print { display: block; flex: none; width: 34px; height: auto; border-radius: 1px; box-shadow: 0 1px 2px #0006; }
 
-.fold-move, .fold-enter-active { transition: transform 0.35s ease, opacity 0.35s ease; }
-.fold-enter-from { opacity: 0; transform: translateY(40px); }
-.fold-leave-active { display: none; }
+.before ul { margin-top: 8px; padding: 6px 12px; background: #fff; color: #000; border-radius: 4px; }
+.before li { display: grid; grid-template-columns: 34px 106px minmax(0, 1fr); align-items: center; gap: 12px; height: 32px; font-size: 13px; line-height: 1.3; }
+.before li + li { border-top: 1px solid #e4e4e4; }
+.before b { font-weight: 600; }
+.exif { display: grid; grid-template-columns: 1fr 70px 78px; gap: 8px; font-size: 12px; color: #595959; white-space: nowrap; }
+.exif > span { justify-self: start; }
+/* 振り分けに使っている値 */
+.before .used { padding: 1px 4px; margin: -1px -4px; background: var(--yellow); color: #000; font-weight: 700; border-radius: 2px; }
+.before b .used { padding: 1px 3px; margin: -1px -3px -1px 0; }
+.before .used .used { box-shadow: inset 0 -2px #000; }
+
+.flow-arrow { align-self: center; width: 44px; fill: #000; }
+
+.folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 26px 12px; padding-top: 24px !important; }
+.folders li {
+  position: relative; min-height: 118px; padding: 8px 12px 12px; background: #000; color: #fff;
+  display: flex; flex-direction: column; font-size: 15px; line-height: 1.35;
+}
+/* タブの右の辺は、ロゴのスラッシュと同じ傾き */
+.folders li::before { content: ""; position: absolute; left: 0; bottom: calc(100% - 1px); width: 50%; height: 15px; background: #000; clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 100%, 0 100%); }
+.dir { font-family: var(--display); font-weight: 800; overflow-wrap: anywhere; }
+.file { position: relative; z-index: 2; display: flex; align-items: center; gap: 7px; margin-top: 6px; font-size: 13px; white-space: nowrap; }
+.dir + .file { margin-top: 10px; }
+.waiting .file { opacity: 0; }
 
 /* --- 本文 ------------------------------------------------------------ */
 .sub { margin: 10px 0 0; font-size: 17px; }
@@ -189,14 +196,19 @@ html[data-os="win"] .stores a:last-child { order: -1; }
 .end .in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 40px; }
 .end .stores { margin: 0; }
 
+@media (max-width: 1160px) {
+  .flow { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .flow-arrow { justify-self: center; transform: rotate(90deg); }
+}
 @media (max-width: 860px) {
+  .hero .in { width: calc(100% - max(10vw, 40px)); }
   .hero-row, .step, .care { grid-template-columns: minmax(0, 1fr); }
-  .folders { grid-template-columns: repeat(min(3, var(--n)), minmax(0, 1fr)); row-gap: 22px; padding-inline: 5vw; }
+  .flow { width: calc(100% - max(10vw, 40px)); }
 }
 
 /* スマホ */
 @media (max-width: 600px) {
-  .in { width: calc(100% - 40px); }
+  .in, .hero .in { width: calc(100% - 40px); }
   .hero { padding-top: 24px; }
   .hero h1 { font-size: 40px; }
   .stores { gap: 10px; margin-top: 16px; }
@@ -206,17 +218,19 @@ html[data-os="win"] .stores a:last-child { order: -1; }
   .chip { border-radius: 18px; }
   .chip-act { width: 28px; height: 28px; border-radius: 14px; }
   .empty { line-height: 36px; }
-  .look { display: flex; flex: 1 0 100%; }
-  .look button { flex: 1; min-height: 44px; }
-  .folders { grid-template-columns: repeat(min(2, var(--n)), minmax(0, 1fr)); padding-inline: 20px; }
-  .folders li { padding-top: 44px; }
-  .front { min-height: 138px; padding: 30px 10px 10px; font-size: 14px; }
+  .flow { width: calc(100% - 40px); }
+  .before ul { margin-inline: -8px; padding-inline: 10px; }
+  .before li { grid-template-columns: 34px minmax(0, 1fr); gap: 0 12px; height: 46px; align-content: center; }
+  .before .print { grid-row: 1 / 3; }
+  .exif { display: flex; gap: 10px; font-size: 11.500px; }
+  .folders { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 10px; }
+  .folders li { padding-inline: 10px; }
   .two { grid-template-columns: minmax(0, 1fr); }
   .step p, .sub { font-size: 16px; }
   .end .stores { margin-top: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fold-move, .fold-enter-active, .chip-move, .chip-enter-active { transition: none; }
+  .chip-move, .chip-enter-active { transition: none; }
 }
 
 /* --- スクリーンショット枠 -------------------------------------------- */

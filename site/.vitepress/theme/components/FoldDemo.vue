@@ -1,13 +1,15 @@
 <script setup lang="ts">
 // 最上部。アプリの階層バーをそのまま触れるようにしたデモ。
-// 階層を変えると、見出しのパスと下のフォルダが一緒に変わる。
+// 階層を変えると、見出しのパスと、下の「整理前 → 整理後」が一緒に変わる。
 //
 // 見た目と動きは、見ている人の OS の版に合わせる（html[data-os]。config.mts の head で決める）。
 // - Mac 版: 重なった瞬間にチップがよける。候補もその場で入る（HierarchyBarView.swift）
 // - Windows 版: 並べ替えは重なるとよける。候補は落としたときに入る（HierarchyBar.xaml.cs）
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import FieldChip from './FieldChip.vue'
+import Print from './Print.vue'
 
+declare const __DEMO_SWITCH__: boolean
 const props = defineProps<{ en: boolean }>()
 
 type Key = 'maker' | 'model' | 'date' | 'year' | 'pair'
@@ -23,39 +25,44 @@ const FIELDS: { key: Key; ja: string; en: string; pathJa: string; pathEn: string
 const T = computed(() => props.en
   ? {
       try: 'Try it here.', how: 'Drag the chips to change the order.', applied: 'Applied hierarchy', pool: 'Candidate fields',
-      empty: 'Drop fields here', look: 'Show the demo as', add: (n: string) => `Add ${n}`,
+      empty: 'Drop fields here', before: 'Before', beforeNote: '8 files mixed together in one folder', after: 'After', afterNote: (n: number) => (n === 1 ? '1 folder' : `${n} folders`), add: (n: string) => `Add ${n}`,
       remove: (n: string) => `Remove ${n}`, keys: 'Use the left and right arrow keys to reorder.',
     }
   : {
       try: 'ここで試せます。', how: 'チップをドラッグして、順番を変えてみてください。', applied: '適用する階層', pool: '候補フィールド',
-      empty: 'ここにフィールドをドロップ', look: 'デモの見た目', add: (n: string) => `${n}を追加`,
+      empty: 'ここにフィールドをドロップ', before: '整理前', beforeNote: '1 つのフォルダに 8 件が混ざった状態', after: '整理後', afterNote: (n: number) => `${n} 個のフォルダに整理`, add: (n: string) => `${n}を追加`,
       remove: (n: string) => `${n}を外す`, keys: '左右の矢印キーで並べ替えられます。',
     })
 
 const field = (k: Key) => FIELDS.find((f) => f.key === k)!
 const name = (k: Key) => field(k)[props.en ? 'en' : 'ja']
 
-const CAMERAS = [
-  { maker: 'SONY', model: 'ILCE-7M4', dates: ['20260711', '20260711', '20260712'] },
-  { maker: 'FUJIFILM', model: 'X-T5', dates: ['20260712', '20260712', '20251103'] },
-  { maker: 'NIKON_CORPORATION', model: 'NIKON_Z_8', dates: ['20251103', '20251103', '20251103'] },
-]
-// 空・太陽・遠い山・手前の山
-const SCENES = [
-  ['#ffb38a', '#fff3d6', '#c8553d', '#5b2333'],
-  ['#9fd8f5', '#ffffff', '#3f8fb5', '#174a63'],
-  ['#31456e', '#f7e7b4', '#1f2d50', '#0d152b'],
-  ['#cfe3c0', '#fffbe6', '#6f9a58', '#2f5130'],
-  ['#f3a6b8', '#fff0ea', '#a34b78', '#4c2050'],
-]
-const PHOTOS = CAMERAS.flatMap((c, i) =>
-  c.dates.flatMap((date, j) =>
-    ['jpg', 'raw'].map((pair) => ({
-      id: `${i}${j}${pair}`, maker: c.maker, model: c.model, date, year: date.slice(0, 4), pair,
-      scene: SCENES[(i * 3 + j) % SCENES.length],
-    })),
-  ),
-)
+// 見本の写真。値は EXIF に入っている形のまま。フォルダ名では空白が _ になる（アプリと同じ）
+const SONY = { maker: 'SONY', model: 'ILCE-7M4' }
+const FUJI = { maker: 'FUJIFILM', model: 'X-T5' }
+const NIKON = { maker: 'NIKON CORPORATION', model: 'NIKON Z 8' }
+// 空・太陽・遠い山・手前の山。同じ写真の JPG と RAW は同じ絵にする
+const A = ['#ffb38a', '#fff3d6', '#c8553d', '#5b2333']
+const B = ['#9fd8f5', '#ffffff', '#3f8fb5', '#174a63']
+const C = ['#cfe3c0', '#fffbe6', '#6f9a58', '#2f5130']
+const D = ['#f3a6b8', '#fff0ea', '#a34b78', '#4c2050']
+const E = ['#31456e', '#f7e7b4', '#1f2d50', '#0d152b']
+const FILES = [
+  { stem: 'DSC04201', ext: 'JPG', ...SONY, date: '20260711', scene: A },
+  { stem: 'DSC04201', ext: 'ARW', ...SONY, date: '20260711', scene: A },
+  { stem: 'DSC04202', ext: 'JPG', ...SONY, date: '20260712', scene: B },
+  { stem: 'DSCF1080', ext: 'JPG', ...FUJI, date: '20260712', scene: C },
+  { stem: 'DSCF1080', ext: 'RAF', ...FUJI, date: '20260712', scene: C },
+  { stem: 'DSCF1081', ext: 'JPG', ...FUJI, date: '20251103', scene: D },
+  { stem: 'DSC_0315', ext: 'JPG', ...NIKON, date: '20251103', scene: E },
+  { stem: 'DSC_0315', ext: 'NEF', ...NIKON, date: '20251103', scene: E },
+].map((f) => ({ ...f, id: `${f.stem}.${f.ext}` }))
+type Photo = (typeof FILES)[number]
+function folderName(f: Photo, k: Key) {
+  if (k === 'year') return f.date.slice(0, 4)
+  if (k === 'pair') return f.ext === 'JPG' ? 'jpg' : 'raw'
+  return f[k].replaceAll(' ', '_')
+}
 
 const order = ref<Key[]>(['maker', 'date'])
 const pool = computed(() => FIELDS.map((f) => f.key).filter((k) => !order.value.includes(k)))
@@ -66,18 +73,46 @@ const path = computed(() =>
 const width = computed(() =>
   [...path.value.join('/') + '/'].reduce((n, c) => n + (c === '/' ? 0.42 : c < '\u0080' ? 0.6 : 1), 0))
 
-const MAX = 6
 const folders = computed(() => {
-  const map = new Map<string, typeof PHOTOS>()
-  for (const p of PHOTOS) {
-    const key = order.value.map((k) => p[k]).join('/') || 'DCIM'
-    map.set(key, [...(map.get(key) ?? []), p])
+  const map = new Map<string, Photo[]>()
+  for (const f of FILES) {
+    const key = order.value.map((k) => folderName(f, k)).join('/') || 'DCIM'
+    map.set(key, [...(map.get(key) ?? []), f])
   }
-  return [...map].map(([key, photos]) => ({ key, parts: key.split('/'), photos }))
+  return [...map].map(([key, files]) => ({ key, parts: key.split('/'), files }))
 })
-const rest = computed(() => Math.max(0, folders.value.length - MAX))
+const used = (k: Key) => order.value.includes(k)
 
-// --- OS の見た目 ---
+// --- ファイルの動き。並びが変わると、前の場所から新しいフォルダへ移る ---
+const flow = ref<HTMLElement | null>(null)
+const waiting = ref(false) // 最初に飛び込んでくるまで、整理後のファイルを隠しておく
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const fileEls = () => [...(flow.value?.querySelectorAll<HTMLElement>('[data-file]') ?? [])]
+function fly(from: Map<string, DOMRect>, duration: number, stagger: number) {
+  fileEls().forEach((el, i) => {
+    el.getAnimations().forEach((a) => a.cancel())
+    const old = from.get(el.dataset.file!)
+    if (!old) return
+    const now = el.getBoundingClientRect()
+    const [x, y] = [old.left - now.left, old.top - now.top]
+    if (x || y) el.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration, delay: i * stagger, fill: 'backwards', easing: 'cubic-bezier(0.3, 0.8, 0.3, 1)' })
+  })
+}
+watch(order, () => {
+  if (waiting.value || still()) return
+  const from = new Map(fileEls().map((el) => [el.dataset.file!, el.getBoundingClientRect()]))
+  nextTick(() => fly(from, 500, 0))
+})
+async function pourIn() {
+  const from = new Map([...flow.value!.querySelectorAll<HTMLElement>('[data-src]')].map((el) => [el.dataset.src!, el.getBoundingClientRect()]))
+  waiting.value = false
+  await nextTick()
+  fly(from, 800, 80)
+}
+
+// --- OS の見た目。User-Agent で決まる。手で切り替えるボタンは開発中だけで、本番のビルドには入らない ---
+// （config.mts の __DEMO_SWITCH__。`vitepress dev` のときだけ true）
+const DemoSwitch = __DEMO_SWITCH__ ? defineAsyncComponent(() => import('./DemoSwitch.vue')) : null
 const os = ref<OS>('win')
 function setOS(v: OS) {
   stopTour()
@@ -208,6 +243,7 @@ function clickCapture(e: MouseEvent) {
 // --- 最初に 1 度だけ、並べ替えをやって見せる。触られたらすぐ止める ---
 let tour = 0
 let seen: IntersectionObserver | undefined
+let pour: IntersectionObserver | undefined
 function stopTour() {
   tour++
   seen?.disconnect()
@@ -243,7 +279,7 @@ async function runTour() {
     return id === tour
   }
   const applied = () => win.value!.querySelector('[data-zone=applied]')!.getBoundingClientRect()
-  await wait(900)
+  await wait(2400) // 先に、ファイルが整理前から整理後へ飛び込む
   if (id !== tour) return
   if (!(await carry('date', () => [applied().left + 34, applied().top + 24]))) return
   await carry('model', () => [applied().right - 24, applied().top + 24])
@@ -251,7 +287,14 @@ async function runTour() {
 
 onMounted(() => {
   os.value = document.documentElement.dataset.os === 'mac' ? 'mac' : 'win'
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (still()) return
+  waiting.value = true
+  pour = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return
+    pour!.disconnect()
+    setTimeout(pourIn, 500)
+  }, { threshold: 0.25 })
+  pour.observe(flow.value!)
   seen = new IntersectionObserver(([e]) => {
     if (!e.isIntersecting) return
     seen!.disconnect()
@@ -259,7 +302,7 @@ onMounted(() => {
   }, { threshold: 0.9 })
   seen.observe(win.value!)
 })
-onBeforeUnmount(stopTour)
+onBeforeUnmount(() => { stopTour(); pour?.disconnect() })
 </script>
 
 <template>
@@ -304,36 +347,37 @@ onBeforeUnmount(stopTour)
               </li>
             </TransitionGroup>
           </div>
-          <div class="under">
-          <div class="look" role="group" :aria-label="T.look">
-            <button type="button" :aria-pressed="os === 'mac'" @click="setOS('mac')">Mac</button>
-            <button type="button" :aria-pressed="os === 'win'" @click="setOS('win')">Windows</button>
-          </div>
-          <p class="sample" role="status">
-        {{ props.en ? 'Sample: 18 files from three cameras' : '見本: カメラ 3 台、18 件' }}<template v-if="rest">{{ props.en ? `. ${rest} more folders not shown` : `（ほかに ${rest} フォルダ）` }}</template>
-      </p>
-          </div>
+          <component :is="DemoSwitch" v-if="DemoSwitch" :os="os" @pick="setOS" />
         </div>
       </div>
     </div>
 
-    <TransitionGroup tag="ul" name="fold" class="folders" :style="{ '--n': Math.min(MAX, folders.length) }">
-      <li v-for="f in folders.slice(0, MAX)" :key="f.key">
-        <div class="prints" aria-hidden="true">
-          <svg v-for="p in f.photos.slice(0, 3)" :key="p.id" viewBox="0 0 60 44">
-            <rect width="60" height="44" fill="#fff" />
-            <rect x="2.5" y="2.5" width="55" height="39" :fill="p.scene[0]" />
-            <circle cx="41" cy="13" r="5" :fill="p.scene[1]" />
-            <path d="M2.5 27C14 13 22 15 30 23S48 17 57.5 21V41.500H2.500Z" :fill="p.scene[2]" />
-            <path d="M2.500 34C18 24 34 32 57.500 28V41.500H2.500Z" :fill="p.scene[3]" />
-          </svg>
-        </div>
-        <div class="front">
-          <span v-for="(part, i) in f.parts" :key="i" :style="{ paddingInlineStart: `${i * 0.7}em` }"><template v-for="(w, j) in part.split(/(?<=_)/)" :key="j">{{ w }}<wbr /></template>/</span>
-          <small>{{ f.photos.length }}{{ props.en ? ' files' : ' 件' }}</small>
-        </div>
-      </li>
-    </TransitionGroup>
+    <div ref="flow" class="flow" :class="{ waiting }">
+      <div class="before">
+        <p class="flow-title"><strong>{{ T.before }}</strong> {{ T.beforeNote }}</p>
+        <ul>
+          <li v-for="f in FILES" :key="f.id">
+            <Print :scene="f.scene" :data-src="f.id" />
+            <b>{{ f.stem }}<span :class="{ used: used('pair') }">.{{ f.ext }}</span></b>
+            <span class="exif">
+              <span :class="{ used: used('maker') }">{{ f.maker }}</span>
+              <span :class="{ used: used('model') }">{{ f.model }}</span>
+              <span :class="{ used: used('date') }"><span :class="{ used: used('year') }">{{ f.date.slice(0, 4) }}</span>/{{ f.date.slice(4, 6) }}/{{ f.date.slice(6) }}</span>
+            </span>
+          </li>
+        </ul>
+      </div>
+      <svg class="flow-arrow" viewBox="0 0 48 48" aria-hidden="true"><path d="M2 18h24V6l20 18-20 18V30H2z" /></svg>
+      <div class="after">
+        <p class="flow-title" role="status"><strong>{{ T.after }}</strong> {{ T.afterNote(folders.length) }}</p>
+        <ul class="folders">
+          <li v-for="f in folders" :key="f.key">
+            <span v-for="(part, i) in f.parts" :key="i" class="dir" :style="{ paddingInlineStart: `${i * 0.7}em` }"><template v-for="(w, j) in part.split('_')" :key="j"><template v-if="j">_<wbr /></template>{{ w }}</template>/</span>
+            <span v-for="p in f.files" :key="p.id" class="file" :data-file="p.id"><Print :scene="p.scene" />{{ p.id }}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
 
     <div v-if="drag.key" class="ghost win-vars" aria-hidden="true" :style="{ transform: `translate(${drag.x - drag.dx}px, ${drag.y - drag.dy}px)` }">
       <div class="chip" :class="{ on: order.includes(drag.key) }">

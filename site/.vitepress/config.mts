@@ -39,7 +39,7 @@ export default defineConfig({
     // アプリアイコン（AppIcon.icon）と同じレターマークを使う
     ['link', { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }],
     ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
-    ['meta', { name: 'theme-color', content: '#000000' }],
+    ['meta', { name: 'theme-color', content: '#1c46e8' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'Imagefold' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
@@ -51,7 +51,7 @@ export default defineConfig({
       lang: 'ja',
       title: 'Imagefold',
       description:
-        'Imagefold は撮影日・機種・レンズ・評価などの EXIF / XMP 情報をもとに、カメラの静止画をフォルダへ自動で振り分ける macOS アプリです。すべての処理は Mac の中だけで完結します。',
+        'Imagefold は撮影日・機種・レンズ・評価などの EXIF / XMP 情報をもとに、カメラの写真をフォルダへ自動で振り分ける、macOS と Windows のアプリです。すべての処理は手元のコンピューターの中だけで完結します。',
       themeConfig: {
         nav: [
           { text: '特徴', link: '/#features' },
@@ -76,7 +76,7 @@ export default defineConfig({
       link: '/en/',
       title: 'Imagefold',
       description:
-        'Imagefold is a macOS app that files your camera stills into folders using their EXIF and XMP data — capture date, camera model, lens, rating and more. Everything happens on your Mac.',
+        'Imagefold is an app for macOS and Windows that files your camera photos into folders using their EXIF and XMP data — capture date, camera model, lens, rating and more. Everything happens on your computer.',
       themeConfig: {
         nav: [
           { text: 'Features', link: '/en/#features' },

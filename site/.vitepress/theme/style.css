@@ -1,98 +1,133 @@
-/* Imagefold LP — VitePress 既定テーマへの追加スタイル */
+/* Imagefold — VitePress 既定テーマへの追加スタイル。色はアプリの青と、フォルダの黄色 */
 
 :root {
-  --imanage-accent: #2f6fed;
-  --vp-c-brand-1: #2f6fed;
-  --vp-c-brand-2: #2f6fed;
-  --vp-c-brand-3: #2f6fed;
+  --blue: #1c46e8;
+  --yellow: #ffc72e;
+  --yellow-back: #dc9c00;
+  --imanage-accent: #1c46e8;
+  --vp-c-brand-1: #1c46e8;
+  --vp-c-brand-2: #1c46e8;
+  --vp-c-brand-3: #1c46e8;
+  --vp-font-family-base: Inter, "Hiragino Sans", "BIZ UDPGothic", "Noto Sans JP", system-ui, sans-serif;
 }
 
 .dark {
-  --imanage-accent: #7aa2ff;
-  --vp-c-brand-1: #7aa2ff;
-  --vp-c-brand-2: #7aa2ff;
-  --vp-c-brand-3: #7aa2ff;
+  --blue: #1433ad;
+  --yellow: #f2b824;
+  --imanage-accent: #8fa8ff;
+  --vp-c-brand-1: #8fa8ff;
+  --vp-c-brand-2: #8fa8ff;
+  --vp-c-brand-3: #8fa8ff;
 }
 
-/* LP は独自レイアウトなので、既定の記事幅の制限を外す */
-.lp .vp-doc,
-.lp .VPDoc .container,
-.lp .VPDoc .content {
-  max-width: none;
-}
+/* --- トップページ共通 ------------------------------------------------ */
+.land { overflow-x: clip; line-height: 1.7; }
+.land * { min-width: 0; }
+.band { padding: clamp(56px, 8vw, 112px) max(5vw, 20px); }
+.in { max-width: 1200px; margin: 0 auto; }
 
-.lp-wrap {
-  max-width: 940px;
-  margin: 0 auto;
-  padding: 0 24px;
+.land h1,
+.land h2 {
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-wrap: balance;
+  word-break: auto-phrase;
 }
+.land h1 { font-size: clamp(34px, 4.6vw, 58px); }
+.land h2 { font-size: clamp(27px, 3.2vw, 40px); }
+.land h3 { margin: 20px 0 4px; font-size: 21px; font-weight: 700; }
+.land a:focus-visible,
+.land button:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
 
-/* --- App Store への導線 ---------------------------------------------- */
-.store-cta {
-  margin: 26px 0 8px;
-  text-align: center;
+/* --- 最上部 ---------------------------------------------------------- */
+.hero { background: var(--blue); color: #fff; padding-block: clamp(40px, 6vw, 84px); }
+.hero-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+.lead { margin: 20px 0 0; font-size: 17px; max-width: 34em; }
+
+/* 公式バッジは加工・変形が禁止されているため、拡大縮小と余白だけで扱う */
+.stores { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; }
+.stores img { display: block; height: 48px; width: auto; }
+
+.demo-lead { margin: 0 0 12px; font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 0 16px 0 10px;
+  border: 1.5px solid #ffffff8c; border-radius: 999px;
+  color: #fff; font-size: 15px; font-weight: 600;
 }
-
-/*
- * Apple のバッジは加工・変形が禁止されているため、拡大縮小と余白のみで扱う。
- * バッジの高さの 10% 以上のクリアスペースを周囲に確保すること。
- */
-.store-badge {
-  display: inline-block;
-  padding: 4px;
+.chip[aria-pressed="true"] { background: #fff; border-color: #fff; color: #12309f; }
+.chip-no {
+  display: grid; place-items: center; width: 24px; height: 24px;
+  border-radius: 50%; font-size: 14px; font-variant-numeric: tabular-nums;
 }
+.chip[aria-pressed="true"] .chip-no { background: #12309f; color: #fff; }
 
-.store-badge img {
-  display: block;
-  height: 44px;
-  width: auto;
+.folders {
+  list-style: none; margin: 26px 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 18px;
+  align-content: start; min-height: 356px;
 }
-
-.store-badge:hover {
-  opacity: 0.85;
+.folder { position: relative; height: 166px; }
+.folder::before,
+.folder::after { content: ""; position: absolute; background: var(--yellow-back); }
+.folder::before { inset: 26px 0 0; border-radius: 0 10px 10px 10px; }
+.folder::after { top: 14px; left: 0; width: 44%; height: 16px; border-radius: 8px 10px 0 0; }
+.prints { position: absolute; z-index: 1; inset: 0 8% auto; display: flex; justify-content: center; }
+.prints svg { width: 46%; margin: 4px -7% 0; filter: drop-shadow(0 1px 2px #0005); }
+.prints svg:nth-child(1) { transform: rotate(-6deg); }
+.prints svg:nth-child(2) { transform: translateY(-5px) rotate(2deg); }
+.prints svg:nth-child(3) { transform: rotate(7deg); }
+.front {
+  position: absolute; z-index: 2; inset: 58px 0 0; padding: 12px 14px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  background: var(--yellow); color: #2b1f00; border-radius: 8px 8px 10px 10px;
+  box-shadow: 0 -1px 0 #fff6, 0 8px 18px #0003;
 }
+.path { font-size: 13px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; overflow: hidden; }
+.path span + span::before { content: " / "; opacity: 0.55; }
+.count { font-size: 13px; }
+.demo-note { margin: 16px 0 0; font-size: 13px; color: #dfe6ff; }
 
-.store-note {
-  margin: 8px 0 0;
-  font-size: 13px;
-  color: var(--vp-c-text-3);
+.fold-move, .fold-enter-active { transition: transform 0.35s ease, opacity 0.35s ease; }
+.fold-enter-from { opacity: 0; transform: translateY(-18px); }
+.fold-leave-active { display: none; }
+
+/* --- Mac と Windows -------------------------------------------------- */
+.sub { margin: 12px 0 0; color: var(--vp-c-text-2); font-size: 17px; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(24px, 4vw, 48px); margin-top: 36px; }
+.two p { margin: 0; color: var(--vp-c-text-2); }
+.two strong { color: var(--vp-c-text-1); }
+
+/* --- 使い方 ---------------------------------------------------------- */
+.steps { background: var(--vp-c-bg-alt); scroll-margin-top: 64px; }
+.steps .in { display: grid; gap: clamp(48px, 7vw, 96px); }
+.step { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: clamp(20px, 5vw, 72px); align-items: center; }
+.step p { margin: 14px 0 0; font-size: 17px; color: var(--vp-c-text-2); }
+
+/* --- 写真の扱い ------------------------------------------------------ */
+.care { background: var(--yellow); color: #2b1f00; }
+.care dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin: 36px 0 0; }
+.care dt { font-size: 19px; font-weight: 700; line-height: 1.4; }
+.care dd { margin: 8px 0 0; }
+
+/* --- プライバシー ---------------------------------------------------- */
+.priv { background: #0c0d12; color: #fff; }
+.priv p { margin: 16px 0 24px; max-width: 40em; font-size: 17px; color: #c9ccd8; }
+.priv a { font-weight: 700; color: #fff; text-decoration: underline; text-underline-offset: 5px; }
+
+@media (max-width: 900px) {
+  .hero-in, .step { grid-template-columns: minmax(0, 1fr); }
+  .care dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
-/* --- ヒーロー -------------------------------------------------------- */
-.lp-hero {
-  padding: 40px 0 8px;
-  text-align: center;
+@media (max-width: 600px) {
+  .two, .care dl { grid-template-columns: minmax(0, 1fr); }
+  .folders { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 546px; }
 }
-
-.lp-hero h1 {
-  margin: 0 0 12px;
-  font-size: clamp(38px, 6vw, 56px);
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-  border: 0;
-}
-
-.lp-hero .tagline {
-  margin: 0 auto 8px;
-  max-width: 32em;
-  font-size: clamp(17px, 2.4vw, 21px);
-  color: var(--vp-c-text-2);
-}
-
-.badges {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 22px 0 8px;
-}
-
-.badge {
-  font-size: 13px;
-  color: var(--imanage-accent);
-  background: color-mix(in srgb, var(--imanage-accent) 12%, transparent);
-  border-radius: 999px;
-  padding: 5px 12px;
+@media (prefers-reduced-motion: reduce) {
+  .fold-move, .fold-enter-active { transition: none; }
 }
 
 /* --- スクリーンショット枠 -------------------------------------------- */
@@ -134,86 +169,6 @@
   font-size: 12px;
   word-break: break-all;
 }
-
-.hero-shot { margin-top: 36px; }
-
-/* --- 機能 3 枚 -------------------------------------------------------- */
-.features {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 22px;
-  padding: 56px 0 8px;
-  scroll-margin-top: 80px;
-}
-
-@media (max-width: 720px) {
-  .features { grid-template-columns: 1fr; }
-}
-
-.feature h3 {
-  margin: 16px 0 4px;
-  font-size: 17px;
-  letter-spacing: -0.01em;
-  border: 0;
-}
-
-.feature p {
-  margin: 0;
-  font-size: 14.5px;
-  color: var(--vp-c-text-2);
-}
-
-/* --- できること ------------------------------------------------------ */
-.lp-section { padding: 48px 0; }
-
-.lp-section > h2 {
-  font-size: clamp(24px, 3.4vw, 30px);
-  letter-spacing: -0.02em;
-  margin: 0 0 20px;
-  padding: 0;
-  border: 0;
-}
-
-.points {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px 28px;
-}
-
-@media (max-width: 640px) {
-  .points { grid-template-columns: 1fr; }
-}
-
-.points li {
-  padding-left: 26px;
-  position: relative;
-  font-size: 15px;
-  margin: 0;
-}
-
-.points li::before {
-  content: "";
-  position: absolute;
-  left: 4px;
-  top: 0.72em;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--imanage-accent);
-}
-
-.note {
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 14px;
-  background: var(--vp-c-bg-soft);
-  padding: 20px 24px;
-}
-
-.note p:first-child { margin-top: 0; }
-.note p:last-child { margin-bottom: 0; }
 
 /* --- 拡大表示 -------------------------------------------------------- */
 .lightbox {

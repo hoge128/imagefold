@@ -28,6 +28,21 @@ export const APP_STORE_URL = {
   en: `https://apps.apple.com/us/app/imanage-photo-organize/id${APP_STORE_APP_ID}?mt=12`,
 } as const
 
+/** Microsoft Store の製品 ID */
+export const MS_STORE_ID = '9N9NPGXFV29C'
+
+/** 言語別の Microsoft Store URL */
+export const MS_STORE_URL = {
+  ja: `https://apps.microsoft.com/detail/${MS_STORE_ID}?hl=ja-JP&gl=JP`,
+  en: `https://apps.microsoft.com/detail/${MS_STORE_ID}?hl=en-US&gl=US`,
+} as const
+
+/** Microsoft の公式バッジ（Microsoft が配信している画像をそのまま使う） */
+export const MS_STORE_BADGE = {
+  ja: 'https://get.microsoft.com/images/ja%20dark.svg',
+  en: 'https://get.microsoft.com/images/en-us%20dark.svg',
+} as const
+
 /** 対応言語。先頭が既定（サイトのルートに置く言語）。 */
 export const LOCALES = ['ja', 'en'] as const
 

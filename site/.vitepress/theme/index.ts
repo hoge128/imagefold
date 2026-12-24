@@ -1,12 +1,12 @@
 import DefaultTheme from 'vitepress/theme'
 import type { Theme } from 'vitepress'
-import Shot from './components/Shot.vue'
+import Landing from './components/Landing.vue'
 import './style.css'
 
 export default {
   extends: DefaultTheme,
   enhanceApp({ app }) {
-    // markdown から <Shot> をそのまま書けるようにする
-    app.component('Shot', Shot)
+    // markdown から <Landing /> をそのまま書けるようにする
+    app.component('Landing', Landing)
   },
 } satisfies Theme

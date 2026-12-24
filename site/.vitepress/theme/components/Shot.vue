@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // スクリーンショットの枠。クリック / タップで拡大表示する。
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useData } from 'vitepress'
 
 defineProps<{ src: string; alt: string }>()
@@ -10,6 +10,12 @@ const closeLabel = computed(() => (lang.value.startsWith('en') ? 'Close' : '閉�
 
 const dialog = ref<HTMLDialogElement | null>(null)
 const loaded = ref(false)
+const thumb = ref<HTMLImageElement | null>(null)
+
+// 画像がキャッシュにあると、Vue の起動より先に読み込みが終わり load イベントを拾えない
+onMounted(() => {
+  if (thumb.value?.complete && thumb.value.naturalWidth > 0) loaded.value = true
+})
 
 function open() {
   if (!loaded.value) return
@@ -34,7 +40,7 @@ function onBackdrop(ev: MouseEvent) {
     @keydown.enter.prevent="open"
     @keydown.space.prevent="open"
   >
-    <img :src="src" :alt="alt" @load="loaded = true" @error="loaded = false" />
+    <img ref="thumb" :src="src" :alt="alt" @load="loaded = true" @error="loaded = false" />
     <div v-if="!loaded" class="ph" aria-hidden="true">
       <div class="ph-file">{{ src }}</div>
     </div>

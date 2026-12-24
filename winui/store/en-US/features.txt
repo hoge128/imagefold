@@ -1,0 +1,8 @@
+Drop photos to preview the resulting folders
+Build any hierarchy from 24 fields, including maker, model, date, lens and rating
+Save the hierarchies you use often as presets
+Move or copy, and stop partway
+Put everything back with Ctrl+Z
+Keeps the date created of every file
+Keeps RAW, JPG and XMP sidecars together
+Works fully offline and collects no data

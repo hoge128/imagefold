@@ -1,0 +1,7 @@
+photo organizer
+RAW
+EXIF
+sort photos
+XMP
+camera
+folders

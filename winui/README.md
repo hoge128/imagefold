@@ -7,6 +7,8 @@
 | `Imanage` | 画面。`Model` は WinUI に依存せず、`Imanage.Core.Tests` から直接テストする |
 | `Imanage.Core` | 画面を持たない処理 |
 | `tools/make-icons.ps1` | `site/public/icon-512.png` からアイコンを作り直す |
+| `tools/store-package.ps1` | Microsoft Store へ出す `.msixupload` を作る |
+| `store` | 提出の手順と、日英の掲載文 |
 
 ```powershell
 winapp run winui/Imanage/Imanage.csproj -p Platform=x64      # ビルドして起動（開発者モードが要る。--on sandbox で Windows Sandbox の中）

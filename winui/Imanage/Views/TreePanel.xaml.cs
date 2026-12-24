@@ -51,6 +51,8 @@ public sealed partial class TreePanel : UserControl
         Refresh();
     }
 
+    public void FocusList() => List.Focus(FocusState.Programmatic);
+
     public void ScrollTo(InputUnit unit)
     {
         if (Rows.FirstOrDefault(r => r.Section?.Unit == unit) is { } row) List.ScrollIntoView(row, ScrollIntoViewAlignment.Leading);

@@ -281,7 +281,12 @@ public sealed partial class MainPage : Page
 
     // MARK: 実行と取り消し
 
-    private async void Execute_Click(SplitButton sender, SplitButtonClickEventArgs args) => await Store.ExecuteAsync();
+    private async void Execute_Click(SplitButton sender, SplitButtonClickEventArgs args)
+    {
+        await Store.ExecuteAsync();
+        RestoreFocus();
+    }
+
 
     /// <summary>SplitButton は、無効から有効に戻っても、無効のときの透明な背景が残ることがある
     /// （microsoft-ui-xaml #9656。マウスを載せるまで直らない）。中身を作り直して、正しい色にする</summary>
@@ -297,8 +302,24 @@ public sealed partial class MainPage : Page
     private void ModeMove_Click(object sender, RoutedEventArgs e) => Store.Mode = TransferMode.Move;
     private void ModeCopy_Click(object sender, RoutedEventArgs e) => Store.Mode = TransferMode.Copy;
     private void Stop_Click(object sender, RoutedEventArgs e) => Store.Stop();
-    private void Clear_Click(object sender, RoutedEventArgs e) => Store.Reset();
+    private void Clear_Click(object sender, RoutedEventArgs e)
+    {
+        Store.Reset();
+        RestoreFocus();
+    }
+
     private async void Undo_Click(object sender, RoutedEventArgs e) => await UndoAsync();
+
+    /// <summary>押したボタンが消えると、フォーカスがタイトルバーへ飛ぶ。キーボードで続けられるように戻す。
+    /// 「元に戻す」に置かないのは、Enter を続けて押したときに取り消してしまわないため</summary>
+    private void RestoreFocus()
+    {
+        for (var e = FocusManager.GetFocusedElement(XamlRoot) as DependencyObject; e is not null; e = VisualTreeHelper.GetParent(e))
+            if (e == this) return;
+        UpdateLayout();
+        if (Store.HasPlan) Dest.FocusList();
+        else StartButton.Focus(FocusState.Programmatic);
+    }
 
     private void Stop_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
@@ -315,7 +336,12 @@ public sealed partial class MainPage : Page
     private async Task UndoAsync()
     {
         await Store.UndoAsync();
-        if (Store.BlockedUndo is not { } blocked) return;
+        if (Store.BlockedUndo is { } blocked) await AskBlockedAsync(blocked);
+        RestoreFocus();
+    }
+
+    private async Task AskBlockedAsync(BlockedUndo blocked)
+    {
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,

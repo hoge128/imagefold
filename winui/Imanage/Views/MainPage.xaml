@@ -271,7 +271,7 @@
                 </Button>
                 <Button x:Uid="ClearButton" Click="Clear_Click" AutomationProperties.AutomationId="Clear" IsEnabled="{x:Bind views:MainPage.Not(Store.IsExecuting), Mode=OneWay}"
                         Visibility="{x:Bind views:MainPage.BeforeVisibility(Store.HasPlan, Store.DidExecute), Mode=OneWay}" />
-                <SplitButton x:Uid="ExecuteButton" Click="Execute_Click" AutomationProperties.AutomationId="Execute" IsEnabled="{x:Bind Store.CanExecute, Mode=OneWay}"
+                <SplitButton x:Uid="ExecuteButton" Click="Execute_Click" IsEnabledChanged="Execute_IsEnabledChanged" AutomationProperties.AutomationId="Execute" IsEnabled="{x:Bind Store.CanExecute, Mode=OneWay}"
                              Visibility="{x:Bind views:MainPage.BeforeVisibility(Store.HasPlan, Store.DidExecute), Mode=OneWay}">
                     <SplitButton.Resources>
                         <ResourceDictionary>

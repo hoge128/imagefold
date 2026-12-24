@@ -289,6 +289,18 @@ public sealed partial class MainPage : Page
     // MARK: 実行と取り消し
 
     private async void Execute_Click(SplitButton sender, SplitButtonClickEventArgs args) => await Store.ExecuteAsync();
+
+    /// <summary>SplitButton は、無効から有効に戻っても、無効のときの透明な背景が残ることがある
+    /// （microsoft-ui-xaml #9656。マウスを載せるまで直らない）。中身を作り直して、正しい色にする</summary>
+    private void Execute_IsEnabledChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        var button = (SplitButton)sender;
+        if (!button.IsEnabled) return;
+        var template = button.Template;
+        button.Template = null;
+        button.Template = template;
+    }
+
     private void ModeMove_Click(object sender, RoutedEventArgs e) => Store.Mode = TransferMode.Move;
     private void ModeCopy_Click(object sender, RoutedEventArgs e) => Store.Mode = TransferMode.Copy;
     private void Stop_Click(object sender, RoutedEventArgs e) => Store.Stop();

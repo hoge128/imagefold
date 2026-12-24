@@ -1,7 +1,6 @@
 # Microsoft Store へ出す .msixupload を作る
 # 例: pwsh winui/tools/store-package.ps1
-#     pwsh winui/tools/store-package.ps1 -Trial   # 仮の ID と番号のまま、作れるかだけを試す
-param([string]$Output = (Join-Path $PSScriptRoot '../Imanage/bin/store'), [switch]$Trial)
+param([string]$Output = (Join-Path $PSScriptRoot '../Imanage/bin/store'))
 $ErrorActionPreference = 'Stop'
 $project = Resolve-Path (Join-Path $PSScriptRoot '../Imanage/Imanage.csproj')
 $folder = Split-Path $project
@@ -12,12 +11,6 @@ $version = ([xml](Get-Content $project -Raw)).Project.PropertyGroup.Version | Wh
 $v = [version]$version
 $expected = "$($v.Major + 1).$($v.Minor).$($v.Build).0"
 if ($identity.Version -ne $expected) { throw "番号が揃っていません: Imanage.csproj が $version なら、Package.appxmanifest は $expected（いまは $($identity.Version)）" }
-$problems = @()
-if ($identity.Name -eq 'imanage.dev' -or $identity.Publisher -eq 'CN=imanage-dev') { $problems += 'ID が仮のままです。Partner Center の値を Package.appxmanifest に写してください' }
-if ($problems) {
-    if (-not $Trial) { throw ($problems -join "`n") }
-    $problems | ForEach-Object { Write-Warning $_ }
-}
 
 # dotnet では、最後に .msixupload へまとめるところで失敗する。Visual Studio の MSBuild を使う
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'

@@ -64,7 +64,7 @@
   <data name="ReasonNoExif" xml:space="preserve"><value>No EXIF</value></data>
   <data name="ReasonUnreadable" xml:space="preserve"><value>Unreadable</value></data>
   <data name="ReasonUnsupported" xml:space="preserve"><value>Unsupported type</value></data>
-  <data name="DropCaption" xml:space="preserve"><value>Add to imanage</value></data>
+  <data name="DropCaption" xml:space="preserve"><value>Add to Imagefold</value></data>
   <data name="DropNoPath" xml:space="preserve"><value>{0} item(s) are not in a folder on this PC and cannot be added (copy photos from a camera or phone to your PC first)</value></data>
   <data name="PickFailed" xml:space="preserve"><value>Could not open the picker: {0}</value></data>
   <data name="AddUnreadable" xml:space="preserve"><value>{0} file(s) could not be read (left in place)</value></data>
@@ -131,7 +131,7 @@ If you will not connect it again, skip this operation to undo the ones before it
   <data name="Field_iso" xml:space="preserve"><value>ISO</value></data>
   <data name="Field_rating" xml:space="preserve"><value>Rating</value></data>
   <data name="Field_rating_a" xml:space="preserve"><value>Rating_A</value></data>
-  <data name="Field_imanage_pair" xml:space="preserve"><value>imanage pairing (jpg/raw)</value></data>
+  <data name="Field_imanage_pair" xml:space="preserve"><value>Imagefold pairing (jpg/raw)</value></data>
   <data name="PresetBuiltin" xml:space="preserve"><value>Default</value></data>
   <data name="PresetNew" xml:space="preserve"><value>New Preset</value></data>
   <data name="FieldHelp_maker" xml:space="preserve"><value>The camera manufacturer. Groups photos from the same maker.</value></data>
@@ -205,9 +205,9 @@ If you will not connect it again, skip this operation to undo the ones before it
   <data name="LanguageBox.Header" xml:space="preserve"><value>Language</value></data>
   <data name="LanguageSystem.Content" xml:space="preserve"><value>Follow System</value></data>
   <data name="RestartBar.Title" xml:space="preserve"><value>Restart Required</value></data>
-  <data name="RestartBar.Message" xml:space="preserve"><value>Restart imanage to apply the language change.</value></data>
+  <data name="RestartBar.Message" xml:space="preserve"><value>Restart Imagefold to apply the language change.</value></data>
   <data name="RestartButton.Content" xml:space="preserve"><value>Restart Now</value></data>
-  <data name="RestartFailed" xml:space="preserve"><value>Could not restart. Close imanage and open it again.</value></data>
+  <data name="RestartFailed" xml:space="preserve"><value>Could not restart. Close Imagefold and open it again.</value></data>
   <data name="OrganizeTitle.Text" xml:space="preserve"><value>Organize</value></data>
   <data name="XmpPair.Header" xml:space="preserve"><value>XMP Sidecar Destination</value></data>
   <data name="OrganizeNote.Text" xml:space="preserve"><value>Set the destination, move or copy, and the folder hierarchy in the main window.</value></data>

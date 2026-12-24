@@ -5,13 +5,13 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap rescap">
 
-  <!-- Name と Publisher は仮。Partner Center で名前を予約したら、払い出された値に替える -->
+  <!-- Name と Publisher と PublisherDisplayName は Partner Center が払い出した値。変えると Store に出せない -->
   <!-- Store は先頭が 0 の番号を受け付けないので、Imanage.csproj の番号の先頭に 1 を足す（0.2.0 → 1.2.0.0）。画面には Imanage.csproj の番号を出す -->
-  <Identity Name="imanage.dev" Publisher="CN=imanage-dev" Version="1.2.0.0" ProcessorArchitecture="x64" />
+  <Identity Name="hoge128.Imagefold" Publisher="CN=413B5523-958F-4470-B5A8-BDEA07CF7415" Version="1.2.0.0" ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>imanage</DisplayName>
-    <PublisherDisplayName>imanage</PublisherDisplayName>
+    <DisplayName>Imagefold</DisplayName>
+    <PublisherDisplayName>hoge128</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
 
@@ -25,7 +25,7 @@
 
   <Applications>
     <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="$targetentrypoint$">
-      <uap:VisualElements DisplayName="imanage" Description="imanage" BackgroundColor="transparent"
+      <uap:VisualElements DisplayName="Imagefold" Description="Imagefold" BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
         <uap:SplashScreen Image="Assets\SplashScreen.png" />

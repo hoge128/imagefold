@@ -6,6 +6,8 @@
     <RootNamespace>Imanage</RootNamespace>
     <!-- Mac 版（app/project.yml）と同じ番号にする。画面にもこの番号を出す。Package.appxmanifest の Version は、先頭に 1 を足した番号にする -->
     <Version>0.2.0</Version>
+    <AssemblyTitle>Imagefold</AssemblyTitle>
+    <Product>Imagefold</Product>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

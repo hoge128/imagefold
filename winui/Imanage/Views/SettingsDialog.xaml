@@ -42,7 +42,7 @@
                 </Grid.ColumnDefinitions>
                 <Image Source="ms-appx:///Assets/Square44x44Logo.targetsize-256.png" Width="48" Height="48" AutomationProperties.AccessibilityView="Raw" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="imanage" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <TextBlock Text="Imagefold" Style="{ThemeResource BodyStrongTextBlockStyle}" />
                     <TextBlock x:Name="Version" IsTextSelectionEnabled="True" Foreground="{ThemeResource TextFillColorSecondaryBrush}" AutomationProperties.AutomationId="Version" />
                 </StackPanel>
             </Grid>
@@ -50,7 +50,7 @@
             <TextBlock x:Uid="AboutPrivacy" TextWrapping="Wrap" />
             <StackPanel Orientation="Horizontal" Spacing="8" Margin="-12,0,0,0">
                 <HyperlinkButton Content="GitHub" NavigateUri="https://github.com/hoge128/imanage" />
-                <HyperlinkButton x:Uid="PrivacyLink" NavigateUri="https://imanage.itotsum.com/privacy" />
+                <HyperlinkButton x:Uid="PrivacyLink" NavigateUri="https://imagefold.itotsum.com/privacy" />
                 <HyperlinkButton x:Uid="LicensesLink" Click="Licenses_Click" AutomationProperties.AutomationId="Licenses" />
             </StackPanel>
             <TextBlock Text="Copyright © 2026 hoge128 (Tsuyoshi Ito). All rights reserved." TextWrapping="Wrap"

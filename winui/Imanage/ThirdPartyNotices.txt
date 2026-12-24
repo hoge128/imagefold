@@ -1,4 +1,4 @@
-imanage for Windows includes the following third-party software.
+Imagefold for Windows includes the following third-party software.
 
 ==============================================================================
 MetadataExtractor 2.10.0

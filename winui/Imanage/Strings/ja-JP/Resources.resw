@@ -64,7 +64,7 @@
   <data name="ReasonNoExif" xml:space="preserve"><value>EXIF なし</value></data>
   <data name="ReasonUnreadable" xml:space="preserve"><value>読み取れません</value></data>
   <data name="ReasonUnsupported" xml:space="preserve"><value>非対応の種類</value></data>
-  <data name="DropCaption" xml:space="preserve"><value>imanage に追加</value></data>
+  <data name="DropCaption" xml:space="preserve"><value>Imagefold に追加</value></data>
   <data name="DropNoPath" xml:space="preserve"><value>パソコンのフォルダに無い項目 {0} 件は追加できません（カメラやスマートフォンの写真は、先にパソコンへコピーしてください）</value></data>
   <data name="PickFailed" xml:space="preserve"><value>選択画面を開けませんでした: {0}</value></data>
   <data name="AddUnreadable" xml:space="preserve"><value>読み取れないファイルが {0} 件あります（そのまま残します）</value></data>
@@ -131,7 +131,7 @@
   <data name="Field_iso" xml:space="preserve"><value>ISO</value></data>
   <data name="Field_rating" xml:space="preserve"><value>評価</value></data>
   <data name="Field_rating_a" xml:space="preserve"><value>評価_A</value></data>
-  <data name="Field_imanage_pair" xml:space="preserve"><value>imanage ペアリング</value></data>
+  <data name="Field_imanage_pair" xml:space="preserve"><value>Imagefold ペアリング</value></data>
   <data name="PresetBuiltin" xml:space="preserve"><value>既定</value></data>
   <data name="PresetNew" xml:space="preserve"><value>新しいプリセット</value></data>
   <data name="FieldHelp_maker" xml:space="preserve"><value>カメラの製造元。同じメーカーの写真をまとめます。</value></data>
@@ -205,9 +205,9 @@
   <data name="LanguageBox.Header" xml:space="preserve"><value>言語</value></data>
   <data name="LanguageSystem.Content" xml:space="preserve"><value>システムに従う</value></data>
   <data name="RestartBar.Title" xml:space="preserve"><value>再起動が必要です</value></data>
-  <data name="RestartBar.Message" xml:space="preserve"><value>言語の変更は、imanage を再起動すると反映されます。</value></data>
+  <data name="RestartBar.Message" xml:space="preserve"><value>言語の変更は、Imagefold を再起動すると反映されます。</value></data>
   <data name="RestartButton.Content" xml:space="preserve"><value>今すぐ再起動</value></data>
-  <data name="RestartFailed" xml:space="preserve"><value>再起動できませんでした。imanage を閉じて、開き直してください。</value></data>
+  <data name="RestartFailed" xml:space="preserve"><value>再起動できませんでした。Imagefold を閉じて、開き直してください。</value></data>
   <data name="OrganizeTitle.Text" xml:space="preserve"><value>振り分け</value></data>
   <data name="XmpPair.Header" xml:space="preserve"><value>XMP サイドカーの振り分け先</value></data>
   <data name="OrganizeNote.Text" xml:space="preserve"><value>出力先、移動とコピーの切り替え、フォルダ階層は、メイン画面で設定できます。</value></data>

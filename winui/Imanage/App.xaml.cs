@@ -19,7 +19,7 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         var folder = ApplicationData.Current.LocalFolder.Path;
-        var log = new LogFile(Path.Combine(folder, "imanage.log"));
+        var log = new LogFile(Path.Combine(folder, "imagefold.log"));
         SafeFile.Warn = log.Write;
         UnhandledException += (_, e) => log.Write($"予期しないエラー: {e.Exception}");
 

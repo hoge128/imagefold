@@ -45,6 +45,19 @@
                 </Button>
             </Grid>
         </DataTemplate>
+        <!-- 結果のしるし。コードで色を取り出すと、起動中にテーマが変わったとき古い色が残る -->
+        <Style x:Key="StatusSuccess" TargetType="FontIcon">
+            <Setter Property="Glyph" Value="&#xE73E;" />
+            <Setter Property="Foreground" Value="{ThemeResource SystemFillColorSuccessBrush}" />
+        </Style>
+        <Style x:Key="StatusWarning" TargetType="FontIcon">
+            <Setter Property="Glyph" Value="&#xE7BA;" />
+            <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCautionBrush}" />
+        </Style>
+        <Style x:Key="StatusInfo" TargetType="FontIcon">
+            <Setter Property="Glyph" Value="&#xE946;" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Style>
     </Page.Resources>
 
     <Page.KeyboardAccelerators>

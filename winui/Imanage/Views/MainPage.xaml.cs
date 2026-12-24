@@ -99,7 +99,7 @@ public sealed partial class MainPage : Page
         var skipped = Store.Units.Sum(u => u.Scan.Skipped.Count);
         SkippedButton.Visibility = Visible(skipped > 0);
         SkippedButton.Content = T.Format("SkippedCount", skipped);
-        SourceBorder.Style = PanelStyle(retired ? "PanelRetired" : "PanelActive");
+        SourceBorder.Style = PageStyle(retired ? "PanelRetired" : "PanelActive");
         Source.Opacity = retired ? 0.55 : 1;
 
         DestTitle.Text = T[(IsCopyMode ? "DestCopy" : "DestMove") + (Store.WasStopped ? "Partial" : done ? "Done" : "")];
@@ -108,7 +108,7 @@ public sealed partial class MainPage : Page
         DestPath.Text = Store.DestTrees is [var only] ? only.Root : T.Format("Destinations", Store.DestTrees.Count);
         DestPath.FontFamily = (FontFamily)Application.Current.Resources[Store.DestTrees.Count == 1 ? "MonoFont" : "ContentControlThemeFontFamily"];
         ToolTipService.SetToolTip(DestPath, DestPath.Text);
-        DestBorder.Style = PanelStyle(done ? "PanelActive" : "PanelPreview");
+        DestBorder.Style = PageStyle(done ? "PanelActive" : "PanelPreview");
 
         UndoButton.Style = (Style)Application.Current.Resources[done ? "AccentButtonStyle" : "DefaultButtonStyle"];
         ToolTipService.SetToolTip(UndoButton, T[done && IsCopyMode ? "UndoTipCopy" : "UndoTip"]);
@@ -125,18 +125,11 @@ public sealed partial class MainPage : Page
         if (status is null) return;
         StatusText.Text = status.Message;
         ToolTipService.SetToolTip(StatusText, status.Message);
-        var (glyph, brush) = status.Kind switch
-        {
-            StatusKind.Success => ("\uE73E", "SystemFillColorSuccessBrush"),
-            StatusKind.Warning => ("\uE7BA", "SystemFillColorCautionBrush"),
-            _ => ("\uE946", "TextFillColorSecondaryBrush"),
-        };
-        StatusIcon.Glyph = glyph;
-        StatusIcon.Foreground = (Brush)Application.Current.Resources[brush];
+        StatusIcon.Style = PageStyle($"Status{status.Kind}");
         FrameworkElementAutomationPeer.FromElement(StatusText)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
 
-    private Style PanelStyle(string key) => (Style)Resources[key];
+    private Style PageStyle(string key) => (Style)Resources[key];
 
     private static Visibility Visible(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
     // 引数が null になると x:Bind は関数を呼ばず、前の表示が残る。null にならない値だけを渡す
